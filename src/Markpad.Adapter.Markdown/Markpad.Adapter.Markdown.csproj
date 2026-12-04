@@ -16,4 +16,14 @@
     <InternalsVisibleTo Include="Markpad.Test.Unit" />
   </ItemGroup>
 
+  <!-- The render package (src/web/render), built and embedded for IRenderAssetReader. -->
+  <PropertyGroup>
+    <WebPackage>render</WebPackage>
+    <WebOutput>Assets\Web\Render</WebOutput>
+    <WebEntry>render.js</WebEntry>
+    <WebResourcePrefix>Markpad/Render</WebResourcePrefix>
+  </PropertyGroup>
+
+  <Import Project="..\web\WebBuild.targets" />
+
 </Project>

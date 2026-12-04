@@ -1,0 +1,16 @@
+{
+  "name": "@markpad/document",
+  "private": true,
+  "description": "The document page each Markpad window shows. Built into Markpad.Application.Desktop.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p . && vite build"
+  },
+  "dependencies": {
+    "morphdom": "2.7.8"
+  },
+  "devDependencies": {
+    "@markpad/render": "*"
+  }
+}

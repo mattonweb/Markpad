@@ -1,0 +1,19 @@
+{
+  "name": "@markpad/render",
+  "private": true,
+  "description": "Draws math, diagrams and code highlighting in rendered HTML. Built into Markpad.Adapter.Markdown.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/render.ts"
+  },
+  "scripts": {
+    "build": "tsc -p . && vite build"
+  },
+  "dependencies": {
+    "github-markdown-css": "5.9.0",
+    "highlight.js": "11.12.0",
+    "katex": "0.19.1",
+    "mermaid": "12.4.1"
+  }
+}

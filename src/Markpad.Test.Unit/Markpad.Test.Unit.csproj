@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Markpad.Adapter.Markdown\Markpad.Adapter.Markdown.csproj" />
+    <ProjectReference Include="..\Markpad.Application.Desktop\Markpad.Application.Desktop.csproj" />
   </ItemGroup>
 
   <ItemGroup>

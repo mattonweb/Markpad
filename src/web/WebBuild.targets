@@ -1,0 +1,57 @@
+<Project>
+
+  <!--
+    Builds one package of the web workspace (this folder) into the project that imports this file, then embeds what
+    it built (docs/SDD.md section 2.1). The importing project sets:
+
+      WebPackage          the workspace package's folder: render or document
+      WebOutput           the folder Vite writes to, relative to the project
+      WebEntry            a file Vite always writes, used to tell whether the build is up to date
+      WebResourcePrefix   the manifest name prefix the project's code reads the files by
+
+    npm ci runs when package-lock.json is newer than the installed packages; the package builds when any of its
+    sources is newer than WebEntry. Building needs Node 26.14.0 (.nvmrc). Design-time builds skip all of it.
+  -->
+
+  <PropertyGroup>
+    <WebRoot>$(MSBuildThisFileDirectory)</WebRoot>
+    <WebNodeMissing>Building Markpad needs Node 26.14.0 on the PATH: see src/web/.nvmrc and README.md.</WebNodeMissing>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <WebSource Include="$(WebRoot)$(WebPackage)\**\*"
+               Exclude="$(WebRoot)$(WebPackage)\**\node_modules\**;$(WebRoot)$(WebPackage)\**\*.test.ts" />
+    <WebSource Include="$(WebRoot)package.json;$(WebRoot)package-lock.json" />
+    <WebSource Include="$(WebRoot)tsconfig.base.json;$(WebRoot).npmrc" />
+  </ItemGroup>
+
+  <Target Name="MarkpadWebInstall"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="ResolveProjectReferences"
+          Inputs="$(WebRoot)package-lock.json"
+          Outputs="$(WebRoot)node_modules\.package-lock.json">
+    <Exec Command="node --version" StandardOutputImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="WebNodeExitCode" />
+    </Exec>
+    <Error Condition="'$(WebNodeExitCode)' != '0'" Text="$(WebNodeMissing)" />
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(WebRoot)" />
+  </Target>
+
+  <Target Name="MarkpadWebBuild"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="MarkpadWebInstall"
+          Inputs="@(WebSource)"
+          Outputs="$(MSBuildProjectDirectory)\$(WebOutput)\$(WebEntry)">
+    <Exec Command="npm run build --workspace $(WebPackage)" WorkingDirectory="$(WebRoot)" />
+  </Target>
+
+  <Target Name="MarkpadWebEmbed" BeforeTargets="AssignTargetPaths" DependsOnTargets="MarkpadWebBuild">
+    <ItemGroup>
+      <WebBuilt Include="$(WebOutput)\**\*" />
+      <WebBuilt WebFolder="$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))" />
+      <WebBuilt LogicalName="$(WebResourcePrefix)/%(WebFolder)%(Filename)%(Extension)" />
+      <EmbeddedResource Include="@(WebBuilt)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

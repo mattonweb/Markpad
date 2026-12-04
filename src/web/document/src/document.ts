@@ -1,0 +1,204 @@
+// The document page, Read mode only (milestone 2). The host sends rendered HTML; the page patches it in, draws its
+// math, code and diagrams, and reports link clicks and what is in view. It decides nothing about the document: every
+// link that leaves the page goes to the host, which knows what each address resolves to (PRD NAV-3).
+import morphdom from 'morphdom';
+import type * as Render from '@markpad/render';
+import { blockAt, visibleRange, type BlockBox } from './blocks';
+import type { HostMessage, PageMessage, RenderedMessage, TabId } from './bridge';
+import './document.css';
+
+declare global {
+  interface Window {
+    /** Injected by Avalonia's WebView: sends a string to the host's WebMessageReceived event. */
+    invokeCSharpAction?: (body: string) => void;
+
+    /** Called by the host, through InvokeScript, with each message for the page. */
+    markpad: { receive(message: HostMessage): void };
+  }
+}
+
+/** How long the view must stay still before the page reports what is in view. */
+const settleMilliseconds = 120;
+
+const view = document.getElementById('read') as HTMLElement;
+
+/** Where the host serves the render package from, out of Markpad.Adapter.Markdown. Loaded at run time, not bundled. */
+const renderAddress = '/render/render.js';
+
+/** The render package, typed from its source in the workspace. */
+const renderReady = import(/* @vite-ignore */ renderAddress) as Promise<typeof Render>;
+
+let shownTab: TabId | undefined;
+let settleTimer: number | undefined;
+
+/**
+ * Sends a message to the host.
+ * @param message The message.
+ */
+function send(message: PageMessage): void {
+  window.invokeCSharpAction?.(JSON.stringify(message));
+}
+
+/**
+ * Handles a message from the host.
+ * @param message The message.
+ */
+function receive(message: HostMessage): void {
+  switch (message.type) {
+    case 'rendered':
+      void show(message);
+      break;
+    case 'reveal':
+      reveal(message.position);
+      break;
+  }
+}
+
+/**
+ * Shows a tab's rendered HTML. morphdom changes only what differs, so the scroll position holds and drawings whose
+ * source did not change are kept.
+ * @param message The rendered HTML.
+ */
+async function show(message: RenderedMessage): Promise<void> {
+  const render = await renderReady;
+  if (shownTab !== message.tabId) {
+    window.scrollTo(0, 0);
+  }
+
+  shownTab = message.tabId;
+  morphdom(view, '<main>' + message.body + '</main>', {
+    childrenOnly: true,
+    onBeforeElUpdated: (from, to) => keepDrawing(render, from, to),
+  });
+  await render.draw(view);
+  reportVisibleRange();
+}
+
+/**
+ * Decides whether morphdom updates an element. A drawn element whose source has not changed keeps its drawing; one
+ * whose source changed is forgotten so the next draw starts again.
+ * @param render The render package.
+ * @param from The element on the page.
+ * @param to The element in the new HTML.
+ * @returns Whether morphdom should update the element.
+ */
+function keepDrawing(render: typeof Render, from: HTMLElement, to: HTMLElement): boolean {
+  const source = render.drawnSource(from);
+  if (source === undefined) {
+    return true;
+  }
+
+  if (source !== to.textContent) {
+    render.forgetDrawn(from);
+    return true;
+  }
+
+  const offset = to.getAttribute('data-source-from');
+  if (offset !== null) {
+    from.setAttribute('data-source-from', offset);
+  }
+
+  return false;
+}
+
+/**
+ * Scrolls to the block holding a source offset.
+ * @param position The source offset.
+ */
+function reveal(position: number): void {
+  const blocks = [...view.querySelectorAll<HTMLElement>('[data-source-from]')];
+  const index = blockAt(blocks.map(sourceOffset), position);
+  blocks[index]?.scrollIntoView({ block: 'start' });
+}
+
+/**
+ * Scrolls to an anchor in this document, such as a heading or a footnote.
+ * @param href The link's address, starting with `#`.
+ */
+function scrollToAnchor(href: string): void {
+  const id = decodeURIComponent(href.slice(1));
+  document.getElementById(id)?.scrollIntoView({ block: 'start' });
+}
+
+/**
+ * Handles a click on a link: anchors scroll here; every other address goes to the host.
+ * @param event The click.
+ */
+function onLinkClick(event: MouseEvent): void {
+  const link = (event.target as Element | null)?.closest('a[href]');
+  if (link === null || link === undefined || shownTab === undefined) {
+    return;
+  }
+
+  event.preventDefault();
+  const href = link.getAttribute('href') ?? '';
+  if (href.startsWith('#')) {
+    scrollToAnchor(href);
+    return;
+  }
+
+  send({ type: 'linkActivated', tabId: shownTab, href });
+}
+
+/**
+ * Sends app shortcuts to the host: while the page has focus, keystrokes reach it rather than the window.
+ * @param event The key press.
+ */
+function onKeyDown(event: KeyboardEvent): void {
+  if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'o') {
+    event.preventDefault();
+    send({ type: 'shortcut', command: 'open' });
+  }
+}
+
+/** Reports what is in view once scrolling settles. */
+function onScroll(): void {
+  window.clearTimeout(settleTimer);
+  settleTimer = window.setTimeout(reportVisibleRange, settleMilliseconds);
+}
+
+/** Sends the source offsets of the blocks in view, which the host uses to highlight the outline (PRD NAV-1). */
+function reportVisibleRange(): void {
+  if (shownTab === undefined) {
+    return;
+  }
+
+  const boxes = [...view.querySelectorAll<HTMLElement>('[data-source-from]')].map(boxOf);
+  const range = visibleRange(boxes, window.innerHeight);
+  if (range !== undefined) {
+    send({ type: 'visibleRange', tabId: shownTab, from: range.from, to: range.to });
+  }
+}
+
+/**
+ * Reads a block's source offset and where it sits in the viewport.
+ * @param block The block.
+ * @returns Its offset and position.
+ */
+function boxOf(block: HTMLElement): BlockBox {
+  const rectangle = block.getBoundingClientRect();
+  return { from: sourceOffset(block), top: rectangle.top, bottom: rectangle.bottom };
+}
+
+/**
+ * Reads a block's source offset.
+ * @param block The block.
+ * @returns The offset in its `data-source-from` attribute.
+ */
+function sourceOffset(block: HTMLElement): number {
+  return Number(block.getAttribute('data-source-from'));
+}
+
+/** Draws diagrams again when Windows switches between light and dark (PRD UI-1). */
+async function onThemeChanged(): Promise<void> {
+  const render = await renderReady;
+  await render.redraw(view);
+}
+
+window.markpad = { receive };
+view.addEventListener('click', onLinkClick);
+view.addEventListener('auxclick', onLinkClick);
+document.addEventListener('keydown', onKeyDown);
+window.addEventListener('scroll', onScroll, { passive: true });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void onThemeChanged());
+void renderReady.then(() => send({ type: 'ready' }));

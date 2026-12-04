@@ -1,0 +1,16 @@
+/* The page around the rendered view. The view's own look comes from the render package's stylesheet. */
+html,
+body {
+  margin: 0;
+}
+
+/* The view fills the window with its own background, in either theme, and keeps GitHub's reading width. */
+.markdown-body {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 32px max(32px, calc((100% - 980px) / 2));
+}
+
+.markdown-body .markpad-empty {
+  color: var(--fgColor-muted, #59636e);
+}

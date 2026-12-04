@@ -1,0 +1,52 @@
+/*
+  The rendered view's look: GitHub's Markdown styles, KaTeX, and highlight.js's GitHub themes. Each follows Windows'
+  light or dark setting through prefers-color-scheme (PRD UI-1).
+*/
+@import 'github-markdown-css/github-markdown.css';
+@import 'katex/dist/katex.css';
+@import 'highlight.js/styles/github.css' (prefers-color-scheme: light);
+@import 'highlight.js/styles/github-dark.css' (prefers-color-scheme: dark);
+
+/* highlight.js themes paint their own background; GitHub's styles already paint the block's. */
+.markdown-body pre code.hljs {
+  padding: 0;
+  background: transparent;
+}
+
+/* A fenced math block shows typeset math, not code. */
+.markdown-body pre.markpad-math-block {
+  overflow-x: auto;
+  background: transparent;
+  font-family: inherit;
+  white-space: normal;
+}
+
+.markdown-body pre.markpad-diagram {
+  overflow-x: auto;
+  background: transparent;
+  text-align: center;
+  white-space: normal;
+}
+
+.markdown-body pre.markpad-diagram-failed .markpad-diagram-message {
+  display: block;
+  margin-top: 8px;
+  color: var(--fgColor-danger, #d1242f);
+  font-family: inherit;
+}
+
+/* A front matter list's values, one span each, read as a list. */
+.markdown-body .markdown-properties-value + .markdown-properties-value::before {
+  content: ', ';
+}
+
+/* Placeholders for images that are missing or blocked (PRD IMG-4, GFM-11). */
+.markdown-body .markdown-image-missing,
+.markdown-body .markdown-image-blocked {
+  display: inline-block;
+  padding: 4px 8px;
+  border: 1px dashed var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 85%;
+}
