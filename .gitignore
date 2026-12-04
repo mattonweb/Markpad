@@ -456,3 +456,7 @@ FodyWeavers.xsd
 
 # Shared skill reached by junction point from C:\Source\Signalbox\skills\dotnet-solution-architecture (see REPO-SETUP.md in the Signalbox repo); never commit the junction
 .claude/skills/dotnet-solution-architecture/
+
+# Web bundles that dotnet build writes from src/web (docs/SDD.md section 2.1); never committed
+src/Markpad.Adapter.Markdown/Assets/Web/
+src/Markpad.Application.Desktop/Assets/Web/

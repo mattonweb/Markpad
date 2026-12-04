@@ -98,12 +98,19 @@ into the two projects that serve it.
 | Package | Builds | Embedded in | Used by |
 |---|---|---|---|
 | `src/web/render/` | `render.js` and the stylesheets: draws math, diagrams and code highlighting inside a container of rendered HTML | `Adapter.Markdown`, `Assets/Web/Render/` | Read mode, the source side view, Live Preview block widgets, and exported HTML |
-| `src/web/document/` | `document.html` and `document.js`: CodeMirror, an editor state per tab, Live Preview decorations, the modes, the bridge | `Application.Desktop`, `Assets/Web/Document/` | The document page in each window |
+| `src/web/document/` | `document.html` and its script: CodeMirror, an editor state per tab, Live Preview decorations, the modes, the bridge | `Application.Desktop`, `Assets/Web/Document/` | The document page in each window |
 
 - Versions are exact in `package.json`, with `package-lock.json` committed and the Node version pinned in
-  `.nvmrc`. Bundles are built with Vite and are not committed.
-- An MSBuild target in each embedding project runs `npm ci` and `npm run build` when the web sources are newer than
-  the bundle, so `dotnet build` builds everything. Building needs Node; `README.md` will say so.
+  `.nvmrc`. Bundles are built with Vite and are not committed. `.npmrc` turns off package install scripts.
+- `src/web/WebBuild.targets`, imported by each embedding project, runs `npm ci` when `package-lock.json` is newer
+  than the installed packages and `npm run build` when the package's sources are newer than its bundle, so
+  `dotnet build` builds everything. It embeds the bundle under a manifest prefix (`Markpad/Render/`,
+  `Markpad/Document/`) that the project's code reads by. Building needs Node; `README.md` says so.
+- `render.js` is the only file the page loads up front. Vite splits KaTeX, highlight.js and Mermaid into chunks that
+  load the first time a document needs them, and writes KaTeX's fonts as files, because the page's
+  Content-Security-Policy refuses `data:` fonts. A library-mode build would have inlined them into a 1.5 MB stylesheet.
+  `Adapter.Markdown` serves the bundle's files through `IRenderAssetReader`, by an `AssetPath` that admits only
+  plain relative names.
 - TypeScript runs in strict mode. There is no house TypeScript skill yet. Until there is, the language-neutral
   `code-software-standards` rules apply to the TypeScript as they do to the C#.
 
@@ -268,8 +275,10 @@ offsets. A plain-text tab is never parsed as Markdown; the status bar's switch t
 mode and starts parsing.
 
 The rendered view receives `Body` and patches it in with morphdom, which keeps scroll position and leaves unchanged
-nodes alone. `render.js` then draws math, diagrams and code highlighting in the changed nodes only. Mermaid output is
-cached by a hash of the diagram source, so typing elsewhere does not redraw diagrams.
+nodes alone. `render.js` then draws math, diagrams and code highlighting in the changed nodes only. It records the
+source each drawn element came from, so morphdom keeps a drawing whose source has not changed. Mermaid output is
+cached by theme and diagram source, so typing elsewhere does not redraw diagrams; a theme change redraws them all.
+Mermaid 12.4.1 bundles its own KaTeX, 0.18.10, for math in diagram labels.
 
 | Render asset | Version (latest on 2026-12-04) | License |
 |---|---|---|
@@ -350,7 +359,7 @@ the images the renderer listed and nothing else (PRD IMG-7).
   and the browser cache never shows a stale image (PRD IMG-5);
 - the resolved path, or the remote address;
 - the content type, from the file signature rather than the extension;
-- a status: found, missing, or blocked.
+- a status: found, remote, missing, or blocked.
 
 In the HTML, a local image becomes `<img src="https://resource.markpad/<token>/<file name>" loading="lazy">`. A
 missing one becomes a placeholder element naming the path (PRD IMG-4). Remote images keep their address, subject to
@@ -376,6 +385,9 @@ startup:
   WebView supports, and is the default for a later macOS or Linux build. The Content-Security-Policy allows images
   only from `blob:` and `data:` (and `https:` when remote images are on), so the `file://` page cannot load a file by
   itself.
+
+Milestone 2 builds route A only, as `WebView2ResourceChannel`, with the routing in `PageResourceServer` where tests
+reach it. `IPageResourceChannel` arrives with route B, when there are two routes to choose between.
 
 **Spike 1 results** (2026-12-04). A throwaway Avalonia 12.2.1 app, built in Release, with `Avalonia.Controls.WebView`
 12.1.2 and Microsoft.Web.WebView2 1.0.4370.26. WebView2 runtime 158.0.4370.45, Windows 11, a 1200 by 900 window. The
@@ -429,7 +441,15 @@ generates its TypeScript types from that file. The page sends with the `invokeCS
 injects, and the host receives on `WebMessageReceived`. Version 12.1.2 has no host-to-page message call, so the host
 sends by calling one function in `document.js` through `InvokeScript`.
 
-Every message except `ready` carries a `TabId`.
+Every message except `ready` and `shortcut` carries a `TabId`. A shortcut is an app command, such as Open, that acts
+on the window rather than on a tab.
+
+Milestone 2 has no schema yet. The schema test and `bridge.schema.json` arrive in milestone 5, with the generator
+(section 13). Until then the Read-mode messages (`ready`, `rendered`, `reveal`, `visibleRange`, `linkActivated`,
+`shortcut`) are written twice by hand: as C# records in `Bridge/` and as TypeScript types in `bridge.ts`. The host
+writes each script with `Utf8JsonWriter`, which escapes `<`, `>`, quotes, U+2028 and U+2029, so document text cannot
+end the call and run as script; a unit test feeds it hostile text. `PageMessageReader` drops any message that is
+malformed or of a type the host does not take.
 
 | Direction | Type | Payload |
 |---|---|---|
@@ -442,6 +462,7 @@ Every message except `ready` carries a `TabId`.
 | Page to host | `checksum` | version, hash of the page's text |
 | Host to page | `resync` | full text and version, after a checksum mismatch |
 | Host to page | `rendered` | version, body HTML |
+| Host to page | `reveal` | source offset to scroll to (an outline heading) |
 | Host to page | `livePreviewMap` | version, entries (section 4.4) |
 | Page to host | `visibleRange` | from, to |
 | Host to page | `flush` / page to host `flushed` | version (before every save) |
@@ -748,6 +769,27 @@ Each milestone leaves the tree building with green tests, and creates only the p
    `.markdown`, `.txt` and `.log`, restart registration, the single-instance pipe, the settings file and window.
 9. **PDF and packaging.** Printing, PDF, and the installer. Run the manual checklist on a clean machine.
 
+### 12.1 Milestone 2 as built
+
+Milestone 2 (2026-12-04) opens one document at a time, from the command line, Ctrl+O or the Open button, and shows
+it in Read mode with its outline. Links to Markdown files open in the same window; web and file links ask first. The
+page follows Windows' light or dark theme. Where it differs from the sections above:
+
+- **One document, no tabs.** `DocumentLoader` reads the file and renders it on a background thread. It stands in for
+  `Orchestrator.Workspace` and goes when milestone 3 creates that project. It has no 10 MB limit or text check yet.
+- **Route A only**, with no `IPageResourceChannel` (section 4.5).
+- **No bridge schema**, and a new `reveal` message (section 4.6).
+- **Find in Read mode (PRD NAV-2) waits for milestone 5**, with the page's keymap.
+- **The Application targets `net10.0`**, not `net10.0-windows`. Only `WebView2ResourceChannel` is Windows code, and
+  it is marked `[SupportedOSPlatform("windows")]`. The WebView2 package's WPF and WinForms assemblies are removed
+  from the build: they bring in WPF, which clashes with Avalonia.
+- **WebView2 keeps its profile** in `%LOCALAPPDATA%\Markpad\WebView2`. When the page's process ends, the view reloads
+  the page and shows the last document again.
+- The page is checked against a running window through WebView2's DevTools port: images and the placeholder,
+  KaTeX, highlight.js, Mermaid, callouts, tables, task lists, front matter, anchor and document links, outline
+  reveal and the dark theme, with no Content-Security-Policy errors. The Avalonia side (the outline panel, the
+  notice bar and the two dialogs) still needs a check by hand.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
@@ -765,7 +807,7 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | HtmlSanitizer | 11.0.75 | MIT | Adapter.Markdown |
 | YamlDotNet | 18.1.0 | MIT | Adapter.Markdown (front matter) |
 | TestableIO.System.IO.Abstractions | 23.1.0 | MIT | Adapters |
-| Microsoft.Extensions.DependencyInjection, .Logging | the line matching the .NET 10 runtime | MIT | All |
+| Microsoft.Extensions.DependencyInjection, .Logging | 10.0.15, the line matching the .NET 10 runtime | MIT | All |
 | Velopack | 1.2.161 | MIT | Application (if chosen, PRD open question 2) |
 | MSTest, Microsoft.Extensions.TimeProvider.Testing | 4.5.3, matching line | MIT | Tests |
 
