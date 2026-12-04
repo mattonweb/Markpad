@@ -61,6 +61,8 @@ tree, decline it and say why.
 | HtmlSanitizer | 11.0.75 | `Markpad.Adapter.Markdown` |
 | YamlDotNet | 18.1.0 | `Markpad.Adapter.Markdown` |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | `Markpad.Adapter.Markdown` |
+| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | `Markpad.Adapter.Markdown` |
+| TestableIO.System.IO.Abstractions.TestingHelpers | 23.1.0 | `Markpad.Test.Unit` |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Test.Unit` |
 | MSTest | 4.5.3 | `Markpad.Test.Unit` |
 
