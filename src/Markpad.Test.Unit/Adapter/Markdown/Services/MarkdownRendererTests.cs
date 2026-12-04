@@ -1,11 +1,14 @@
 namespace Markpad.Test.Unit.Adapter.Markdown.Services;
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using System.Text.RegularExpressions;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
@@ -30,17 +33,37 @@ public sealed class MarkdownRendererTests
     ];
 
     /// <summary>
-    /// The renderer under test.
+    /// The adapter's services, over a fake file system holding the one image the fixtures find.
     /// </summary>
-    private MarkdownRenderer? _renderer;
+    private ServiceProvider? _provider;
 
     /// <summary>
-    /// Creates a renderer with the real sanitizer before each test.
+    /// The renderer under test.
+    /// </summary>
+    private IMarkdownRenderer? _renderer;
+
+    /// <summary>
+    /// Registers the adapter before each test, as the application does.
     /// </summary>
     [TestInitialize]
     public void TestInitialize()
     {
-        this._renderer = new MarkdownRenderer(new HtmlBodySanitizer());
+        MockFileSystem fileSystem = MarkdownAdapterTestHost.CreateFileSystem(new Dictionary<string, byte[]>
+        {
+            [@"C:\garden\notes\images\raised-bed.png"] = MarkdownAdapterTestHost.PngBytes,
+            [@"C:\garden\notes\images\plan.png"] = MarkdownAdapterTestHost.PngBytes,
+        });
+        this._provider = MarkdownAdapterTestHost.CreateProvider(fileSystem);
+        this._renderer = this._provider.GetRequiredService<IMarkdownRenderer>();
+    }
+
+    /// <summary>
+    /// Disposes the adapter's services after each test.
+    /// </summary>
+    [TestCleanup]
+    public void TestCleanup()
+    {
+        this._provider?.Dispose();
     }
 
     #region Public Methods
@@ -70,7 +93,7 @@ public sealed class MarkdownRendererTests
         string expected = FixtureFiles.ReadText("Rendering", name + ".html");
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         Assert.AreEqual(
@@ -103,7 +126,7 @@ public sealed class MarkdownRendererTests
         MarkdownSource source = new MarkdownSource(FixtureFiles.ReadText("Sanitizing", name + ".md"));
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         foreach (string pattern in ActiveContentPatterns)
@@ -126,7 +149,7 @@ public sealed class MarkdownRendererTests
         MarkdownSource source = new MarkdownSource(FixtureFiles.ReadText("Rendering", "headings.md"));
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         Assert.HasCount(
@@ -152,7 +175,7 @@ public sealed class MarkdownRendererTests
         MarkdownSource source = new MarkdownSource(FixtureFiles.ReadText("Rendering", "front-matter.md"));
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         Assert.HasCount(
@@ -184,7 +207,7 @@ public sealed class MarkdownRendererTests
         MarkdownSource source = new MarkdownSource(FixtureFiles.ReadText("Rendering", "front-matter-invalid.md"));
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         Assert.IsEmpty(
@@ -207,7 +230,7 @@ public sealed class MarkdownRendererTests
         MarkdownSource source = new MarkdownSource("# Title\n\nA paragraph.\n\n- one\n- two\n\n> quoted\n");
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         StringAssert.Contains(
@@ -239,7 +262,7 @@ public sealed class MarkdownRendererTests
         MarkdownSource source = new MarkdownSource(new string('>', 20000) + " deep");
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         AssertNestedTooDeeply(document);
@@ -256,7 +279,7 @@ public sealed class MarkdownRendererTests
         MarkdownSource source = new MarkdownSource(new string('*', 20000) + "deep" + new string('*', 20000));
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         AssertNestedTooDeeply(document);
@@ -274,7 +297,7 @@ public sealed class MarkdownRendererTests
         MarkdownSource source = new MarkdownSource("---\ndeep: [" + inner + "]\n---\nBody\n");
 
         // Act (When)
-        RenderedDocument document = this._renderer!.Render(source);
+        RenderedDocument document = this.Render(source);
 
         // Assert (Then)
         Assert.HasCount(
@@ -300,7 +323,7 @@ public sealed class MarkdownRendererTests
         // Act (When)
         try
         {
-            this._renderer!.Render(source);
+            this.Render(source);
         }
         catch (ArgumentException)
         {
@@ -323,14 +346,14 @@ public sealed class MarkdownRendererTests
     {
         // Arrange (Given)
         MarkdownSource source = new MarkdownSource(BuildDocument(100 * 1024));
-        this._renderer!.Render(source);
+        this.Render(source);
         TimeSpan fastest = TimeSpan.MaxValue;
 
         // Act (When)
         for (int run = 0; run < 5; run++)
         {
             long start = Stopwatch.GetTimestamp();
-            this._renderer.Render(source);
+            this.Render(source);
             TimeSpan elapsed = Stopwatch.GetElapsedTime(start);
             fastest = elapsed < fastest ? elapsed : fastest;
         }
@@ -406,6 +429,16 @@ public sealed class MarkdownRendererTests
         }
 
         return text.ToString();
+    }
+
+    /// <summary>
+    /// Renders a source as the invented garden-notes document, with the application's options.
+    /// </summary>
+    /// <param name="source">The text.</param>
+    /// <returns>The rendered document.</returns>
+    private RenderedDocument Render(MarkdownSource source)
+    {
+        return this._renderer!.Render(source, MarkdownAdapterTestHost.Location, MarkdownAdapterTestHost.Options);
     }
 
     #endregion Private Methods

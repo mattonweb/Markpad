@@ -1,9 +1,11 @@
 namespace Markpad.Adapter.Markdown;
 
 using System;
+using System.IO.Abstractions;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 /// <summary>
 /// Registers the Markdown adapter with dependency injection.
@@ -11,14 +13,23 @@ using Microsoft.Extensions.DependencyInjection;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IMarkdownRenderer"/> as a singleton. The adapter needs no configuration.
+    /// Registers <see cref="IMarkdownRenderer"/> and <see cref="IImageReader"/> as singletons that share one record
+    /// of the image tokens each render issued. The adapter needs no configuration. It uses the registered
+    /// <c>System.IO.Abstractions.IFileSystem</c>, and registers the real file system when there is none.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, so registrations can continue.</returns>
     public static IServiceCollection AddMarkdownAdapter(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddSingleton<IMarkdownRenderer>(static _ => new MarkdownRenderer(new HtmlBodySanitizer()));
+        services.TryAddSingleton<IFileSystem, FileSystem>();
+        services.AddSingleton<HtmlBodySanitizer>();
+        services.AddSingleton<ImageAddressRewriter>();
+        services.AddSingleton<LinkReader>();
+        services.AddSingleton<HtmlBodyComposer>();
+        services.AddSingleton<ImageCatalog>();
+        services.AddSingleton<IMarkdownRenderer, MarkdownRenderer>();
+        services.AddSingleton<IImageReader, ImageReader>();
         return services;
     }
 }

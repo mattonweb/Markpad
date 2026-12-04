@@ -26,4 +26,14 @@ public sealed record RenderedDocument
     /// not a YAML mapping.
     /// </summary>
     required public DocumentProperty[] Properties { get; init; }
+
+    /// <summary>
+    /// Gets each distinct link address in the body, resolved, in document order.
+    /// </summary>
+    required public DocumentLink[] Links { get; init; }
+
+    /// <summary>
+    /// Gets every image the body references, in document order, with what became of each.
+    /// </summary>
+    required public ImageResource[] Images { get; init; }
 }

@@ -10,8 +10,8 @@ using Markpad.Adapter.Markdown.DTOs;
 
 /// <summary>
 /// Renders Markdown the way GitHub does: parse, mark each block with its offset, move table alignment into
-/// attributes, write HTML, sanitize it, and read the outline and properties from the syntax tree rather than from
-/// the HTML.
+/// attributes, write HTML, give images addresses the page can load, sanitize, and read the links that remain. The
+/// outline and properties come from the syntax tree rather than from the HTML.
 /// </summary>
 internal sealed class MarkdownRenderer : IMarkdownRenderer
 {
@@ -23,9 +23,14 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
     private readonly MarkdownPipeline _pipeline;
 
     /// <summary>
-    /// Removes everything from the HTML that could run script.
+    /// Turns the HTML Markdig wrote into the sanitized body, with its images and links.
     /// </summary>
-    private readonly HtmlBodySanitizer _sanitizer;
+    private readonly HtmlBodyComposer _composer;
+
+    /// <summary>
+    /// Remembers each render's image tokens for the image reader.
+    /// </summary>
+    private readonly ImageCatalog _catalog;
 
     #endregion
 
@@ -34,12 +39,15 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
     /// <summary>
     /// Initializes a new instance of the <see cref="MarkdownRenderer"/> class.
     /// </summary>
-    /// <param name="sanitizer">Removes everything from the HTML that could run script.</param>
-    public MarkdownRenderer(HtmlBodySanitizer sanitizer)
+    /// <param name="composer">Turns the HTML Markdig wrote into the sanitized body, with its images and links.</param>
+    /// <param name="catalog">Remembers each render's image tokens for the image reader.</param>
+    public MarkdownRenderer(HtmlBodyComposer composer, ImageCatalog catalog)
     {
-        ArgumentNullException.ThrowIfNull(sanitizer);
+        ArgumentNullException.ThrowIfNull(composer);
+        ArgumentNullException.ThrowIfNull(catalog);
         this._pipeline = MarkdownPipelineFactory.Create();
-        this._sanitizer = sanitizer;
+        this._composer = composer;
+        this._catalog = catalog;
     }
 
     #endregion
@@ -47,8 +55,9 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
     #region Public Methods
 
     /// <inheritdoc/>
-    public RenderedDocument Render(MarkdownSource source)
+    public RenderedDocument Render(MarkdownSource source, DocumentLocation? location, RenderOptions options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         if (source.Value is null)
         {
             // Only a default MarkdownSource has no text; its constructor refuses null.
@@ -72,12 +81,16 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
         YamlFrontMatterBlock? frontMatter = document.OfType<YamlFrontMatterBlock>().FirstOrDefault();
         PropertiesSection properties = PropertiesSectionWriter.Write(frontMatter);
         HtmlFragment propertiesHtml = properties.Html;
+        RenderedBody body = this._composer.Compose(propertiesHtml.Value + markdownHtml, location, options);
+        this._catalog.Remember(location, body.Images);
         return new RenderedDocument
         {
             Outcome = RenderOutcome.Rendered,
-            Body = this._sanitizer.Sanitize(propertiesHtml.Value + markdownHtml),
+            Body = body.Html,
             Outline = OutlineReader.Read(document),
             Properties = properties.Properties,
+            Links = body.Links,
+            Images = body.Images,
         };
     }
 
@@ -97,6 +110,8 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
             Body = new HtmlFragment(string.Empty),
             Outline = [],
             Properties = [],
+            Links = [],
+            Images = [],
         };
     }
 

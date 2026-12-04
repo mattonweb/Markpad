@@ -1,6 +1,8 @@
 namespace Markpad.Test.Unit.Adapter.Markdown;
 
 using System;
+using System.IO.Abstractions;
+using System.IO.Abstractions.TestingHelpers;
 using Markpad.Adapter.Markdown;
 using Markpad.Adapter.Markdown.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,11 +37,40 @@ public sealed class ServiceCollectionExtensionsTests
                 first,
                 second,
                 "The renderer should be a singleton.");
-            RenderedDocument document = first.Render(new MarkdownSource("**bold**"));
+            MarkdownSource source = new MarkdownSource("**bold**");
+            RenderedDocument document = first.Render(source, null, MarkdownAdapterTestHost.Options);
             Assert.AreEqual(
                 "<p data-source-from=\"0\"><strong>bold</strong></p>",
                 document.Body.Value.TrimEnd(),
                 "The registered renderer should render.");
+        }
+    }
+
+    /// <summary>
+    /// Unit test to verify that the registration keeps a file system the host registered, and adds the real one only
+    /// when there is none, so tests and the application can choose.
+    /// </summary>
+    [TestMethod]
+    public void AddMarkdownAdapter_FileSystemRegistered_KeepsIt()
+    {
+        // Arrange (Given)
+        MockFileSystem fileSystem = new MockFileSystem();
+        ServiceCollection services = new ServiceCollection();
+        services.AddSingleton<IFileSystem>(fileSystem);
+
+        // Act (When)
+        services.AddMarkdownAdapter();
+
+        // Assert (Then)
+        using (ServiceProvider provider = services.BuildServiceProvider())
+        {
+            Assert.AreSame(
+                fileSystem,
+                provider.GetRequiredService<IFileSystem>(),
+                "The host's file system should be kept.");
+            Assert.IsNotNull(
+                provider.GetRequiredService<IImageReader>(),
+                "The image reader should be registered.");
         }
     }
 

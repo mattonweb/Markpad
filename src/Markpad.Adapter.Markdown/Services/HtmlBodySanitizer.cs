@@ -3,9 +3,11 @@ namespace Markpad.Adapter.Markdown.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AngleSharp;
 using AngleSharp.Css.Dom;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
 using Ganss.Xss;
 using Markpad.Adapter.Markdown.Contracts;
 
@@ -41,7 +43,7 @@ internal sealed class HtmlBodySanitizer
     private static readonly string[] AllowedAttributes =
     [
         "abbr", "align", "alt", "checked", "cite", "class", "colspan", "dir", "disabled", "height", "href", "id",
-        "lang", "open", "reversed", "rowspan", "scope", "src", "start", "title", "type", "value", "width",
+        "lang", "loading", "open", "reversed", "rowspan", "scope", "src", "start", "title", "type", "value", "width",
     ];
 
     /// <summary>
@@ -83,8 +85,47 @@ internal sealed class HtmlBodySanitizer
     /// <returns>The HTML with everything not allowed removed.</returns>
     public HtmlFragment Sanitize(string html)
     {
+        using (IHtmlDocument document = this.Parse(html))
+        {
+            this.Clean(document);
+            return this.Write(document);
+        }
+    }
+
+    /// <summary>
+    /// Parses rendered HTML into a body the way the sanitizer itself would, so it can be changed before
+    /// <see cref="Clean"/> runs. The caller disposes the document.
+    /// </summary>
+    /// <param name="html">The HTML Markdig wrote, raw HTML from the document included.</param>
+    /// <returns>The parsed document.</returns>
+    public IHtmlDocument Parse(string html)
+    {
         ArgumentNullException.ThrowIfNull(html);
-        return new HtmlFragment(this._sanitizer.Sanitize(html));
+        HtmlParser parser = this._sanitizer.HtmlParserFactory();
+        return parser.ParseDocument("<!doctype html><html><body>" + html);
+    }
+
+    /// <summary>
+    /// Removes everything not allowed from a parsed body, in place.
+    /// </summary>
+    /// <param name="document">A document from <see cref="Parse"/>.</param>
+    public void Clean(IHtmlDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        this._sanitizer.SanitizeDom(document, document.Body, string.Empty);
+    }
+
+    /// <summary>
+    /// Writes a parsed body back out as HTML.
+    /// </summary>
+    /// <param name="document">A document from <see cref="Parse"/>, cleaned.</param>
+    /// <returns>The body's HTML.</returns>
+    public HtmlFragment Write(IHtmlDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        IHtmlElement body = document.Body!;
+        INodeList nodes = body.ChildNodes;
+        return new HtmlFragment(nodes.ToHtml(this._sanitizer.OutputFormatter));
     }
 
     #endregion
