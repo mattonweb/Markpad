@@ -24,7 +24,7 @@ with.
 | Editor | CodeMirror 6, in the window's WebView | Matt's choice (2026-12-04). Live Preview is the feature that brings non-technical users in (PRD section 6.5), and CodeMirror's decorations are the proven way to build it on top of plain text. |
 | Markdown parser | Markdig, for every decision about structure | CommonMark-compliant, GitHub extensions built in, extensible in C#, BSD-2-Clause. One parser means Read mode, Live Preview and export cannot disagree (PRD LIVE-6). |
 | Document surface | One `Avalonia.Controls.WebView` per window; one page; one CodeMirror editor state per tab | WebView2 on Windows (WebKit on macOS, WebKitGTK on Linux). One page keeps one bridge and one startup cost, and switching tabs or modes swaps an editor state instead of loading a page. |
-| Images | Resolved and served by Markpad's own code, never by the browser reading folders | PRD section 6.4. Works with the WebView features confirmed in its 12.1.2 source; section 4.5 has the pivot point. |
+| Images | Resolved and served by Markpad's own code, never by the browser reading folders | PRD section 6.4. On Windows the Application answers the page's requests through the native WebView2 object (route A), which spike 1 confirmed; section 4.5 has the results. |
 | HTML export | Plain .NET code, no window or browser | PRD EXP-3. The same renderer as the screen, callable from a command line or another program. |
 | Editing model | Text edits only | PRD principle 1. Live Preview changes how text is displayed, never what is saved. |
 | Window model | One window of tabs, one process | Matt's choice (2026-12-04), PRD section 6.7. One process owns the session store, recent files and settings without coordination between processes. |
@@ -328,18 +328,44 @@ the document, which issues a new token for the changed image only.
 **Delivery to the page.** The Application hides the route behind one interface, `IPageResourceChannel`, chosen once at
 startup:
 
-- **Route A, preferred: request interception on the native object.** The Application takes the `CoreWebView2`
-  pointer from `TryGetPlatformHandle()`, wraps it with the Microsoft.Web.WebView2 package, and registers a
-  `WebResourceRequested` filter for `https://resource.markpad/*` and `https://app.markpad/*`. The handler answers
-  each request with a stream from `IImageReader` or from the embedded assets. Images stream directly, the browser
-  caches them, and `loading="lazy"` meets PRD IMG-8. Whether the managed package attaches to an existing pointer is
-  spike 1's question.
+- **Route A, chosen for Windows: request interception on the native object.** The Application takes the
+  `CoreWebView2` pointer from `TryGetPlatformHandle()`, wraps it with the Microsoft.Web.WebView2 package, and
+  registers a `WebResourceRequested` filter for `https://resource.markpad/*` and `https://app.markpad/*`. The handler
+  answers each request with a stream from `IImageReader` or from the embedded assets. Images stream directly, the
+  browser caches them, and `loading="lazy"` meets PRD IMG-8. Spike 1 confirmed it works; the results follow this
+  list.
 - **Route B, guaranteed: the message bridge.** The page loads from `file://` in the install folder. The page watches
   images as they scroll into view, sends `imageRequested` with the token, receives the bytes in chunks, and sets the
   element's source to a `blob:` address. This uses only features confirmed above, works on every engine Avalonia's
   WebView supports, and is the default for a later macOS or Linux build. The Content-Security-Policy allows images
   only from `blob:` and `data:` (and `https:` when remote images are on), so the `file://` page cannot load a file by
   itself.
+
+**Spike 1 results** (2026-12-04). A throwaway Avalonia 12.2.1 app, built in Release, with `Avalonia.Controls.WebView`
+12.1.2 and Microsoft.Web.WebView2 1.0.4370.26. WebView2 runtime 158.0.4370.45, Windows 11, a 1200 by 900 window. The
+test images were generated noise: one 11 MB PNG of 5200 by 3400 pixels, and 200 PNGs of about 180 KB each.
+
+- **Route A works.** `AdapterCreated` gives an `IWindowsWebView2PlatformHandle`.
+  `CoreWebView2.CreateFromComICoreWebView2` wraps its `CoreWebView2` pointer in 7 to 11 ms. The handler served the
+  page and every image from a `FileStream`. Avalonia's own `WebResourceRequested` event kept firing for the same
+  requests, so the two handlers live side by side.
+- The window needs an application manifest that lists Windows 10 and later as supported. Without one, Avalonia
+  cannot create the native child window and the app stops at startup. Avalonia's project templates include one.
+- The Application wraps the pointer again on every `AdapterCreated`. The spike did not check whether moving the
+  control in the visual tree creates a new adapter, and wrapping on every event covers that case.
+
+| Measured from the page | Route A | Route B, 1 MB chunks |
+|---|---|---|
+| 11 MB image, request to painted | 300 to 531 ms (6 runs) | 833 to 928 ms (3 runs) |
+| First view, 200 images | 66 to 158 ms; 4 or 5 images fetched | 109 to 128 ms; 3 images fetched |
+| First view, the first 2 images only | 70 to 149 ms | 89 to 118 ms |
+| First view, no images | 66 to 110 ms | 61 to 75 ms |
+
+Both routes meet PRD IMG-8. The 200-image page shows its first view as fast as the same page with only its first 2
+images, because neither route fetches an image until it nears the screen. Route B meets the 1-second rule with little
+margin, and only with large chunks: 4 MB chunks took 717 to 759 ms, and 256 KB chunks took 1.3 to 3.8 seconds. It
+also sends a third more bytes than the file, as base64 through script calls from the UI thread. Route A is used on
+Windows. Route B stays the design for a later macOS or Linux build, and is measured again on those engines.
 
 Routes considered and rejected:
 
@@ -357,7 +383,7 @@ returns the relative link. The host sends it to the page as a text change at the
 (PRD IMG-8), Markpad stops using `Avalonia.Controls.WebView` on Windows. It then hosts WebView2 directly in an
 Avalonia `NativeControlHost`, through the Microsoft.Web.WebView2 package, which exposes every WebView2 feature. The
 page, CodeMirror, and every project except the Application are unchanged; the cost is a browser host per platform
-when macOS and Linux arrive. The decision is made at the start of milestone 2, before any other page work.
+when macOS and Linux arrive. Spike 1 showed both routes work, so Markpad keeps `Avalonia.Controls.WebView`.
 
 ### 4.6 Messages between host and page
 
@@ -620,7 +646,8 @@ documents are invented for the repository, and one fixture folder serves both la
 
 ## 10. Risks and spikes
 
-Each spike is a short, throwaway check, done before the milestone that depends on it.
+Each spike is a short, throwaway check, done before the milestone that depends on it. Its code is not kept; its result
+is recorded in the section it answers. Spike 1 is done: route A, section 4.5.
 
 | # | Question | If the answer is no |
 |---|---|---|
@@ -684,7 +711,7 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 |---|---|---|---|
 | Avalonia (and Avalonia.Desktop, Avalonia.Themes.Fluent) | 12.2.1 | MIT | Application |
 | Avalonia.Controls.WebView | 12.1.2 | MIT | Application |
-| Microsoft.Web.WebView2 | 1.0.4370.26 | Microsoft's own license file; permits redistribution, to be read in full before pinning | Application (image route A, or the pivot) |
+| Microsoft.Web.WebView2 | 1.0.4370.26 | BSD-3-Clause wording, in Microsoft's `LICENSE.txt` (read 2026-12-04) | Application (image route A) |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | Application (candidate) |
 | Markdig | 1.6.0 | BSD-2-Clause | Adapter.Markdown |
 | HtmlSanitizer | 11.0.75 | MIT | Adapter.Markdown |
@@ -710,6 +737,6 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 **Web build and test tools**, not shipped: Node 26.14.0 (LTS), TypeScript 7.0.2 (Apache-2.0), Vite 8.4.1 (MIT),
 Vitest 5.1.2 (MIT), and a JSON-schema-to-TypeScript generator chosen in milestone 5.
 
-Every shipped dependency is permissive: MIT, BSD-2-Clause, BSD-3-Clause, or Microsoft's redistributable WebView2 SDK
-license. None is copyleft, which keeps a closed-source paid edition possible. Each new dependency's license is checked
-before it is pinned. Shipped builds carry a `THIRD-PARTY-NOTICES.txt` that reproduces every shipped license.
+Every shipped dependency is permissive: MIT, BSD-2-Clause or BSD-3-Clause. None is copyleft, which keeps a
+closed-source paid edition possible. Each new dependency's license is checked before it is pinned. Shipped builds
+carry a `THIRD-PARTY-NOTICES.txt` that reproduces every shipped license.
