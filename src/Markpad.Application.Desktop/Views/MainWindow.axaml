@@ -1,24 +1,131 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:vm="using:Markpad.Application.Desktop.ViewModels"
         xmlns:views="using:Markpad.Application.Desktop.Views"
         x:Class="Markpad.Application.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
         Width="1200" Height="850" MinWidth="480" MinHeight="320"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource MarkpadChromeBackground}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="40"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="None">
+  <!--
+    The window draws its own title bar: the toolbar, the document's name and the caption buttons share one strip.
+    ElementRole tells Windows which parts are the title bar and which are the minimize, maximize and close buttons,
+    so dragging, double-clicking, Snap and the Windows 11 snap layouts behave as they do on a standard title bar.
+  -->
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="MarkpadChromeBackground" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="MarkpadChromeForeground" Color="#1A1A1A" />
+          <SolidColorBrush x:Key="MarkpadChromeInactiveForeground" Color="#8A8A8A" />
+          <SolidColorBrush x:Key="MarkpadCaptionHoverBackground" Color="#0F000000" />
+          <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0A000000" />
+          <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#FFF4CE" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="MarkpadChromeBackground" Color="#202020" />
+          <SolidColorBrush x:Key="MarkpadChromeForeground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MarkpadChromeInactiveForeground" Color="#7A7A7A" />
+          <SolidColorBrush x:Key="MarkpadCaptionHoverBackground" Color="#0FFFFFFF" />
+          <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0AFFFFFF" />
+          <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#433519" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <SolidColorBrush x:Key="MarkpadCloseHoverBackground" Color="#C42B1C" />
+      <SolidColorBrush x:Key="MarkpadClosePressedBackground" Color="#E6C42B1C" />
+    </ResourceDictionary>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="Grid#TitleBar TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource MarkpadChromeForeground}" />
+    </Style>
+    <Style Selector="Grid#TitleBar.inactive TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource MarkpadChromeInactiveForeground}" />
+    </Style>
+    <Style Selector="Button.caption">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="IsTabStop" Value="False" />
+    </Style>
+    <!-- Segoe Fluent Icons is Windows 11's caption glyph font; Segoe MDL2 Assets is Windows 10's. -->
+    <Style Selector="Button.caption TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+      <Setter Property="FontSize" Value="10" />
+    </Style>
+    <Style Selector="Button.caption /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.caption:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource MarkpadCaptionHoverBackground}" />
+    </Style>
+    <Style Selector="Button.caption:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource MarkpadCaptionPressedBackground}" />
+    </Style>
+    <Style Selector="Button.caption:pressed">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Button.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource MarkpadCloseHoverBackground}" />
+    </Style>
+    <Style Selector="Button.close:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource MarkpadClosePressedBackground}" />
+    </Style>
+    <Style Selector="Grid#TitleBar Button.close:pointerover TextBlock">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.toolbar">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="Foreground" Value="{DynamicResource MarkpadChromeForeground}" />
+    </Style>
+    <Style Selector="Grid#TitleBar.inactive Button.toolbar">
+      <Setter Property="Foreground" Value="{DynamicResource MarkpadChromeInactiveForeground}" />
+    </Style>
+  </Window.Styles>
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenFileCommand}" />
   </Window.KeyBindings>
   <DockPanel>
-    <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="_Open…" Command="{Binding OpenFileCommand}" ToolTip.Tip="Open a Markdown file (Ctrl+O)" />
+    <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40" ColumnDefinitions="Auto,*,Auto"
+          Background="{DynamicResource MarkpadChromeBackground}"
+          Classes.inactive="{Binding !$parent[Window].IsActive}"
+          chrome:WindowDecorationProperties.ElementRole="TitleBar">
+      <Button Grid.Column="0" Classes="toolbar" Margin="6,0,0,0" VerticalAlignment="Center" Content="_Open…"
+              Command="{Binding OpenFileCommand}" ToolTip.Tip="Open a Markdown file (Ctrl+O)"
+              chrome:WindowDecorationProperties.ElementRole="User" />
+      <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="12,0" VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <Button x:Name="MinimizeButton" Classes="caption" AutomationProperties.Name="Minimize"
+                chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
+          <TextBlock Text="&#xE921;" />
+        </Button>
+        <Button x:Name="MaximizeButton" Classes="caption" AutomationProperties.Name="Maximize"
+                chrome:WindowDecorationProperties.ElementRole="MaximizeButton">
+          <TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" />
+        </Button>
+        <Button x:Name="CloseButton" Classes="caption close" AutomationProperties.Name="Close"
+                chrome:WindowDecorationProperties.ElementRole="CloseButton">
+          <TextBlock Text="&#xE8BB;" />
+        </Button>
       </StackPanel>
-    </Border>
+    </Grid>
     <Border DockPanel.Dock="Top" Padding="12,6" IsVisible="{Binding HasNotice}"
-            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+            Background="{DynamicResource MarkpadNoticeBackground}">
       <DockPanel>
         <Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissNoticeCommand}" />
         <SelectableTextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -26,14 +133,14 @@
     </Border>
     <Grid ColumnDefinitions="240,Auto,*">
       <ListBox Grid.Column="0" ItemsSource="{Binding Outline}" SelectedItem="{Binding SelectedHeading}"
-               AutomationProperties.Name="Outline">
+               Background="Transparent" AutomationProperties.Name="Outline">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:OutlineItemViewModel">
             <TextBlock Text="{Binding Text}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis" />
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
-      <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" />
+      <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent" />
       <views:DocumentView x:Name="Page" Grid.Column="2" />
     </Grid>
   </DockPanel>

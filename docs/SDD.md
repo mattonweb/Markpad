@@ -668,6 +668,11 @@ options type per consumer.
   `OutlineView`, `StatusBar` and `NoticeBar` (for external changes, files too large or not text, and settings errors).
   The tab strip is Avalonia's; the editor states behind it live in the page. Avalonia's compiled bindings are on
   everywhere.
+- **Title bar.** The window extends its content into the title bar and draws its own: the toolbar, the document's
+  name and the minimize, maximize and close buttons share one strip in the window's chrome color (Matt,
+  2026-12-04). Avalonia's `WindowDecorationProperties.ElementRole` marks the strip as the title bar and each button
+  by its role, so Windows still handles dragging, double-click to maximize, Snap and the Windows 11 snap layouts.
+  The buttons draw Windows' own glyphs from Segoe Fluent Icons; a macOS or Linux build replaces them.
 - **The bridge.** `DocumentView` owns the WebView, the `IPageResourceChannel`, and the translation between bridge
   messages and calls to `Orchestrator.Workspace` and `Adapter.Markdown`. It decides nothing about the document.
 - **Startup.** `Program` is a documented class with a documented `Main`; the house standards rule out top-level

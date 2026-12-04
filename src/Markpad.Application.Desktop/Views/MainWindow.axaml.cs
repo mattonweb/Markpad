@@ -4,7 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.ViewModels;
@@ -15,6 +18,22 @@ using Markpad.Application.Desktop.ViewModels;
 /// </summary>
 internal sealed partial class MainWindow : Window, IWindowServices
 {
+    /// <summary>
+    /// The most of the screen's working area the window takes when it first opens, so its title bar and edges stay
+    /// on screen where they can be dragged.
+    /// </summary>
+    private const double ScreenShare = 0.9;
+
+    /// <summary>
+    /// The maximize button's glyph in Segoe Fluent Icons and Segoe MDL2 Assets.
+    /// </summary>
+    private const string MaximizeSymbol = "\uE922";
+
+    /// <summary>
+    /// The glyph the maximize button shows while the window is maximized.
+    /// </summary>
+    private const string RestoreSymbol = "\uE923";
+
     /// <summary>
     /// The files the Open dialog offers first.
     /// </summary>
@@ -31,6 +50,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     public MainWindow()
     {
         this.InitializeComponent();
+        this.FitToScreen();
     }
 
     #endregion Constructors
@@ -73,4 +93,51 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     #endregion Public Methods
+
+    #region Protected Methods
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != WindowStateProperty)
+        {
+            return;
+        }
+
+        this.ShowMaximizeOrRestore();
+    }
+
+    #endregion Protected Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Shrinks the window's starting size to fit the screen it opens on. The size in the markup suits a large
+    /// screen; on a small or highly scaled one it would put the title bar and the bottom edge off screen.
+    /// </summary>
+    private void FitToScreen()
+    {
+        Screen? screen = this.Screens.ScreenFromWindow(this) ?? this.Screens.Primary;
+        if (screen is null)
+        {
+            return;
+        }
+
+        PixelRect workingArea = screen.WorkingArea;
+        this.Width = Math.Min(this.Width, workingArea.Width / screen.Scaling * ScreenShare);
+        this.Height = Math.Min(this.Height, workingArea.Height / screen.Scaling * ScreenShare);
+    }
+
+    /// <summary>
+    /// Shows the maximize button as Restore while the window is maximized, as a standard title bar does.
+    /// </summary>
+    private void ShowMaximizeOrRestore()
+    {
+        bool maximized = this.WindowState == WindowState.Maximized;
+        this.MaximizeGlyph.Text = maximized ? RestoreSymbol : MaximizeSymbol;
+        AutomationProperties.SetName(this.MaximizeButton, maximized ? "Restore" : "Maximize");
+    }
+
+    #endregion Private Methods
 }
