@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Markpad.Application.Desktop.ViewModels"
+        xmlns:views="using:Markpad.Application.Desktop.Views"
+        x:Class="Markpad.Application.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Width="1200" Height="850" MinWidth="480" MinHeight="320"
+        WindowStartupLocation="CenterScreen">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenFileCommand}" />
+  </Window.KeyBindings>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="_Open…" Command="{Binding OpenFileCommand}" ToolTip.Tip="Open a Markdown file (Ctrl+O)" />
+      </StackPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Padding="12,6" IsVisible="{Binding HasNotice}"
+            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissNoticeCommand}" />
+        <SelectableTextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+      </DockPanel>
+    </Border>
+    <Grid ColumnDefinitions="240,Auto,*">
+      <ListBox Grid.Column="0" ItemsSource="{Binding Outline}" SelectedItem="{Binding SelectedHeading}"
+               AutomationProperties.Name="Outline">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:OutlineItemViewModel">
+            <TextBlock Text="{Binding Text}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" />
+      <views:DocumentView x:Name="Page" Grid.Column="2" />
+    </Grid>
+  </DockPanel>
+</Window>

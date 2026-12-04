@@ -1,0 +1,39 @@
+namespace Markpad.Application.Desktop.ViewModels;
+
+using System;
+using System.Threading.Tasks;
+using Markpad.Adapter.Markdown.Contracts;
+
+/// <summary>
+/// What the window's view model asks of the window itself: dialogs, and handing an address to Windows. The window
+/// implements it.
+/// </summary>
+internal interface IWindowServices
+{
+    /// <summary>
+    /// Asks the user for a Markdown file to open.
+    /// </summary>
+    /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
+    Task<DocumentLocation?> PickDocumentAsync();
+
+    /// <summary>
+    /// Shows a link's target and asks the user whether to open it outside Markpad (PRD NAV-3).
+    /// </summary>
+    /// <param name="target">The address or path, as it will be opened.</param>
+    /// <returns>Whether the user chose to open it.</returns>
+    Task<bool> ConfirmOpenAsync(string target);
+
+    /// <summary>
+    /// Opens a web or mail address in the user's default handler.
+    /// </summary>
+    /// <param name="address">The address.</param>
+    /// <returns>Whether Windows accepted it.</returns>
+    Task<bool> LaunchAsync(Uri address);
+
+    /// <summary>
+    /// Opens a file in its default app.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <returns>Whether Windows accepted it.</returns>
+    Task<bool> LaunchAsync(FilePath path);
+}

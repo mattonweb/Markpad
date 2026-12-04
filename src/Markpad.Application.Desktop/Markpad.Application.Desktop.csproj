@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Markpad</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Markpad.Adapter.Markdown\Markpad.Adapter.Markdown.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Markpad.Test.Unit" />
+  </ItemGroup>
+
+  <!-- The document page (src/web/document), built and embedded for DocumentAssetReader. -->
+  <PropertyGroup>
+    <WebPackage>document</WebPackage>
+    <WebOutput>Assets\Web\Document</WebOutput>
+    <WebEntry>document.html</WebEntry>
+    <WebResourcePrefix>Markpad/Document</WebResourcePrefix>
+  </PropertyGroup>
+
+  <Import Project="..\web\WebBuild.targets" />
+
+  <!--
+    The WebView2 package always references its WPF and WinForms controls, and the WPF one conflicts with .NET's own
+    WindowsBase. Markpad uses only Microsoft.Web.WebView2.Core, to reach the native object behind Avalonia's WebView
+    (route A, docs/SDD.md section 4.5), so the other two are removed after the package adds them.
+  -->
+  <Target Name="MarkpadRemoveWebView2Controls" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)"
+                 Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+      <Reference Remove="@(Reference)"
+                 Condition="'%(Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

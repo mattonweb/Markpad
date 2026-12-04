@@ -1,0 +1,5 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Markpad.Application.Desktop.Views.DocumentView">
+  <NativeWebView x:Name="Web" AutomationProperties.Name="Document" />
+</UserControl>

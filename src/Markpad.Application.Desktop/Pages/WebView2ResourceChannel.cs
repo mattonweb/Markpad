@@ -1,0 +1,114 @@
+namespace Markpad.Application.Desktop.Pages;
+
+using System;
+using System.Runtime.Versioning;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Platform;
+using Microsoft.Web.WebView2.Core;
+
+/// <summary>
+/// Route A (docs/SDD.md section 4.5): answers the page's requests through the native WebView2 object behind
+/// Avalonia's WebView, because the WebView itself cannot answer a request with bytes. Windows only.
+/// </summary>
+[SupportedOSPlatform("windows")]
+internal sealed class WebView2ResourceChannel
+{
+    /// <summary>
+    /// Answers each request.
+    /// </summary>
+    private readonly PageResourceServer _server;
+
+    #region Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WebView2ResourceChannel"/> class.
+    /// </summary>
+    /// <param name="server">Answers each request.</param>
+    public WebView2ResourceChannel(PageResourceServer server)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        this._server = server;
+    }
+
+    #endregion Constructors
+
+    #region Public Methods
+
+    /// <summary>
+    /// Starts answering requests for a newly created WebView. Called on every <c>AdapterCreated</c>, since a new
+    /// adapter has a new native object (spike 1).
+    /// </summary>
+    /// <param name="adapter">The event's arguments, which reach the native object.</param>
+    /// <returns>Whether the WebView is WebView2, so this route works.</returns>
+    public bool Attach(WebViewAdapterEventArgs adapter)
+    {
+        ArgumentNullException.ThrowIfNull(adapter);
+        if (adapter.TryGetPlatformHandle() is not IWindowsWebView2PlatformHandle handle)
+        {
+            return false;
+        }
+
+        CoreWebView2 core = CoreWebView2.CreateFromComICoreWebView2(handle.CoreWebView2);
+        foreach (string filter in PageAddresses.Filters)
+        {
+            core.AddWebResourceRequestedFilter(filter, CoreWebView2WebResourceContext.All);
+        }
+
+        core.WebResourceRequested += this.OnWebResourceRequested;
+        core.NewWindowRequested += OnNewWindowRequested;
+        return true;
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Refuses every new window: a link's target is opened by the host, never by the page (PRD NAV-3).
+    /// </summary>
+    /// <param name="sender">The WebView2 object.</param>
+    /// <param name="e">The request.</param>
+    private static void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
+    {
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Answers one request, on the UI thread, holding a deferral while an image opens.
+    /// </summary>
+    /// <param name="sender">The WebView2 object.</param>
+    /// <param name="e">The request.</param>
+    private async void OnWebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
+    {
+        if (sender is not CoreWebView2 core)
+        {
+            return;
+        }
+
+        using (e.GetDeferral())
+        {
+            e.Response = await this.RespondAsync(core.Environment, new Uri(e.Request.Uri)).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Builds the response to one request.
+    /// </summary>
+    /// <param name="environment">Creates responses.</param>
+    /// <param name="address">The requested address.</param>
+    /// <returns>The response: the content, or 404 when there is nothing at the address.</returns>
+    private async Task<CoreWebView2WebResourceResponse> RespondAsync(CoreWebView2Environment environment, Uri address)
+    {
+        PageResponse? response = await this._server.RespondAsync(address).ConfigureAwait(true);
+        return response is null
+            ? environment.CreateWebResourceResponse(null, 404, "Not Found", string.Empty)
+            : environment.CreateWebResourceResponse(
+                response.Content,
+                200,
+                "OK",
+                PageResourceServer.HeadersFor(response));
+    }
+
+    #endregion Private Methods
+}

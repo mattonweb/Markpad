@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="Markpad.Adapter.Markdown/Markpad.Adapter.Markdown.csproj" />
+  <Project Path="Markpad.Application.Desktop/Markpad.Application.Desktop.csproj" />
   <Project Path="Markpad.Test.Unit/Markpad.Test.Unit.csproj" />
 </Solution>
