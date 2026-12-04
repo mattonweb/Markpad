@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-04 (attended session with Matt): milestone 2 created the application.** `Markpad.Application.Desktop`
+  and the npm workspace `src/web` exist. `dotnet build` now needs Node (see Stack). The stack and layout sections
+  below record the new projects and pins.
 - **2026-12-04 (attended session with Matt): milestone 1 created the solution.** `src/Markpad.slnx`,
   `Markpad.Adapter.Markdown` and `Markpad.Test.Unit` exist, build with no warnings, and their tests pass. The stack
   and layout sections below now record the names and the pinned versions. The application project comes in
@@ -44,13 +47,18 @@ tree, decline it and say why.
 - .NET 10 SDK (10.0.402 on this machine) and C# 14, the versions the house C# skill is written for.
   `Directory.Build.props` at the repository root holds the settings and analyzers every project shares.
 - **User-interface framework: Avalonia 12**, with `Avalonia.Controls.WebView` hosting the document page (Matt,
-  2026-12-04; `docs/SDD.md` section 1). Pinned when `Markpad.Application.Desktop` is created in milestone 2.
+  2026-12-04; `docs/SDD.md` section 1). On Windows the page's files and images are served through the native
+  WebView2 object (route A, `docs/SDD.md` section 4.5).
 - **Markdown: Markdig**, with the HTML it writes sanitized by **HtmlSanitizer** and front matter read by
   **YamlDotNet**.
 - **Export formats: HTML** (milestone 4), then printing and PDF (milestone 9), as `docs/PRD.md` section 6.10 says.
-- Tests: MSTest, written as the `code-csharp-mstest` skill describes.
-- **Pin every dependency to one exact version**, re-checked on NuGet when its project is created, and keep this
-  table current:
+- **The document page: TypeScript in `src/web`**, an npm workspace built with Vite. `dotnet build` runs it through
+  `src/web/WebBuild.targets`, so building needs **Node 26.14.0** (`src/web/.nvmrc`) on the PATH; the built app does
+  not. There is no house TypeScript skill yet, so `code-software-standards` applies to the TypeScript as written.
+- Tests: MSTest, written as the `code-csharp-mstest` skill describes; Vitest for the TypeScript (`npm test` in
+  `src/web`).
+- **Pin every dependency to one exact version**, re-checked on NuGet or npm when its project is created, and keep
+  this table current. npm packages are pinned in each `package.json` and locked by `src/web/package-lock.json`:
 
 | Package | Version | Used by |
 |---|---|---|
@@ -63,8 +71,15 @@ tree, decline it and say why.
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | `Markpad.Adapter.Markdown` |
 | TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | `Markpad.Adapter.Markdown` |
 | TestableIO.System.IO.Abstractions.TestingHelpers | 23.1.0 | `Markpad.Test.Unit` |
-| Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Test.Unit` |
+| Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Application.Desktop`, `Markpad.Test.Unit` |
 | MSTest | 4.5.3 | `Markpad.Test.Unit` |
+| Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent | 12.2.1 | `Markpad.Application.Desktop` |
+| Avalonia.Controls.WebView | 12.1.2 | `Markpad.Application.Desktop` |
+| Microsoft.Web.WebView2 | 1.0.4370.26 | `Markpad.Application.Desktop` (route A, without its WPF and WinForms parts) |
+| CommunityToolkit.Mvvm | 8.4.2 | `Markpad.Application.Desktop` |
+| github-markdown-css, highlight.js, katex, mermaid | 5.9.0, 11.12.0, 0.19.1, 12.4.1 | `src/web/render` |
+| morphdom | 2.7.8 | `src/web/document` |
+| typescript, vite, vitest | 7.0.2, 8.4.1, 5.1.2 | `src/web` (build and test only) |
 
 ## Layout
 
@@ -75,13 +90,16 @@ docs/
   SDD.md                            phase 1 software design, with the milestones
 src/
   Markpad.slnx                      the one solution file
+  Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge (exe: Markpad.exe)
   Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties
   Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
+  web/                              npm workspace: render/ (math, diagrams, highlighting) and document/ (the page)
+    WebBuild.targets                builds a web package and embeds it in the project that imports it
   .editorconfig                     house copy, see below
 ```
 
 Project names follow the `dotnet-solution-architecture` skill: `Markpad.<Kind>.<Name>`. The solution is `Markpad`
-and the application will be `Markpad.Application.Desktop`. Every other project in `docs/SDD.md` section 2 is created
+and the application is `Markpad.Application.Desktop`. Every other project in `docs/SDD.md` section 2 is created
 by the milestone that first needs it; add each here when it is created.
 
 ## Skills: reached by junction, owned by Matt
