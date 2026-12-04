@@ -3,8 +3,11 @@
 Double-click a `.md` file in Explorer and Markpad opens it in under two seconds, rendered the way GitHub or Obsidian
 would show it. You edit it right there, the way Obsidian's Live Preview works: the page looks finished, the Markdown
 syntax appears only where the cursor is, and every keystroke goes straight into the Markdown text. Someone who has
-never learned Markdown can edit a document without breaking it. Phase 1 ships on Windows only; the design keeps macOS
-and Linux possible later.
+never learned Markdown can edit a document without breaking it.
+
+Markpad is also a plain-text editor for everything Notepad is used for, with tabs. Every tab survives a restart:
+untitled notes that were never saved and unsaved edits are back, exactly as they were left, the next time Markpad
+starts. Phase 1 ships on Windows only; the design keeps macOS and Linux possible later.
 
 | | |
 |---|---|
@@ -23,6 +26,10 @@ damaging the rest of the file.
 People who don't know Markdown are shut out altogether. A raw `.md` file full of `#`, `**` and `[](...)` looks broken to
 them, and editors that hide the syntax by converting to a rich-text model tend to rewrite the file on save.
 
+Notes that never become files are the other gap. People keep a scratch tab open for weeks: a phone number, a
+half-written email, a list of commands. An editor that asks "Save changes?" at every restart, or loses the tab after a
+crash or a Windows update, trains them to keep that text somewhere worse.
+
 ## 2. Users
 
 - **The reader.** Opens a README, a downloaded spec or a meeting note from Explorer or an email attachment. Mostly
@@ -35,6 +42,13 @@ them, and editors that hide the syntax by converting to a rich-text model tend t
 - **The non-technical editor.** Has been handed Markdown files to keep up to date, such as a team handbook or website
   pages, and has never learned the syntax. Edits what looks like the finished page, uses a toolbar for bold, headings,
   links and images, and expects the file to come out the same as before apart from what they changed.
+- **The developer keeping instructions for AI coding tools.** Maintains Markdown files such as `SKILL.md` under
+  `.github/skills` or `.claude/skills`, often reached through junctions or symbolic links into a shared repository.
+  Obsidian cannot see these, because it ignores folders whose names begin with a period. Expects Markpad to open,
+  render and save them like any other note, with front matter intact and links between them working.
+- **The scratch-tab keeper.** Uses an editor the way most people use Notepad: a dozen tabs, half of them never
+  saved, some plain text and some Markdown. Expects every tab to be there tomorrow, after a reboot, without having
+  answered a single prompt.
 
 ## 3. Principles
 
@@ -44,14 +58,16 @@ These settle disagreements about scope. A feature request that conflicts with on
    so opening a file and saving it without edits writes back the identical bytes: encoding, byte-order mark, line
    endings, final newline, trailing spaces and non-breaking spaces included. Live Preview (section 6.5) hides syntax
    on screen only; underneath, it is a text editor, and an edit changes exactly the characters it touches.
-2. **Never lose work.** Saving is atomic. Closing with unsaved changes always asks. A crash leaves a recovery copy.
-   Every one of these is tested.
+2. **Never lose work, including work never saved.** Saving is atomic. Untitled tabs and unsaved edits are kept on
+   disk within seconds of typing and come back on the next start, after a quit, a crash or a Windows restart.
+   Closing a single tab with unsaved changes asks. Every one of these is tested.
 3. **Render what GitHub and Obsidian render.** Markpad supports GitHub Flavored Markdown and a named subset of
    Obsidian syntax (section 6.3), and invents no syntax of its own.
 4. **Offline and private.** Markpad makes no network request of its own. No telemetry, no update check in phase 1,
    no diagram or math service. Remote images in a document are the one exception, and a setting turns them off.
-5. **Small and fast.** One window, few settings, quick to start. A setting is added only when two reasonable people
-   would want different behavior.
+5. **Small and fast.** One window of tabs, few settings, quick to start. A setting is added only when two reasonable
+   people would want different behavior. Markpad opens files up to 10 MB and says so plainly for anything larger,
+   rather than opening a huge file slowly or crashing on it.
 
 ## 4. Phase 1 goals
 
@@ -65,6 +81,8 @@ These settle disagreements about scope. A feature request that conflicts with on
    file sits on disk.
 5. Opening and saving an unedited file is byte-identical for every fixture, across UTF-8 with and without a
    byte-order mark, UTF-16, and LF and CRLF line endings.
+6. Markpad opens `.txt` and `.log` files in a plain-text mode, in tabs. Restarting Windows with untitled and unsaved
+   tabs open, then starting Markpad, brings every tab back with its text, cursor and scroll position.
 
 ## 5. Non-goals for phase 1
 
@@ -73,10 +91,13 @@ These settle disagreements about scope. A feature request that conflicts with on
   text and only changes how the text is displayed.
 - **A knowledge base.** No vault indexing, graph view, backlinks pane or note database. Markpad resolves links
   relative to the file it has open (section 6.3).
+- **Files over 10 MB.** Markpad refuses them with a clear message (OPEN-10). Opening huge files well is a
+  different product: streaming, partial loading, and different search.
+- **Syntax highlighting for programming languages** in plain-text mode.
 - **Plugins or scripting.**
 - **Sync, accounts, cloud storage or image upload.**
 - **macOS and Linux builds.** The architecture allows them; phase 1 does not build, test or ship them.
-- **Pro features and licensing.** A paid edition may come later; nothing in phase 1 depends on it.
+- **Paid features and licensing.** A paid edition may come later; nothing in phase 1 depends on it.
 - **Vim key bindings, spell check, localization.** English only in phase 1, with user-facing strings kept in
   resources so translation is possible later.
 
@@ -90,14 +111,18 @@ release. **Should** is planned for phase 1 and can slip. **Could** is welcome if
 | Id | Priority | Requirement |
 |---|---|---|
 | OPEN-1 | Must | Double-clicking a `.md` or `.markdown` file in Explorer opens it in Markpad once Markpad is the chosen handler. |
-| OPEN-2 | Must | Markpad registers itself per user, with no administrator rights, as a handler for `.md` and `.markdown`, so it appears in Explorer's "Open with" list. |
-| OPEN-3 | Must | A menu command opens Windows' default-apps page for `.md`, because Windows lets only the user choose the default. |
-| OPEN-4 | Must | `markpad <path>` opens that file; `markpad` with no argument opens an empty untitled document. |
+| OPEN-2 | Must | Markpad registers itself per user, with no administrator rights, as a handler for `.md`, `.markdown`, `.txt` and `.log`, so it appears in Explorer's "Open with" list for each. |
+| OPEN-3 | Must | A menu command opens Windows' default-apps page for Markpad, because Windows lets only the user choose the default. |
+| OPEN-4 | Must | `markpad <path>` opens that file in a tab; `markpad` with no argument starts Markpad, or brings the running window to the front. |
 | OPEN-5 | Must | File > Open, drag-and-drop of a file onto the window, and a recent-files list of the last 10 files. |
-| OPEN-6 | Must | Each opened file gets its own window. Opening a file that is already open brings its window to the front. |
-| OPEN-7 | Must | A file opens in the mode set by the `openMode` setting: `live` (Live Preview, the default), `read` (rendered and read-only) or `source` (Markdown source, with the rendered view beside it if the user turned that on). |
+| OPEN-6 | Must | Opening a file adds a tab to the running Markpad window (section 6.7). Opening a file that is already open selects its tab. |
+| OPEN-7 | Must | A Markdown file opens in the mode set by the `openMode` setting: `live` (Live Preview, the default), `read` (rendered and read-only) or `source` (Markdown source, with the rendered view beside it if the user turned that on). Other text files open in plain-text mode (section 6.6). |
 | OPEN-8 | Must | Encoding is detected from the byte-order mark, then by validating UTF-8, then by falling back to the system ANSI code page. The detected encoding is shown in the status bar. |
 | OPEN-9 | Should | A file that is not valid in the detected encoding opens read-only with a message, rather than being decoded lossily and then saved. |
+| OPEN-10 | Must | A file larger than 10 MB is not opened. Markpad shows a message naming the file and its size, saying that Markpad opens files up to 10 MB. No tab is created. A file that grows past 10 MB while open keeps its tab, and reloading it is refused with the same message. |
+| OPEN-11 | Must | A file that is not text (it contains zero bytes outside a UTF-16 encoding, or does not decode in any supported encoding) is not opened, with a message saying so, rather than being shown as garbage. |
+| OPEN-12 | Must | Files in folders whose names begin with a period, such as `.github/skills` and `.claude/skills`, and in folders marked hidden, open, edit, save, link and resolve exactly like any other file. The File > Open dialog shows them. Nothing in Markpad skips a file or folder because of its name or hidden attribute, except the link index's short list of folders that hold no notes (`.git`, `.obsidian`, `.trash`, `node_modules`). |
+| OPEN-13 | Must | A file reached through a junction or a symbolic link is read, watched and saved at its real location. Saving leaves the junction or link in place, still pointing at the saved file. |
 
 ### 6.2 Rendering: GitHub Flavored Markdown
 
@@ -123,7 +148,7 @@ stylesheet, which reproduces GitHub's styles.
 | Id | Priority | Requirement |
 |---|---|---|
 | OBS-1 | Must | Wikilinks: `[[Note]]`, `[[Note\|label]]`, `[[Note#Heading]]`. A link that resolves opens the target in Markpad; one that does not is styled as unresolved. |
-| OBS-2 | Must | Link resolution: a path relative to the document's folder first, then by file name anywhere under the vault root. The vault root is the nearest ancestor folder that contains `.obsidian/`; with no vault, only the document's folder is searched. |
+| OBS-2 | Must | Link resolution: a path relative to the document's folder first, then by file name anywhere under the vault root. The vault root is the nearest ancestor folder that contains `.obsidian/`; with no vault, only the document's folder is searched. Unlike Obsidian, folders whose names begin with a period are searched (OPEN-12). |
 | OBS-3 | Must | Image embeds: `![[picture.png]]` and `![[picture.png\|300]]` (width). |
 | OBS-4 | Must | Callouts: `> [!type] Title`, with the types Obsidian defines and their aliases. A `-` or `+` after the type makes the callout collapsed or expanded by default. An unknown type renders as a note. |
 | OBS-5 | Must | Highlights: `==text==`. |
@@ -185,21 +210,52 @@ Source.
 | EDIT-9 | Should | Status bar: line and column, word count (of the selection when there is one), encoding, line endings. |
 | EDIT-10 | Could | A command to change the encoding or line endings, which marks the document modified. |
 
-### 6.6 Saving and file safety
+### 6.6 Plain text
+
+| Id | Priority | Requirement |
+|---|---|---|
+| PLAIN-1 | Must | `.txt`, `.log` and any other text file without a Markdown extension open in plain-text mode: the editor only, no rendering, no Live Preview, no Markdown coloring. Markdown syntax in a plain-text file stays as typed. |
+| PLAIN-2 | Must | The status bar switches a tab between plain text and Markdown. The switch changes how the tab is shown, never the file, and is remembered for that tab across restarts. |
+| PLAIN-3 | Must | Everything in section 6.8 applies to plain text: encoding, line endings, atomic saves, external changes. |
+| PLAIN-4 | Must | Find and replace (EDIT-4), go to line (Ctrl+G), word wrap, and editor font and zoom. |
+| PLAIN-5 | Should | Print a plain-text tab in the editor's font, with the file name and page numbers in the footer. |
+
+### 6.7 Tabs and sessions
+
+The session is every open tab, saved or not. Markpad keeps it on disk continuously, so quitting, crashing, and
+restarting Windows all end the same way: the next start puts every tab back.
+
+| Id | Priority | Requirement |
+|---|---|---|
+| TAB-1 | Must | One window holds every open document as a tab. A tab shows the file name, or the first words of an untitled tab's text, with a dot when it has unsaved changes and the full path as a tooltip. |
+| TAB-2 | Must | Ctrl+N opens a new untitled tab in the mode set by the `newTabMode` setting (`markdown`, the default, or `plain`). Ctrl+W closes a tab, Ctrl+Tab and Ctrl+Shift+Tab move between tabs, middle-click closes, and dragging reorders. |
+| TAB-3 | Should | Ctrl+Shift+T reopens the last closed tab, including its unsaved text. |
+| TAB-4 | Could | Dragging a tab out of the window opens it in a second window. |
+| SESS-1 | Must | Quitting Markpad never asks to save. Every tab is restored on the next start: saved files, files with unsaved edits, and untitled tabs, each with its text, mode, cursor position and scroll position, in the same order, with the same tab selected. |
+| SESS-2 | Must | Unsaved text reaches the session store on disk within 2 seconds of the last keystroke. A crash, a power cut or a forced Windows restart loses at most those 2 seconds. |
+| SESS-3 | Must | An untitled tab keeps its text indefinitely without ever being saved to a file. Only the user's choice to save gives it a file name. |
+| SESS-4 | Must | Closing a single tab that has unsaved changes asks Save, Don't Save, or Cancel. It is the only prompt about unsaved work. Closing an empty untitled tab never asks. |
+| SESS-5 | Must | On restore, a file changed on disk since Markpad last read it follows SAVE-5: a tab without unsaved edits shows the new contents; a tab with unsaved edits keeps them and shows the Reload or Keep Mine bar. A file that is gone follows SAVE-8. |
+| SESS-6 | Must | Restoring many tabs does not slow startup. Only the selected tab loads at start; each other tab loads the first time it is selected. With 50 tabs restored, startup meets QUAL-1. |
+| SESS-7 | Must | The session store lives in the user's local application-data folder and nowhere else. It is never synced or sent anywhere, and the documentation says where it is, because it holds text the user never saved. |
+| SESS-8 | Must | The `restoreSession` setting (on by default) turns session restore off. When it is off, quitting asks about each tab with unsaved changes, and untitled tabs are not kept. |
+| SESS-9 | Should | Markpad registers with Windows to be restarted after a Windows update or restart, so the tabs come back without the user starting it, for users who turned that Windows setting on. |
+
+### 6.8 Saving and file safety
 
 | Id | Priority | Requirement |
 |---|---|---|
 | SAVE-1 | Must | Save, Save As. Saving writes to a temporary file in the same folder, then replaces the original, so a failed save never leaves a truncated file. |
 | SAVE-2 | Must | Saving keeps the file's encoding, byte-order mark, line endings and final newline exactly as they were opened. |
 | SAVE-3 | Must | A document is modified only when its text differs from the text last loaded or saved. Opening a file never marks it modified. Undoing back to the saved text clears the mark. |
-| SAVE-4 | Must | Closing a window, or quitting, with a modified document asks Save, Don't Save, or Cancel. Quitting waits for every save to finish before exiting. |
+| SAVE-4 | Must | Closing a tab with unsaved changes asks, as SESS-4 says; quitting does not ask, as SESS-1 says. Quitting waits for every save and every session-store write to finish before exiting. |
 | SAVE-5 | Must | Markpad watches each open file. A change on disk to an unmodified document reloads it silently, keeping the scroll position. A change to a modified document shows a bar offering Reload or Keep Mine. |
 | SAVE-6 | Must | Markpad ignores change notifications caused by its own saves, and compares content before reacting, so cloud-sync tools touching timestamps (OneDrive, Dropbox) raise no false alarms. |
-| SAVE-7 | Must | Unsaved changes are copied to a recovery folder every few seconds. After a crash, the next start offers to restore each recovered document. |
-| SAVE-8 | Must | A file deleted or renamed while open keeps its window and text; the window says the file is gone, and Save becomes Save As. |
+| SAVE-7 | Must | After a crash, the next start restores every tab as SESS-1 and SESS-2 describe, with no extra prompt. |
+| SAVE-8 | Must | A file deleted or renamed while open keeps its tab and text; the tab says the file is gone, and Save becomes Save As. |
 | SAVE-9 | Should | Autosave setting, off by default: saves a modified document after it has been idle for 5 seconds. |
 
-### 6.7 Navigation and reading
+### 6.9 Navigation and reading
 
 | Id | Priority | Requirement |
 |---|---|---|
@@ -209,7 +265,7 @@ Source.
 | NAV-4 | Should | Zoom the rendered view (Ctrl+plus, Ctrl+minus, Ctrl+0), remembered across sessions. |
 | NAV-5 | Should | Click a Mermaid diagram to open it in a zoom-and-pan viewer. |
 
-### 6.8 Export and print
+### 6.10 Export and print
 
 | Id | Priority | Requirement |
 |---|---|---|
@@ -220,7 +276,7 @@ Source.
 | EXP-5 | Should | Copy the rendered view, or a selection of it, as rich text for pasting into email or a word processor. |
 | EXP-6 | Could | `markpad export <file.md> <output.html>` from a command line. |
 
-### 6.9 Appearance and settings
+### 6.11 Appearance and settings
 
 | Id | Priority | Requirement |
 |---|---|---|
@@ -230,12 +286,13 @@ Source.
 | UI-4 | Should | Editor font family and size. |
 | UI-5 | Could | A user stylesheet applied to the rendered view. |
 
-### 6.10 Quality
+### 6.12 Quality
 
 | Id | Priority | Requirement |
 |---|---|---|
-| QUAL-1 | Must | Starting by double-click and showing a rendered 100 KB document takes under 2 seconds on a typical Windows 11 laptop. |
-| QUAL-2 | Must | A 5 MB file opens and scrolls without the window freezing. Above a size threshold (1 MB by default), the file opens in source mode, Live Preview is unavailable, the rendered view updates only on request, and the status bar says why. |
+| QUAL-1 | Must | Starting by double-click and showing a rendered 100 KB document takes under 2 seconds on a typical Windows 11 laptop. With Markpad already running, a double-clicked file is in its tab within 0.5 seconds. |
+| QUAL-2 | Must | Any file up to 10 MB opens and scrolls without the window freezing. Above a size threshold (1 MB by default), a Markdown file opens in source mode, Live Preview is unavailable, the rendered view updates only on request, and the status bar says why. |
+| QUAL-6 | Should | Starting by double-click and showing a 100 KB plain-text file takes under 1 second. |
 | QUAL-3 | Must | Every command is reachable from the keyboard. The editor, the rendered view and the outline work with Windows Narrator. Contrast meets WCAG 2.2 AA in both themes. |
 | QUAL-4 | Must | Markpad writes a local log file and nothing else about the user. No telemetry. |
 | QUAL-5 | Must | The installer and app need no administrator rights, and the app runs on a Windows 11 machine with no .NET installed. |
@@ -271,6 +328,20 @@ from either.
 - Advanced settings live in a schema-validated JSON file, but one bad value rejects the whole file. UI-3 rejects only
   the bad key.
 
+**Obsidian.** Its source is not public; this is about its behavior.
+
+- Its Live Preview, which hides syntax away from the cursor while editing plain text, is what makes Markdown usable
+  by people who don't know it. Section 6.5 builds the same idea on CodeMirror 6.
+- It ignores every folder whose name begins with a period, so it cannot open or link to files under `.github` or
+  `.claude`. OPEN-12 makes those ordinary files in Markpad.
+
+**Plain-text editors.** Their source was not reviewed; this is about behavior people know.
+
+- Notepad++ keeps untitled and unsaved tabs across restarts without asking, and users treat that as its best feature.
+  Section 6.7 makes it a requirement.
+- Plain editors that open any file size, however large, are the ones that freeze or crash on a big log. Markpad sets
+  a 10 MB limit and says so (OPEN-10) instead.
+
 ## 8. Release criteria for phase 1
 
 - Every **Must** requirement passes, by automated test where the requirement is testable without a window and by
@@ -281,6 +352,8 @@ from either.
   image, a task checkbox) without help, and the saved file differs only where they edited.
 - Installing on a clean Windows 11 machine, choosing Markpad as the default, and double-clicking a sample file works
   end to end.
+- With a mix of saved, modified and untitled tabs open, in both plain text and Markdown, ending the Markpad process
+  forcibly and then restarting Windows loses no text beyond the 2 seconds SESS-2 allows, and every tab comes back.
 
 ## 9. Open questions
 
@@ -291,4 +364,4 @@ Decisions Matt owns. Each has a recommendation; the SDD assumes the recommendati
 | 1 | Default open mode for double-click: Live Preview or Read? | Live Preview (OPEN-7). It reads like the rendered page, so a reader loses nothing, and it is the feature that brings non-technical users in. Undo and no autosave make a stray keystroke harmless. |
 | 2 | How phase 1 is installed: a zip with an in-app "register" command, an installer with updates (Velopack), or MSIX? | Velopack: per-user install, no administrator rights, and an update path later. Updates stay off in phase 1 (principle 4). |
 | 3 | Load remote images by default? | Yes, matching GitHub and Obsidian, with the setting to turn it off (GFM-11). |
-| 4 | One window per document, or tabs? | Windows for phase 1 (OPEN-6). Tabs can come later without changing the file model. |
+| 4 | When does Markpad offer itself as the default for `.txt`? | Once QUAL-6 (plain text under 1 second from a cold start) is met. Until then Markpad is in "Open with" for `.txt` (OPEN-2), and the default-apps command offers `.md` only. |
