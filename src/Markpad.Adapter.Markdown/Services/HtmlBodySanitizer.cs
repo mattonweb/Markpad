@@ -1,0 +1,143 @@
+namespace Markpad.Adapter.Markdown.Services;
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AngleSharp.Css.Dom;
+using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
+using Ganss.Xss;
+using Markpad.Adapter.Markdown.Contracts;
+
+/// <summary>
+/// Removes everything from rendered HTML that could run script or reach outside the document, against an allow list
+/// modeled on the one GitHub applies to Markdown.
+/// </summary>
+/// <remarks>
+/// Whatever is not listed here is removed: <c>script</c>, <c>style</c>, <c>iframe</c>, <c>object</c>, <c>embed</c>,
+/// <c>form</c> and <c>svg</c> elements, every <c>on*</c> and <c>style</c> attribute, and every link or image address
+/// whose scheme is not <c>http</c>, <c>https</c> or <c>mailto</c>. Relative addresses and <c>#</c> links stay. Table
+/// alignment arrives as <c>align</c>, written by <see cref="TableAlignmentConverter"/>.
+/// </remarks>
+internal sealed class HtmlBodySanitizer
+{
+    #region Private Fields
+
+    /// <summary>
+    /// The elements a document may contain.
+    /// </summary>
+    private static readonly string[] AllowedTags =
+    [
+        "a", "abbr", "b", "bdi", "bdo", "blockquote", "br", "caption", "cite", "code", "dd", "del", "details", "dfn",
+        "div", "dl", "dt", "em", "figcaption", "figure", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "input",
+        "ins", "kbd", "li", "mark", "ol", "p", "pre", "q", "rp", "rt", "ruby", "s", "samp", "small", "span", "strike",
+        "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "tt", "u", "ul",
+        "var", "wbr",
+    ];
+
+    /// <summary>
+    /// The attributes an allowed element may carry, besides <c>data-*</c>.
+    /// </summary>
+    private static readonly string[] AllowedAttributes =
+    [
+        "abbr", "align", "alt", "checked", "cite", "class", "colspan", "dir", "disabled", "height", "href", "id",
+        "lang", "open", "reversed", "rowspan", "scope", "src", "start", "title", "type", "value", "width",
+    ];
+
+    /// <summary>
+    /// The schemes an address may use. An address with no scheme is relative and is kept.
+    /// </summary>
+    private static readonly string[] AllowedSchemes = ["http", "https", "mailto"];
+
+    /// <summary>
+    /// The attributes that hold addresses, checked against <see cref="AllowedSchemes"/>.
+    /// </summary>
+    private static readonly string[] UriAttributes = ["href", "src", "cite"];
+
+    /// <summary>
+    /// The configured sanitizer. Sanitizing is thread-safe once its configuration is fixed, as it is here.
+    /// </summary>
+    private readonly HtmlSanitizer _sanitizer;
+
+    #endregion
+
+    #region Public Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="HtmlBodySanitizer"/> class.
+    /// </summary>
+    public HtmlBodySanitizer()
+    {
+        this._sanitizer = new HtmlSanitizer(CreateOptions());
+        this._sanitizer.PostProcessDom += OnPostProcessDom;
+    }
+
+    #endregion
+
+    #region Public Methods
+
+    /// <summary>
+    /// Sanitizes rendered HTML.
+    /// </summary>
+    /// <param name="html">The HTML Markdig wrote, raw HTML from the document included.</param>
+    /// <returns>The HTML with everything not allowed removed.</returns>
+    public HtmlFragment Sanitize(string html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        return new HtmlFragment(this._sanitizer.Sanitize(html));
+    }
+
+    #endregion
+
+    #region Private Methods
+
+    /// <summary>
+    /// Builds the allow list. Nothing is taken from HtmlSanitizer's defaults, which allow forms and inline styles.
+    /// </summary>
+    /// <returns>The options.</returns>
+    private static HtmlSanitizerOptions CreateOptions()
+    {
+        return new HtmlSanitizerOptions
+        {
+            AllowedTags = new HashSet<string>(AllowedTags, StringComparer.OrdinalIgnoreCase),
+            AllowedAttributes = new HashSet<string>(AllowedAttributes, StringComparer.OrdinalIgnoreCase),
+            AllowedSchemes = new HashSet<string>(AllowedSchemes, StringComparer.OrdinalIgnoreCase),
+            UriAttributes = new HashSet<string>(UriAttributes, StringComparer.OrdinalIgnoreCase),
+            AllowedCssProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            AllowedAtRules = new HashSet<CssRuleType>(),
+            AllowDataAttributes = true,
+        };
+    }
+
+    /// <summary>
+    /// Keeps <c>input</c> for task-list checkboxes only, and makes every checkbox read-only.
+    /// </summary>
+    /// <param name="sender">The sanitizer.</param>
+    /// <param name="eventArguments">The sanitized document.</param>
+    private static void OnPostProcessDom(object? sender, PostProcessDomEventArgs eventArguments)
+    {
+        IHtmlDocument document = eventArguments.Document;
+        IElement[] inputs = document.QuerySelectorAll("input").ToArray();
+        foreach (IElement input in inputs.Where(static input => !IsCheckbox(input)))
+        {
+            input.Remove();
+        }
+
+        foreach (IElement checkbox in inputs.Where(IsCheckbox))
+        {
+            checkbox.SetAttribute("disabled", string.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Tells whether an <c>input</c> element is a checkbox.
+    /// </summary>
+    /// <param name="input">The element.</param>
+    /// <returns><see langword="true"/> for a checkbox.</returns>
+    private static bool IsCheckbox(IElement input)
+    {
+        return string.Equals(input.GetAttribute("type"), "checkbox", StringComparison.OrdinalIgnoreCase);
+    }
+
+    #endregion
+}

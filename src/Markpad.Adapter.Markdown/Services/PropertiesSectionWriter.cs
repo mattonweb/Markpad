@@ -1,0 +1,143 @@
+namespace Markpad.Adapter.Markdown.Services;
+
+using System.Globalization;
+using System.Net;
+using System.Text;
+using Markdig.Extensions.Yaml;
+using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Markdown.DTOs;
+
+/// <summary>
+/// Reads a document's front matter and draws it as a collapsible properties table above the body, as Obsidian does,
+/// instead of showing it as text.
+/// </summary>
+internal static class PropertiesSectionWriter
+{
+    #region Public Methods
+
+    /// <summary>
+    /// Reads and draws the front matter. Front matter that is not a YAML mapping is shown as its source, so a typing
+    /// mistake never hides it.
+    /// </summary>
+    /// <param name="block">The front matter block, or <see langword="null"/> when the document has none.</param>
+    /// <returns>The properties and their HTML.</returns>
+    public static PropertiesSection Write(YamlFrontMatterBlock? block)
+    {
+        if (block is null)
+        {
+            return Empty();
+        }
+
+        string yaml = block.Lines.ToString();
+        if (string.IsNullOrWhiteSpace(yaml))
+        {
+            return Empty();
+        }
+
+        SourceOffset position = new SourceOffset(block.Span.Start);
+        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        if (properties is null)
+        {
+            return new PropertiesSection
+            {
+                Properties = [],
+                Html = WriteSource(yaml, position),
+            };
+        }
+
+        return new PropertiesSection
+        {
+            Properties = properties,
+            Html = WriteTable(properties, position),
+        };
+    }
+
+    #endregion
+
+    #region Private Methods
+
+    /// <summary>
+    /// Gives the section for a document with no front matter.
+    /// </summary>
+    /// <returns>No properties and no HTML.</returns>
+    private static PropertiesSection Empty()
+    {
+        return new PropertiesSection
+        {
+            Properties = [],
+            Html = new HtmlFragment(string.Empty),
+        };
+    }
+
+    /// <summary>
+    /// Draws the properties as a table, one row per property.
+    /// </summary>
+    /// <param name="properties">The properties.</param>
+    /// <param name="position">Where the front matter starts.</param>
+    /// <returns>The HTML.</returns>
+    private static HtmlFragment WriteTable(DocumentProperty[] properties, SourceOffset position)
+    {
+        StringBuilder html = new StringBuilder();
+        WriteOpening(html, position);
+        html.Append("<table>\n<tbody>\n");
+        foreach (DocumentProperty property in properties)
+        {
+            WriteRow(html, property);
+        }
+
+        html.Append("</tbody>\n</table>\n</details>\n");
+        return new HtmlFragment(html.ToString());
+    }
+
+    /// <summary>
+    /// Draws front matter that could not be read as its source text.
+    /// </summary>
+    /// <param name="yaml">The YAML text.</param>
+    /// <param name="position">Where the front matter starts.</param>
+    /// <returns>The HTML.</returns>
+    private static HtmlFragment WriteSource(string yaml, SourceOffset position)
+    {
+        StringBuilder html = new StringBuilder();
+        WriteOpening(html, position);
+        html.Append("<pre><code class=\"language-yaml\">");
+        html.Append(WebUtility.HtmlEncode(yaml));
+        html.Append("</code></pre>\n</details>\n");
+        return new HtmlFragment(html.ToString());
+    }
+
+    /// <summary>
+    /// Opens the collapsible section, open by default.
+    /// </summary>
+    /// <param name="html">The HTML being written.</param>
+    /// <param name="position">Where the front matter starts.</param>
+    private static void WriteOpening(StringBuilder html, SourceOffset position)
+    {
+        html.Append("<details class=\"markdown-properties\" open=\"\" ");
+        html.Append(SourceOffsetAnnotator.AttributeName);
+        html.Append("=\"");
+        html.Append(position.Value.ToString(CultureInfo.InvariantCulture));
+        html.Append("\">\n<summary>Properties</summary>\n");
+    }
+
+    /// <summary>
+    /// Draws one property: its name, then each value.
+    /// </summary>
+    /// <param name="html">The HTML being written.</param>
+    /// <param name="property">The property.</param>
+    private static void WriteRow(StringBuilder html, DocumentProperty property)
+    {
+        html.Append("<tr>\n<th>");
+        html.Append(WebUtility.HtmlEncode(property.Name.Value));
+        html.Append("</th>\n<td>");
+        foreach (PropertyValue value in property.Values)
+        {
+            html.Append("<span class=\"markdown-properties-value\">");
+            html.Append(WebUtility.HtmlEncode(value.Value));
+            html.Append("</span>");
+        }
+
+        html.Append("</td>\n</tr>\n");
+    }
+
+    #endregion
+}
