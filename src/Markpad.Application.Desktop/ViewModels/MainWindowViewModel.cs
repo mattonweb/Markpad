@@ -69,6 +69,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         this._page = page;
         this._window = window;
         this.Title = AppName;
+        this.DocumentName = string.Empty;
         this.Notice = string.Empty;
         this.Outline = [];
         this._page.MessageReceived += this.OnPageMessage;
@@ -84,6 +85,12 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial string Title { get; private set; }
+
+    /// <summary>
+    /// Gets the shown file's name, for the window's own title bar, or an empty string when no document is open.
+    /// </summary>
+    [ObservableProperty]
+    public partial string DocumentName { get; private set; }
 
     /// <summary>
     /// Gets the notice bar's message, or an empty string when there is none.
@@ -155,7 +162,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
         DocumentVersion version = this._shown is null ? new DocumentVersion(0) : this._shown.Version.Next();
         this._shown = new ShownDocument { Location = location, Document = document, Version = version };
-        this.Title = Path.GetFileName(location.Value) + " - " + AppName;
+        this.DocumentName = Path.GetFileName(location.Value);
+        this.Title = this.DocumentName + " - " + AppName;
         this.Notice = document.Outcome == RenderOutcome.NestedTooDeeply
             ? "This document nests too deeply to show. Markpad shows nothing rather than risk running out of memory."
             : string.Empty;

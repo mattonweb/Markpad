@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Markpad.Adapter.Markdown.Contracts;
@@ -127,6 +128,36 @@ internal sealed partial class MainWindow : Window, IWindowServices
         PixelRect workingArea = screen.WorkingArea;
         this.Width = Math.Min(this.Width, workingArea.Width / screen.Scaling * ScreenShare);
         this.Height = Math.Min(this.Height, workingArea.Height / screen.Scaling * ScreenShare);
+    }
+
+    /// <summary>
+    /// Minimizes the window when its minimize button is clicked.
+    /// </summary>
+    /// <param name="sender">The minimize button.</param>
+    /// <param name="e">The click.</param>
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e)
+    {
+        this.WindowState = WindowState.Minimized;
+    }
+
+    /// <summary>
+    /// Maximizes the window when its maximize button is clicked, or restores it when it is already maximized.
+    /// </summary>
+    /// <param name="sender">The maximize button.</param>
+    /// <param name="e">The click.</param>
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e)
+    {
+        this.WindowState = this.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    /// <summary>
+    /// Closes the window, and with it the app, when its close button is clicked.
+    /// </summary>
+    /// <param name="sender">The close button.</param>
+    /// <param name="e">The click.</param>
+    private void OnCloseClick(object? sender, RoutedEventArgs e)
+    {
+        this.Close();
     }
 
     /// <summary>

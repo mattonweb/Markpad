@@ -16,6 +16,7 @@
     The window draws its own title bar: the toolbar, the document's name and the caption buttons share one strip.
     ElementRole tells Windows which parts are the title bar and which are the minimize, maximize and close buttons,
     so dragging, double-clicking, Snap and the Windows 11 snap layouts behave as they do on a standard title bar.
+    Windows passes a click on a caption button to the button, so each one acts in its Click handler.
   -->
   <Window.Resources>
     <ResourceDictionary>
@@ -107,18 +108,18 @@
       <Button Grid.Column="0" Classes="toolbar" Margin="6,0,0,0" VerticalAlignment="Center" Content="_Open…"
               Command="{Binding OpenFileCommand}" ToolTip.Tip="Open a Markdown file (Ctrl+O)"
               chrome:WindowDecorationProperties.ElementRole="User" />
-      <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="12,0" VerticalAlignment="Center"
+      <TextBlock Grid.Column="1" Text="{Binding DocumentName}" Margin="12,0" VerticalAlignment="Center"
                  TextTrimming="CharacterEllipsis" />
       <StackPanel Grid.Column="2" Orientation="Horizontal">
-        <Button x:Name="MinimizeButton" Classes="caption" AutomationProperties.Name="Minimize"
+        <Button x:Name="MinimizeButton" Classes="caption" AutomationProperties.Name="Minimize" Click="OnMinimizeClick"
                 chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
           <TextBlock Text="&#xE921;" />
         </Button>
-        <Button x:Name="MaximizeButton" Classes="caption" AutomationProperties.Name="Maximize"
+        <Button x:Name="MaximizeButton" Classes="caption" AutomationProperties.Name="Maximize" Click="OnMaximizeClick"
                 chrome:WindowDecorationProperties.ElementRole="MaximizeButton">
           <TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" />
         </Button>
-        <Button x:Name="CloseButton" Classes="caption close" AutomationProperties.Name="Close"
+        <Button x:Name="CloseButton" Classes="caption close" AutomationProperties.Name="Close" Click="OnCloseClick"
                 chrome:WindowDecorationProperties.ElementRole="CloseButton">
           <TextBlock Text="&#xE8BB;" />
         </Button>
