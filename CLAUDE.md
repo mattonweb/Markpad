@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-04 (attended session with Matt): milestone 1 created the solution.** `src/Markpad.slnx`,
+  `Markpad.Adapter.Markdown` and `Markpad.Test.Unit` exist, build with no warnings, and their tests pass. The stack
+  and layout sections below now record the names and the pinned versions. The application project comes in
+  milestone 2 (`docs/SDD.md` section 12).
 - **2026-12-04 (attended session with Matt): this file was written and the repository set up.** Nothing here has
   run yet. The solution does not exist until the first session creates it; the layout section below says where.
 
@@ -37,26 +41,46 @@ tree, decline it and say why.
 
 ## Stack
 
-- .NET 10 SDK (10.0.x is installed on this machine) and C# 14, the versions the house C# skill is written for.
-- **The user-interface framework is not chosen.** Matt chooses it in the first session. Do not pick one, and do not
-  create a project, until he has; then record the choice and its version here and in `README.md`.
-- The Markdown parser and the export formats are not chosen either, and are recorded the same way when they are.
-  Pin every dependency to one exact version.
+- .NET 10 SDK (10.0.402 on this machine) and C# 14, the versions the house C# skill is written for.
+  `Directory.Build.props` at the repository root holds the settings and analyzers every project shares.
+- **User-interface framework: Avalonia 12**, with `Avalonia.Controls.WebView` hosting the document page (Matt,
+  2026-12-04; `docs/SDD.md` section 1). Pinned when `Markpad.Application.Desktop` is created in milestone 2.
+- **Markdown: Markdig**, with the HTML it writes sanitized by **HtmlSanitizer** and front matter read by
+  **YamlDotNet**.
+- **Export formats: HTML** (milestone 4), then printing and PDF (milestone 9), as `docs/PRD.md` section 6.10 says.
 - Tests: MSTest, written as the `code-csharp-mstest` skill describes.
+- **Pin every dependency to one exact version**, re-checked on NuGet when its project is created, and keep this
+  table current:
 
-## Layout (intended; created by the first session)
+| Package | Version | Used by |
+|---|---|---|
+| Microsoft.CodeAnalysis.NetAnalyzers | 10.0.404 | Every project (`Directory.Build.props`) |
+| SonarAnalyzer.CSharp | 10.38.0.16364 | Every project (`Directory.Build.props`) |
+| StyleCop.Analyzers | 1.1.118 | Every project (`Directory.Build.props`); the house pin, see `code-csharp-standards` section 1 |
+| Markdig | 1.6.0 | `Markpad.Adapter.Markdown` |
+| HtmlSanitizer | 11.0.75 | `Markpad.Adapter.Markdown` |
+| YamlDotNet | 18.1.0 | `Markpad.Adapter.Markdown` |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | `Markpad.Adapter.Markdown` |
+| Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Test.Unit` |
+| MSTest | 4.5.3 | `Markpad.Test.Unit` |
+
+## Layout
 
 ```
+Directory.Build.props               settings and analyzers every project shares
+docs/
+  PRD.md                            phase 1 product requirements
+  SDD.md                            phase 1 software design, with the milestones
 src/
-  <Solution>.slnx                   the one solution file, named in the first session and recorded here
-  Markpad.Application.<Host>/       the application; <Host> names the kind of host once the framework is chosen
-  Markpad.Test.Unit/                its unit tests
+  Markpad.slnx                      the one solution file
+  Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties
+  Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
   .editorconfig                     house copy, see below
 ```
 
-Project names follow the `dotnet-solution-architecture` skill: `Markpad.<Kind>.<Name>`. Record the names chosen for
-`<Solution>` and `<Host>` in this section in the same session that creates them, and add each later project here
-when it is created.
+Project names follow the `dotnet-solution-architecture` skill: `Markpad.<Kind>.<Name>`. The solution is `Markpad`
+and the application will be `Markpad.Application.Desktop`. Every other project in `docs/SDD.md` section 2 is created
+by the milestone that first needs it; add each here when it is created.
 
 ## Skills: reached by junction, owned by Matt
 
@@ -85,12 +109,12 @@ added to this list in its own commit before the commit that uses it; never inven
 EMPTY**, and the repository starts with no files over it. A file that needs to exceed the ceiling gets its entry
 here, with its line count and a reason, in the same session that creates it.
 
-**Solution architecture (`dotnet-solution-architecture` section 7): adoption state `conforming`.** The solution does
-not exist yet, so every project is created to the standard: one Application to start, and both test projects
-optional. A capability that earns its own project is a `Markpad.Adapter.<Name>` or a `Markpad.Library.<Name>`; a
-workflow across capabilities is a `Markpad.Orchestrator.<Name>`; the Application holds presentation and composition,
-never application logic. A change that would break a dependency rule or make an internal type public is declined
-with the reason.
+**Solution architecture (`dotnet-solution-architecture` section 7): adoption state `conforming`.** Every project
+is created to the standard, and `SolutionArchitectureTests` in `Markpad.Test.Unit` checks project names, reference
+directions and each class library's public types. A capability that earns its own project is a
+`Markpad.Adapter.<Name>` or a `Markpad.Library.<Name>`; a workflow across capabilities is a
+`Markpad.Orchestrator.<Name>`; the Application holds presentation and composition, never application logic. A
+change that would break a dependency rule or make an internal type public is declined with the reason.
 
 The house `.editorconfig` (`src/.editorconfig`) and `.gitattributes` are verbatim copies of Signalbox's root files,
 applied 2026-12-04. A copy that differs from Signalbox is drift: it is fixed in Signalbox first, never here.
