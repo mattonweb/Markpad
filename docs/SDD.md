@@ -137,11 +137,47 @@ into the two projects that serve it.
   shows the window.
 - **Opening.** The window creates the WebView2 environment while `Orchestrator.Workspace` reads the selected tab's
   file, so the two slowest steps overlap (PRD QUAL-1). When the page reports `ready`, the host sends it the selected
-  tab's text. Other restored tabs stay as names in the tab strip until first selected (PRD SESS-6).
+  tab's text. Other restored tabs stay as names in the tab strip until first selected (PRD SESS-6). A plain-text tab
+  shows its first screen of text natively until the page has drawn it (section 3.1).
 - **Editing.** The page owns the editor and its undo history. It sends every change to the host, which keeps the
   authoritative copy of the text (section 5.3). Each settled change triggers a render on a background thread, and the
   result goes back to the page: rendered HTML for Read mode and the side view, a Live Preview map for Live Preview. A
   newer change cancels an older render, so the latest text always wins and typing never waits.
+
+### 3.1 Startup timing
+
+Spike 4 (2026-12-04) timed a throwaway app built the way Markpad ships: self-contained and ReadyToRun, on Avalonia
+12.2.1, with WebView2 reached through route A (section 4.5). `Markpad.Adapter.Markdown` rendered a 100 KB document
+on a background thread. A launcher started the app the way a double-click does, 10 times for each case. The machine
+was an Intel Core i5-8400H laptop with 8 GB of memory, an NVMe SSD, Windows 11 and WebView2 runtime 158.
+
+| From launch to | Median | Range |
+|---|---|---|
+| `Main` runs | 113 ms | 105 to 218 ms |
+| Avalonia ready | 395 ms | 384 to 500 ms |
+| The window's first frame | 542 ms | 526 to 643 ms |
+| WebView2 created | 1,098 ms | 1,070 to 1,205 ms |
+| 100 KB Markdown rendered on screen | 1,368 ms | 1,339 to 1,472 ms |
+| The same, on the first run with a new WebView2 profile (3 runs) | 1,880 ms | 1,505 to 2,009 ms |
+| The same, built without ReadyToRun | 1,787 ms | 1,739 to 2,762 ms |
+| 100 KB plain text on screen in the page | 1,253 ms | 1,163 to 1,934 ms |
+| The first screen of that text drawn natively | 554 ms | 535 to 779 ms |
+
+- **Markdown meets PRD QUAL-1** with about 500 ms to spare. The spike's page had no stylesheet or script beyond the
+  bridge, so the real page's own files must load within that margin. The first run after installing is the tight
+  case: WebView2 creates its profile then, and one of the 3 runs took 2,009 ms, just over the limit.
+- **Creating WebView2 is the largest single step**, about 550 ms after the window's first frame.
+- **ReadyToRun saves 350 to 420 ms.**
+- **Plain text through the page misses PRD QUAL-6**, so the window draws the first screen of a plain-text file
+  natively: a read-only `TextBlock` holding the first lines. It swaps to the page when the page reports the text drawn.
+  That met 1 second in every run, which is the measure PRD open question 4 waits on before offering Markpad as the
+  default for `.txt`. A `TextBox` holding the whole 100 KB file did not: laying it out held the first frame back to
+  about 1.1 seconds.
+- **Starting the browser process early does not help.** Creating a second WebView2 environment at the top of `Main`
+  made starts 200 to 270 ms slower on this 4-core machine, so the window creates its one environment as before.
+- **These are warm-cache figures.** Another app on the machine already had WebView2 running, so the runtime's files
+  were in memory; the first start after booting will be slower. The milestone 9 checklist repeats the measurement on
+  a clean machine.
 
 ## 4. Rendering
 
@@ -647,7 +683,7 @@ documents are invented for the repository, and one fixture folder serves both la
 ## 10. Risks and spikes
 
 Each spike is a short, throwaway check, done before the milestone that depends on it. Its code is not kept; its result
-is recorded in the section it answers. Spike 1 is done: route A, section 4.5.
+is recorded in the section it answers. Spike 1 is done: route A, section 4.5. Spike 4 is done: section 3.1.
 
 | # | Question | If the answer is no |
 |---|---|---|
