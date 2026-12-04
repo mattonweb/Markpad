@@ -1,0 +1,294 @@
+# Markpad: product requirements
+
+Double-click a `.md` file in Explorer and Markpad opens it in under two seconds, rendered the way GitHub or Obsidian
+would show it. You edit it right there, the way Obsidian's Live Preview works: the page looks finished, the Markdown
+syntax appears only where the cursor is, and every keystroke goes straight into the Markdown text. Someone who has
+never learned Markdown can edit a document without breaking it. Phase 1 ships on Windows only; the design keeps macOS
+and Linux possible later.
+
+| | |
+|---|---|
+| Status | Draft for review |
+| Owner | Matt |
+| Written | 2026-12-04 |
+| Design | [SDD.md](SDD.md) |
+
+## 1. Problem
+
+Windows has no good default for Markdown. Notepad shows raw syntax, VS Code is a full IDE to start for one file, and
+Obsidian wants a vault before it shows anything. People who keep notes in Obsidian or read READMEs from GitHub want
+one small app that opens a file where it sits, renders it faithfully, and lets them fix a typo and save without
+damaging the rest of the file.
+
+People who don't know Markdown are shut out altogether. A raw `.md` file full of `#`, `**` and `[](...)` looks broken to
+them, and editors that hide the syntax by converting to a rich-text model tend to rewrite the file on save.
+
+## 2. Users
+
+- **The reader.** Opens a README, a downloaded spec or a meeting note from Explorer or an email attachment. Mostly
+  reads, sometimes copies a code block, occasionally prints or exports.
+- **The note keeper.** Keeps Markdown notes in Obsidian, synced through OneDrive or Git. Opens a single note outside
+  Obsidian and expects wikilinks, embeds and callouts to render, and expects Markpad to leave every byte it did not
+  edit alone.
+- **The writer.** Drafts documentation for a GitHub repository and wants to see what GitHub will show before
+  pushing: tables, alerts, Mermaid diagrams and math.
+- **The non-technical editor.** Has been handed Markdown files to keep up to date, such as a team handbook or website
+  pages, and has never learned the syntax. Edits what looks like the finished page, uses a toolbar for bold, headings,
+  links and images, and expects the file to come out the same as before apart from what they changed.
+
+## 3. Principles
+
+These settle disagreements about scope. A feature request that conflicts with one is declined by pointing here.
+
+1. **The file is the document.** Markpad edits text and renders from text. It never rebuilds Markdown from a model,
+   so opening a file and saving it without edits writes back the identical bytes: encoding, byte-order mark, line
+   endings, final newline, trailing spaces and non-breaking spaces included. Live Preview (section 6.5) hides syntax
+   on screen only; underneath, it is a text editor, and an edit changes exactly the characters it touches.
+2. **Never lose work.** Saving is atomic. Closing with unsaved changes always asks. A crash leaves a recovery copy.
+   Every one of these is tested.
+3. **Render what GitHub and Obsidian render.** Markpad supports GitHub Flavored Markdown and a named subset of
+   Obsidian syntax (section 6.3), and invents no syntax of its own.
+4. **Offline and private.** Markpad makes no network request of its own. No telemetry, no update check in phase 1,
+   no diagram or math service. Remote images in a document are the one exception, and a setting turns them off.
+5. **Small and fast.** One window, few settings, quick to start. A setting is added only when two reasonable people
+   would want different behavior.
+
+## 4. Phase 1 goals
+
+1. Markpad is the handler for `.md` and `.markdown` on Windows 11, and a double-click opens the file rendered.
+2. The rendered view matches GitHub for GitHub Flavored Markdown and matches Obsidian for the subset in section 6.3,
+   checked against a fixture set of sample documents.
+3. A user can edit in Live Preview, or in the source with a rendered view beside it, then save, and export to HTML
+   and PDF. A person who doesn't know Markdown can make the common edits (text, headings, lists, links, images, task
+   checkboxes) in Live Preview without seeing or typing any syntax.
+4. Every image a document references displays in the rendered view and survives HTML export, wherever the image
+   file sits on disk.
+5. Opening and saving an unedited file is byte-identical for every fixture, across UTF-8 with and without a
+   byte-order mark, UTF-16, and LF and CRLF line endings.
+
+## 5. Non-goals for phase 1
+
+- **Rich-text WYSIWYG editing.** Editors that convert the file into a rich-text model end up regenerating the
+  Markdown, rewriting lists, blank lines and spacing the user never touched. Live Preview is not that: it edits the
+  text and only changes how the text is displayed.
+- **A knowledge base.** No vault indexing, graph view, backlinks pane or note database. Markpad resolves links
+  relative to the file it has open (section 6.3).
+- **Plugins or scripting.**
+- **Sync, accounts, cloud storage or image upload.**
+- **macOS and Linux builds.** The architecture allows them; phase 1 does not build, test or ship them.
+- **Pro features and licensing.** A paid edition may come later; nothing in phase 1 depends on it.
+- **Vim key bindings, spell check, localization.** English only in phase 1, with user-facing strings kept in
+  resources so translation is possible later.
+
+## 6. Requirements
+
+Each requirement has an identifier, a priority, and a statement a tester can check. **Must** blocks the phase 1
+release. **Should** is planned for phase 1 and can slip. **Could** is welcome if cheap.
+
+### 6.1 Opening files
+
+| Id | Priority | Requirement |
+|---|---|---|
+| OPEN-1 | Must | Double-clicking a `.md` or `.markdown` file in Explorer opens it in Markpad once Markpad is the chosen handler. |
+| OPEN-2 | Must | Markpad registers itself per user, with no administrator rights, as a handler for `.md` and `.markdown`, so it appears in Explorer's "Open with" list. |
+| OPEN-3 | Must | A menu command opens Windows' default-apps page for `.md`, because Windows lets only the user choose the default. |
+| OPEN-4 | Must | `markpad <path>` opens that file; `markpad` with no argument opens an empty untitled document. |
+| OPEN-5 | Must | File > Open, drag-and-drop of a file onto the window, and a recent-files list of the last 10 files. |
+| OPEN-6 | Must | Each opened file gets its own window. Opening a file that is already open brings its window to the front. |
+| OPEN-7 | Must | A file opens in the mode set by the `openMode` setting: `live` (Live Preview, the default), `read` (rendered and read-only) or `source` (Markdown source, with the rendered view beside it if the user turned that on). |
+| OPEN-8 | Must | Encoding is detected from the byte-order mark, then by validating UTF-8, then by falling back to the system ANSI code page. The detected encoding is shown in the status bar. |
+| OPEN-9 | Should | A file that is not valid in the detected encoding opens read-only with a message, rather than being decoded lossily and then saved. |
+
+### 6.2 Rendering: GitHub Flavored Markdown
+
+The rendered view follows GitHub's appearance in light and dark, using the open-source `github-markdown-css`
+stylesheet, which reproduces GitHub's styles.
+
+| Id | Priority | Requirement |
+|---|---|---|
+| GFM-1 | Must | CommonMark plus GitHub's extensions: tables, task lists, strikethrough, autolinks, footnotes. |
+| GFM-2 | Must | GitHub alerts: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`. |
+| GFM-3 | Must | Fenced code blocks highlighted by language, with a copy button. |
+| GFM-4 | Must | Mermaid diagrams in fenced code blocks tagged `mermaid`, drawn locally. A diagram with a syntax error shows its source and the error. |
+| GFM-5 | Must | Math: `$inline$`, `$$display$$` and fenced code blocks tagged `math`, drawn locally. |
+| GFM-6 | Must | Heading anchors with GitHub's identifiers, so `[link](#some-heading)` scrolls to the heading. |
+| GFM-7 | Must | Images display as section 6.4 requires. |
+| GFM-8 | Must | YAML front matter is not rendered as text. It is shown as a collapsible properties table at the top. |
+| GFM-9 | Must | Raw HTML in the document is sanitized: scripts, event handlers, forms and embedded frames are removed. Document content never runs script. |
+| GFM-10 | Should | Emoji shortcodes such as `:tada:`. |
+| GFM-11 | Should | Remote images (`https://`) load unless the `allowRemoteImages` setting is `false`. |
+
+### 6.3 Rendering: the Obsidian subset
+
+| Id | Priority | Requirement |
+|---|---|---|
+| OBS-1 | Must | Wikilinks: `[[Note]]`, `[[Note\|label]]`, `[[Note#Heading]]`. A link that resolves opens the target in Markpad; one that does not is styled as unresolved. |
+| OBS-2 | Must | Link resolution: a path relative to the document's folder first, then by file name anywhere under the vault root. The vault root is the nearest ancestor folder that contains `.obsidian/`; with no vault, only the document's folder is searched. |
+| OBS-3 | Must | Image embeds: `![[picture.png]]` and `![[picture.png\|300]]` (width). |
+| OBS-4 | Must | Callouts: `> [!type] Title`, with the types Obsidian defines and their aliases. A `-` or `+` after the type makes the callout collapsed or expanded by default. An unknown type renders as a note. |
+| OBS-5 | Must | Highlights: `==text==`. |
+| OBS-6 | Must | Comments: `%%text%%`, inline and block, are not rendered. |
+| OBS-7 | Should | Note embeds: `![[Note]]` and `![[Note#Heading]]` render the target inline, at most three levels deep, with a visible marker when a cycle or the depth limit stops it. |
+| OBS-8 | Should | Tags: `#tag` and `#nested/tag` render as tags, never as headings. |
+| OBS-9 | Could | Block references: `^block-id` markers are hidden, and `[[Note#^block-id]]` scrolls to the block. |
+
+### 6.4 Images
+
+Images are a core feature, not a detail of rendering. Goal 4 depends on this section.
+
+| Id | Priority | Requirement |
+|---|---|---|
+| IMG-1 | Must | Every image reference resolves: Markdown `![alt](path)` and reference-style images, HTML `<img src>`, and Obsidian `![[file]]`. Paths may be relative to the document (including `..`), absolute Windows paths, or `file:///` URLs, and may contain spaces or percent-encoding. |
+| IMG-2 | Must | In an Obsidian vault, a bare file name resolves the way Obsidian resolves it (OBS-2), so images in the vault's attachment folder display. |
+| IMG-3 | Must | PNG, JPEG, GIF (animated), WebP, SVG, AVIF, BMP and ICO display. An SVG displays as an image and never runs script. |
+| IMG-4 | Must | A missing or unreadable image shows a placeholder naming the path that failed. |
+| IMG-5 | Must | Replacing an image file on disk updates the rendered view within 2 seconds, without reloading the document. |
+| IMG-6 | Must | Size hints apply: Obsidian's `\|300` and `\|300x200`, and HTML `width` and `height` attributes. |
+| IMG-7 | Must | The rendered view can read only the image files the document references. Nothing in a document can make Markpad hand any other file to the page. |
+| IMG-8 | Must | A document with 200 images opens as fast as one with none: images load as they scroll into view. A 10 MB image displays within 1 second of coming into view. |
+| IMG-9 | Should | Pasting an image, or dropping an image file into the editor, copies it into the attachment folder and inserts a relative link. The attachment folder is a setting (default: an `assets` folder beside the document); in an Obsidian vault, the vault's own attachment setting applies. A pasted image is saved as PNG. |
+| IMG-10 | Should | Clicking an image opens it full size, with zoom. |
+
+### 6.5 Editing
+
+| Id | Priority | Requirement |
+|---|---|---|
+Three modes share one document. Ctrl+E switches between Live Preview and Read; a menu command and a shortcut switch to
+Source.
+
+**Live Preview**
+
+| Id | Priority | Requirement |
+|---|---|---|
+| LIVE-1 | Must | Live Preview shows the document rendered, except where the cursor or selection is: there, that line's Markdown syntax appears so it can be edited. Moving away renders it again. Typing edits the Markdown text directly. |
+| LIVE-2 | Must | Rendered in place, with syntax hidden away from the cursor: headings, bold, italic, strikethrough, highlights, inline code, links, wikilinks, tags, quotes, callouts, lists, horizontal rules and fenced code with highlighting. Comments stay hidden. |
+| LIVE-3 | Must | Images, tables, math, Mermaid diagrams, front matter and note embeds render as whole blocks. Clicking a block, or moving the cursor into it, shows its source for editing. |
+| LIVE-4 | Must | Task checkboxes are clickable and toggle `[ ]` and `[x]` in the text. Ctrl+click on a link follows it. |
+| LIVE-5 | Must | An edit changes only the characters it touches (principle 1). Typing a word in a paragraph changes that paragraph's line and nothing else in the file. |
+| LIVE-6 | Must | Live Preview and Read mode render a document identically, apart from the line being edited. Both come from the same parser. |
+| LIVE-7 | Must | A formatting toolbar and the right-click menu offer bold, italic, heading level, bullet list, numbered list, task list, quote, link, image, table and code block, so no syntax has to be typed. Each inserts or removes ordinary Markdown. |
+| LIVE-8 | Should | Inside a table, Tab and Shift+Tab move between cells; commands add and remove rows and columns. Only the table being edited is realigned. |
+| LIVE-9 | Should | Typing Markdown shortcuts still works for people who know them: `# ` starts a heading, `- ` a list, `**` around a word makes it bold. |
+
+**Source mode and common editing**
+
+| Id | Priority | Requirement |
+|---|---|---|
+| EDIT-1 | Must | Source mode shows the Markdown with syntax highlighting. A toggle shows the rendered view beside it. |
+| EDIT-2 | Must | In source mode the rendered view updates after typing pauses, within 300 ms for a 100 KB document. In every mode, typing never waits for rendering. |
+| EDIT-3 | Must | Line numbers (toggle, source mode) and word wrap (toggle). |
+| EDIT-4 | Must | Find and replace in Live Preview and source modes: match case, whole word, regular expression. |
+| EDIT-5 | Must | Undo and redo grouped by typing burst. Undo with an empty history does nothing. |
+| EDIT-6 | Must | Formatting commands with shortcuts: bold, italic, inline code, link, heading levels 1 to 6, bullet list, numbered list, task list, quote, code block. Each wraps the selection or the word at the caret, and toggles off when applied twice. |
+| EDIT-7 | Should | Enter in a list item continues the list; Enter on an empty item ends it. Tab and Shift+Tab indent and outdent list items. |
+| EDIT-8 | Should | In source mode, the rendered view beside it scrolls to follow the source, and the reverse. Switching modes keeps the same part of the document in view. |
+| EDIT-9 | Should | Status bar: line and column, word count (of the selection when there is one), encoding, line endings. |
+| EDIT-10 | Could | A command to change the encoding or line endings, which marks the document modified. |
+
+### 6.6 Saving and file safety
+
+| Id | Priority | Requirement |
+|---|---|---|
+| SAVE-1 | Must | Save, Save As. Saving writes to a temporary file in the same folder, then replaces the original, so a failed save never leaves a truncated file. |
+| SAVE-2 | Must | Saving keeps the file's encoding, byte-order mark, line endings and final newline exactly as they were opened. |
+| SAVE-3 | Must | A document is modified only when its text differs from the text last loaded or saved. Opening a file never marks it modified. Undoing back to the saved text clears the mark. |
+| SAVE-4 | Must | Closing a window, or quitting, with a modified document asks Save, Don't Save, or Cancel. Quitting waits for every save to finish before exiting. |
+| SAVE-5 | Must | Markpad watches each open file. A change on disk to an unmodified document reloads it silently, keeping the scroll position. A change to a modified document shows a bar offering Reload or Keep Mine. |
+| SAVE-6 | Must | Markpad ignores change notifications caused by its own saves, and compares content before reacting, so cloud-sync tools touching timestamps (OneDrive, Dropbox) raise no false alarms. |
+| SAVE-7 | Must | Unsaved changes are copied to a recovery folder every few seconds. After a crash, the next start offers to restore each recovered document. |
+| SAVE-8 | Must | A file deleted or renamed while open keeps its window and text; the window says the file is gone, and Save becomes Save As. |
+| SAVE-9 | Should | Autosave setting, off by default: saves a modified document after it has been idle for 5 seconds. |
+
+### 6.7 Navigation and reading
+
+| Id | Priority | Requirement |
+|---|---|---|
+| NAV-1 | Must | An outline panel lists the document's headings; clicking one scrolls both views to it. The panel highlights the heading in view. |
+| NAV-2 | Must | Find in the rendered view (Ctrl+F in read mode). |
+| NAV-3 | Must | Links: `#anchor` scrolls; a relative link to a `.md` file opens it in Markpad; any other link opens in the default browser or handler after the user confirms the target address. |
+| NAV-4 | Should | Zoom the rendered view (Ctrl+plus, Ctrl+minus, Ctrl+0), remembered across sessions. |
+| NAV-5 | Should | Click a Mermaid diagram to open it in a zoom-and-pan viewer. |
+
+### 6.8 Export and print
+
+| Id | Priority | Requirement |
+|---|---|---|
+| EXP-1 | Must | Export to HTML in two forms: one self-contained file with images, styles and scripts embedded; or an HTML file beside a folder holding its images and assets. Both look the same as the rendered view and work offline. |
+| EXP-2 | Must | Every local image the document references is in the export: embedded in the single file, or copied into the folder with the links rewritten to match. Remote images stay as links. |
+| EXP-3 | Must | HTML export needs no window and no browser control. It runs from the same renderer as the screen, in plain .NET code, so a command-line tool or another program can call it. |
+| EXP-4 | Must | Print, and export to PDF, from the rendered view. PDF needs a browser engine, so it is the one export that requires the app. |
+| EXP-5 | Should | Copy the rendered view, or a selection of it, as rich text for pasting into email or a word processor. |
+| EXP-6 | Could | `markpad export <file.md> <output.html>` from a command line. |
+
+### 6.9 Appearance and settings
+
+| Id | Priority | Requirement |
+|---|---|---|
+| UI-1 | Must | Light and dark themes follow Windows by default; a setting forces either. |
+| UI-2 | Must | Settings live in one JSON file in the user's application-data folder, with a JSON schema. A settings window covers the common options; the file covers the rest. |
+| UI-3 | Must | An invalid value in the settings file falls back to its default for that key only, and Markpad reports which keys it ignored. A settings file that is not valid JSON is kept untouched, and Markpad runs with defaults until it is fixed. |
+| UI-4 | Should | Editor font family and size. |
+| UI-5 | Could | A user stylesheet applied to the rendered view. |
+
+### 6.10 Quality
+
+| Id | Priority | Requirement |
+|---|---|---|
+| QUAL-1 | Must | Starting by double-click and showing a rendered 100 KB document takes under 2 seconds on a typical Windows 11 laptop. |
+| QUAL-2 | Must | A 5 MB file opens and scrolls without the window freezing. Above a size threshold (1 MB by default), the file opens in source mode, Live Preview is unavailable, the rendered view updates only on request, and the status bar says why. |
+| QUAL-3 | Must | Every command is reachable from the keyboard. The editor, the rendered view and the outline work with Windows Narrator. Contrast meets WCAG 2.2 AA in both themes. |
+| QUAL-4 | Must | Markpad writes a local log file and nothing else about the user. No telemetry. |
+| QUAL-5 | Must | The installer and app need no administrator rights, and the app runs on a Windows 11 machine with no .NET installed. |
+
+## 7. Lessons from prior art
+
+Two MIT-licensed Markdown editors were reviewed on 2026-12-04 for what to adopt and what to avoid. No code was taken
+from either.
+
+**[MarkText](https://github.com/marktext/marktext)** (Electron, real-time WYSIWYG):
+
+- Its editor keeps a block model and writes Markdown back out on save. Its longest-running complaint is files
+  reformatted on open and save: list markers, indentation and blank lines changed, and whole-file diffs in Git.
+  Principle 1 and SAVE-2 exist because of this.
+- Data-loss reports cluster around undo with an empty history, closing without a prompt, and autosave combined with
+  reformatting. SAVE-3, SAVE-4 and EDIT-5 answer them; autosave stays off by default.
+- Large files and a big table froze the app, including when an accessibility client was running. QUAL-2 sets a
+  target and QUAL-3 includes Narrator.
+- It draws one diagram type through a remote server by default. Principle 4 rules that out.
+- It added a read-only reading mode late, on request. Markpad has one from the start (OPEN-7).
+
+**[MarkEdit](https://github.com/MarkEdit-app/MarkEdit)** (native macOS shell around a web editor, no preview):
+
+- It writes its goals and non-goals down and points feature requests at them. Sections 3 and 5 do the same.
+- It edits with CodeMirror 6 inside the system's web view, with a typed message bridge between the native app and
+  the editor. Markpad uses the same editor, for Live Preview.
+- Its most-requested feature is a built-in preview, which it declines on principle. For a viewer-first app the
+  rendered view is the product.
+- Its worst bugs are save-path freezes and false "changed by another app" alerts on OneDrive-synced files. SAVE-1,
+  SAVE-4 and SAVE-6 target those directly.
+- It detects and keeps encoding and line endings from a short list of encodings, backed by fixture tests. OPEN-8 and
+  SAVE-2 follow that.
+- Advanced settings live in a schema-validated JSON file, but one bad value rejects the whole file. UI-3 rejects only
+  the bad key.
+
+## 8. Release criteria for phase 1
+
+- Every **Must** requirement passes, by automated test where the requirement is testable without a window and by
+  the manual checklist in the SDD otherwise.
+- The round-trip fixture suite (goal 5) and the image fixture suite (goal 4) pass.
+- Scripted Live Preview edit sessions change only the lines they edit (LIVE-5).
+- Someone who has never used Markdown completes a set of common edits in Live Preview (a heading, a list, a link, an
+  image, a task checkbox) without help, and the saved file differs only where they edited.
+- Installing on a clean Windows 11 machine, choosing Markpad as the default, and double-clicking a sample file works
+  end to end.
+
+## 9. Open questions
+
+Decisions Matt owns. Each has a recommendation; the SDD assumes the recommendation until decided.
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Default open mode for double-click: Live Preview or Read? | Live Preview (OPEN-7). It reads like the rendered page, so a reader loses nothing, and it is the feature that brings non-technical users in. Undo and no autosave make a stray keystroke harmless. |
+| 2 | How phase 1 is installed: a zip with an in-app "register" command, an installer with updates (Velopack), or MSIX? | Velopack: per-user install, no administrator rights, and an update path later. Updates stay off in phase 1 (principle 4). |
+| 3 | Load remote images by default? | Yes, matching GitHub and Obsidian, with the setting to turn it off (GFM-11). |
+| 4 | One window per document, or tabs? | Windows for phase 1 (OPEN-6). Tabs can come later without changing the file model. |

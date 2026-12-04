@@ -1,0 +1,633 @@
+# Markpad: software design
+
+Markpad is an Avalonia 12 desktop app on .NET 10 whose document surface is one web page per window. The page hosts
+CodeMirror 6, for Live Preview and source editing, and a rendered view drawn with GitHub's styles, Mermaid, KaTeX and
+highlight.js. Markdig in C# is the only Markdown parser that decides anything: it produces the rendered view, the
+Live Preview decorations, and HTML export, so all three always agree. The source text is the only model of the
+document. Every edit is a text change, and saving writes the text back with the encoding and line endings it arrived
+with.
+
+| | |
+|---|---|
+| Status | Draft for review |
+| Owner | Matt |
+| Written | 2026-12-04 |
+| Requirements | [PRD.md](PRD.md); requirement identifiers such as SAVE-2 refer to it |
+| Phase | 1: Windows 11, x64 |
+
+## 1. Decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| UI framework | Avalonia 12 | Matt's choice (2026-12-04): Windows in phase 1, macOS and Linux kept possible. |
+| Editor | CodeMirror 6, in the window's WebView | Matt's choice (2026-12-04). Live Preview is the feature that brings non-technical users in (PRD section 6.5), and CodeMirror's decorations are the proven way to build it on top of plain text. |
+| Markdown parser | Markdig, for every decision about structure | CommonMark-compliant, GitHub extensions built in, extensible in C#, BSD-2-Clause. One parser means Read mode, Live Preview and export cannot disagree (PRD LIVE-6). |
+| Document surface | One `Avalonia.Controls.WebView` per window, one page with three modes | WebView2 on Windows (WebKit on macOS, WebKitGTK on Linux). One page keeps one bridge, one startup cost, and instant mode switches. |
+| Images | Resolved and served by Markpad's own code, never by the browser reading folders | PRD section 6.4. Works with the WebView features confirmed in its 12.1.2 source; section 4.5 has the pivot point. |
+| HTML export | Plain .NET code, no window or browser | PRD EXP-3. The same renderer as the screen, callable from a command line or another program. |
+| Editing model | Text edits only | PRD principle 1. Live Preview changes how text is displayed, never what is saved. |
+| Window model | One window per document, one process | PRD open question 4. One process owns recovery, recent files and settings without coordination between processes. |
+| Packaging | Self-contained, ReadyToRun, per-user install | PRD QUAL-5. The installer tool is PRD open question 2; this design assumes Velopack. |
+
+### 1.1 Alternatives considered
+
+- **AvaloniaEdit**, a native C# text editor. Rejected once Live Preview became a requirement. Live Preview draws
+  tables, math, diagrams and images inside the editor. In AvaloniaEdit each of those would need its own native
+  renderer, separate from the rendered view, which would then drift from it. CodeMirror shows them with the same HTML
+  and scripts as the rendered view.
+- **Letting CodeMirror's own Markdown parser (Lezer) drive Live Preview**, the way most CodeMirror Live Preview
+  projects do. Not chosen: every Obsidian extension would then be written twice, in TypeScript for Lezer and in C# for
+  Markdig, and the two would disagree at the edges. Lezer still colors source mode, which is cosmetic. It is also the
+  fallback for inline decorations if spike 6 finds the Markdig round trip too slow (section 4.4).
+- **Rich-text WYSIWYG** (a model that writes Markdown back out). Rejected by PRD principle 1. MarkText's history shows
+  the cost: files rewritten that the user never edited.
+- **MarkView.Avalonia** (MIT) draws Markdig's syntax tree as native Avalonia controls. Reviewed 2026-12-04 at version
+  12.4.1. Not chosen:
+  - it supports a safe subset of HTML rather than GitHub's;
+  - its Mermaid and math are .NET reimplementations with partial coverage;
+  - its released version cannot load images beside a local file;
+  - it has one maintainer;
+  - with CodeMirror in a WebView, a native rendered view would be a second rendering path to keep in step.
+- **A JavaScript Markdown parser (markdown-it, remark) for the rendered view.** Rejected: the logic the product
+  depends on most would live outside C# and outside the MSTest suite.
+
+## 2. Solution layout
+
+`src/Markpad.slnx`. Projects follow the `dotnet-solution-architecture` skill. The repository's adoption state is
+`conforming`, so every dependency and public-surface rule is enforced from the first project. Each project is created
+by the milestone that first needs it (section 12), never ahead of it.
+
+| Project | Kind | Owns |
+|---|---|---|
+| `Markpad.Application.Desktop` | Application | Avalonia host: `Program.Main`, composition root, windows, toolbar, outline, status bar, dialogs, the document page and its bridge, single-instance startup. No application logic. |
+| `Markpad.Adapter.Markdown` | Adapter | Markdown to HTML and to Live Preview maps: the Markdig pipeline, Obsidian extensions, sanitizing, link and image resolution, reading the images a rendered document references, outline extraction, and the render assets (stylesheets and drawing scripts). |
+| `Markpad.Adapter.Documents` | Adapter | Markdown files on disk: reading with encoding and line-ending detection, applying text changes while keeping each line's ending, atomic saving, watching for external changes, writing attachments, and the recovery store. |
+| `Markpad.Adapter.Settings` | Adapter | `settings.json` with per-key validation, plus app state such as recent files and window positions. |
+| `Markpad.Adapter.Shell` | Adapter | Windows shell integration: per-user handler registration, the default-apps page, and the named pipe that forwards a file path to the running instance. The only project with Windows-only code. |
+| `Markpad.Orchestrator.Documents` | Orchestrator | The document session across adapters: open (with recovery), the edited text and its version, modified state, save (and recent files), external-change decisions, recovery checkpoints, pasted and dropped images, close. |
+| `Markpad.Orchestrator.Export` | Orchestrator | Export to HTML, as one file or a file beside a folder, with images embedded or copied, written atomically. References no UI assembly. |
+| `Markpad.Test.Unit` | Test | Unit tests for every project above. |
+| `Markpad.Test.Integration` | Test | Tests against a real temporary folder: atomic save, file watching, the recovery store. |
+
+```
+Application.Desktop
+  ├──> Orchestrator.Documents ──> Adapter.Documents, Adapter.Settings, Adapter.Markdown
+  ├──> Orchestrator.Export ─────> Adapter.Markdown, Adapter.Documents
+  ├──> Adapter.Markdown          (rendering and Live Preview maps, one call per update)
+  ├──> Adapter.Settings          (settings window)
+  └──> Adapter.Shell             (startup, registration commands)
+```
+
+No Adapter references another Adapter. Libraries from outside the solution play the Library role:
+`System.IO.Abstractions` gives the Adapters a file system they can fake in tests, and `TimeProvider` gives every
+debounce and timer a clock. No solution-local Library exists until two projects share something these do not cover.
+
+Each class library exposes only `Configuration/`, `Contracts/` and `ServiceCollectionExtensions`; everything else is
+`internal`, reached by tests through `InternalsVisibleTo`. A unit test reads every project file and every public type
+and fails on a disallowed reference or a public type outside those three places (`dotnet-solution-architecture`
+section 8).
+
+### 2.1 The web workspace
+
+`src/web/` is one npm workspace with two TypeScript packages. It is not a .NET project; its build output is embedded
+into the two projects that serve it.
+
+| Package | Builds | Embedded in | Used by |
+|---|---|---|---|
+| `src/web/render/` | `render.js` and the stylesheets: draws math, diagrams and code highlighting inside a container of rendered HTML | `Adapter.Markdown`, `Assets/Web/Render/` | Read mode, the source side view, Live Preview block widgets, and exported HTML |
+| `src/web/document/` | `document.html` and `document.js`: CodeMirror, Live Preview decorations, the three modes, the bridge | `Application.Desktop`, `Assets/Web/Document/` | The document page in each window |
+
+- Versions are exact in `package.json`, with `package-lock.json` committed and the Node version pinned in
+  `.nvmrc`. Bundles are built with Vite and are not committed.
+- An MSBuild target in each embedding project runs `npm ci` and `npm run build` when the web sources are newer than
+  the bundle, so `dotnet build` builds everything. Building needs Node; `README.md` will say so.
+- TypeScript runs in strict mode. There is no house TypeScript skill yet. Until there is, the language-neutral
+  `code-software-standards` rules apply to the TypeScript as they do to the C#.
+
+## 3. Runtime overview
+
+```
+ Explorer double-click
+        │  markpad.exe "C:\notes\plan.md"
+        ▼
+ ┌──────────────────────┐   pipe: path    ┌──────────────────────────────────────────┐
+ │ second process       │ ──────────────> │ running instance                         │
+ │ (exits immediately)  │                 │                                          │
+ └──────────────────────┘                 │ DocumentWindow (one per file)            │
+                                          │  ├ Toolbar, OutlineView, StatusBar       │
+                                          │  └ DocumentView: WebView, document page  │
+                                          │       ├ CodeMirror (Live Preview, Source)│
+                                          │       └ rendered view (Read, side view)  │
+                                          └──────────────────────────────────────────┘
+                                                 ▲ text changes │ renders, maps,
+                                                 │              ▼ images
+                                          ┌──────────────────────────────────────────┐
+                                          │ DocumentSession (C#): the text, version, │
+                                          │ line endings, modified state, recovery   │
+                                          └──────────────────────────────────────────┘
+```
+
+- **Startup.** `Program.Main` asks `Adapter.Shell` for the instance channel. If another Markpad owns the pipe, it
+  sends the path and exits. Otherwise this process becomes the instance: it loads settings, offers recovered
+  documents, and opens a window for the path.
+- **Opening.** The window creates the WebView2 environment while `Orchestrator.Documents` reads the file, so the two
+  slowest steps overlap (PRD QUAL-1). When the page reports `ready`, the host sends it the text.
+- **Editing.** The page owns the editor and its undo history. It sends every change to the host, which keeps the
+  authoritative copy of the text (section 5.3). Each settled change triggers a render on a background thread, and the
+  result goes back to the page: rendered HTML for Read mode and the side view, a Live Preview map for Live Preview. A
+  newer change cancels an older render, so the latest text always wins and typing never waits.
+
+## 4. Rendering
+
+### 4.1 Pipeline
+
+`IMarkdownRenderer.Render(MarkdownSource source, DocumentLocation location, RenderOptions options)` returns a
+`RenderedDocument`:
+
+| Member | Holds |
+|---|---|
+| `Body` | Sanitized HTML for the document body, with no `<html>` or `<head>` |
+| `Outline` | Headings: level, text, GitHub anchor, source position (PRD NAV-1) |
+| `Properties` | Front matter as key and value pairs (PRD GFM-8) |
+| `Links` | Resolved and unresolved link targets, for styling and for opening |
+| `Images` | Every image the document references, resolved (section 4.5) |
+
+Steps inside the adapter:
+
+1. **Parse** with one Markdig pipeline, built once and reused:
+   - advanced extensions, alert blocks, emphasis extras (`==mark==`), emoji, mathematics, diagrams, YAML front
+     matter, and GitHub-style auto-identifiers;
+   - precise source locations, plus the Markpad extensions in section 4.2.
+2. **Annotate.** Every top-level block gets `data-source-from="<offset>"`, used for scroll sync and mode switches
+   (PRD EDIT-8).
+3. **Render** to HTML.
+4. **Sanitize** with HtmlSanitizer against an allow list modeled on GitHub's: no `script`, `style`, `iframe`,
+   `object`, `form` or event-handler attributes, and only `http`, `https`, `mailto` and relative links (PRD GFM-9).
+   Markpad's own markup, such as `class` and `data-*` attributes on known elements, is allowed explicitly.
+5. **Extract** the outline and links from the syntax tree, not from the HTML.
+
+The text Markdig parses is the session text, with every line ending as `\n` (section 5.1). CodeMirror holds the same
+text, and both count positions in UTF-16 code units with a line break as one unit. A Markdig source span is therefore
+a CodeMirror position with no translation.
+
+Parsing and rendering a 100 KB document is expected to take well under 50 ms; milestone 1 measures it. The rest of
+the 300 ms budget in PRD EDIT-2 goes to the debounce (150 ms) and to the browser drawing diagrams and math.
+
+### 4.2 Obsidian extensions
+
+Each extension is a Markdig `IMarkdownExtension` in `Adapter.Markdown`, written in three parts:
+
+- `Parsers/`: inline or block parsers that add syntax-tree nodes (`WikiLinkInline`, `EmbedInline`, `CommentInline`,
+  `TagInline`, `BlockReferenceInline`). No HTML knowledge.
+- `HtmlRenderers/`: renderers that turn those nodes into HTML.
+- `LivePreview/`: the entries each node contributes to a Live Preview map (section 4.4).
+
+| Syntax | Node | HTML |
+|---|---|---|
+| `[[Note]]`, `[[Note\|label]]`, `[[Note#Heading]]` | `WikiLinkInline` | `<a class="wikilink" data-target="…">`, plus `unresolved` when not found (PRD OBS-1) |
+| `![[picture.png\|300]]` | `EmbedInline` (image) | `<img>` with width (PRD OBS-3) |
+| `![[Note]]`, `![[Note#Heading]]` | `EmbedInline` (note) | The target rendered recursively in `<div class="embed">`, depth at most 3, cycle detection by resolved path (PRD OBS-7) |
+| `> [!type]- Title` | Markdig alert block, extended | `<details>` and `<summary>` when foldable, `<div class="callout">` otherwise; Obsidian's type aliases map to its 13 types (PRD OBS-4) |
+| `%%comment%%` | `CommentInline` / comment block | Nothing (PRD OBS-6) |
+| `#tag`, `#nested/tag` | `TagInline` | `<span class="tag">` (PRD OBS-8) |
+| `^block-id` | `BlockReferenceInline` | `id` on the enclosing block, marker hidden (PRD OBS-9) |
+
+**Link resolution** (PRD OBS-2) belongs to `Adapter.Markdown` and runs through `IFileSystem`:
+
+1. A target containing a path separator is resolved relative to the document's folder.
+2. Otherwise the vault root is found: the nearest ancestor of the document with a `.obsidian` folder. Without one,
+   the document's folder is the root.
+3. A file-name index of the root (Markdown files and attachments, at most 20,000 entries) is built on first use, on
+   a background thread, and cached per root.
+4. Among several matches the shortest path from the root wins, then alphabetical order, as in Obsidian.
+5. A miss rebuilds the index once before the link is marked unresolved.
+
+### 4.3 The document page
+
+Each window's WebView loads `document.html`. The page has three modes over one CodeMirror state (PRD OPEN-7):
+
+| Mode | CodeMirror | Rendered view |
+|---|---|---|
+| Live Preview | Visible, with the Live Preview decorations | Hidden |
+| Source | Visible, with Markdown syntax coloring | Beside the editor when the user turns it on |
+| Read | Kept, hidden and read-only | Full width |
+
+Switching modes keeps the same part of the document in view, using the `data-source-from` offsets.
+
+The rendered view receives `Body` and patches it in with morphdom, which keeps scroll position and leaves unchanged
+nodes alone. `render.js` then draws math, diagrams and code highlighting in the changed nodes only. Mermaid output is
+cached by a hash of the diagram source, so typing elsewhere does not redraw diagrams.
+
+| Render asset | Version (latest on 2026-12-04) | License |
+|---|---|---|
+| github-markdown-css | 5.9.0 | MIT |
+| highlight.js | 11.12.0 | BSD-3-Clause |
+| Mermaid | 12.4.1 | MIT |
+| KaTeX (with its fonts) | 0.19.1 | MIT |
+| morphdom | 2.7.8 | MIT |
+
+**Loading the page.** The page and its assets are served the same way as images (section 4.5): from
+`https://app.markpad/` by request interception on route A, or as `file://` pages from the app's install folder on
+route B. They cannot be loaded as one HTML string. On Windows the WebView ignores a base address for a string, and
+WebView2 limits string pages to about 2 MB, which Mermaid alone exceeds. A Content-Security-Policy allows scripts only
+from the page's own origin.
+
+**Keyboard.** While the page has focus, keystrokes go to the WebView, not to Avalonia. The page's keymap therefore
+handles every shortcut. Editing commands run in the page; app commands (Save, Open, Close, Find in Read mode, switch
+mode) go to the host as `shortcut` messages. One table in the bridge contract lists every shortcut and where it runs,
+so the menus and the page cannot disagree.
+
+**Navigation** inside the WebView is cancelled for every address except the page's own. Link clicks arrive as
+`linkActivated`, and the window's view model hands them to the right command (PRD NAV-3).
+
+### 4.4 Live Preview
+
+Live Preview is CodeMirror showing the session text, with decorations that hide syntax and draw blocks. The
+decorations come from a **Live Preview map** that Markdig produces, so Live Preview shows exactly what Read mode shows
+(PRD LIVE-6).
+
+`ILivePreviewMapper.Map(MarkdownSource source, DocumentLocation location, SourceRange visibleRange)` returns a
+`LivePreviewMap` for one text version, covering the visible range plus two screens either side:
+
+| Entry | Holds | Page does |
+|---|---|---|
+| Inline style | Range and kind: heading level, bold, italic, strikethrough, highlight, inline code, link, wikilink, tag | Marks the range with the matching style |
+| Hidden syntax | Ranges of markers such as `**`, `#`, `[`, `](url)`, `%%` | Hides them, except on lines the cursor or selection touches (PRD LIVE-1, LIVE-2) |
+| Block | Range and rendered HTML for images, tables, math, Mermaid, front matter and note embeds | Replaces the range with a widget holding the HTML, drawn by `render.js`; shows the source when the cursor enters (PRD LIVE-3) |
+| Task | Range of `[ ]` or `[x]` | Shows a checkbox; a click sends a one-character text change (PRD LIVE-4) |
+
+The flow:
+
+1. The page sends each change to the host (section 5.3).
+2. After an 80 ms pause, the host maps the newest version on a background thread and sends the map with its version.
+3. The page maps the entries forward through any changes made since that version, using CodeMirror's position
+   mapping, and rebuilds its decorations.
+
+The line being typed on shows raw syntax anyway, so a map that arrives a moment late is never visible there. A line
+renders when the cursor leaves it, within about 100 ms on a 100 KB document; spike 6 measures this. If the round trip
+is too slow, inline styles and hidden syntax move into the page using Lezer, and Markdig keeps blocks. A shared fixture
+test then holds the two parsers to the same spans.
+
+**Editing commands** run in the page as CodeMirror commands: the formatting toolbar and right-click menu (PRD LIVE-7),
+list continuation (PRD EDIT-7), table cell navigation (PRD LIVE-8), and Markdown typing shortcuts (PRD LIVE-9). Each is
+a function from the editor state to a text change, so each changes only the characters it means to (PRD LIVE-5). The
+Avalonia toolbar sends `command` messages that run the same functions.
+
+Above `previewSizeThreshold` (1 MB), Live Preview is unavailable and the file opens in Source mode (PRD QUAL-2).
+
+### 4.5 Images
+
+Images are resolved, allowed and read by Markpad's C# code. The page never reads a folder; it receives the bytes of
+the images the renderer listed and nothing else (PRD IMG-7).
+
+**What the WebView offers** (from its source at tag 12.1.2, read 2026-12-04):
+
+| Feature | In `Avalonia.Controls.WebView` 12.1.2 |
+|---|---|
+| Run script, receive page messages, cancel navigation | Yes |
+| PDF (`PrintToPdfStreamAsync`) and the print dialog | Yes, on Windows |
+| The underlying WebView2 object | Yes: `TryGetPlatformHandle()` gives the native `CoreWebView2` pointer |
+| Answer a resource request with bytes | No: `WebResourceRequested` can read and change headers, but cannot respond |
+| Map a host name to a folder | No |
+| Base address for an HTML string | Ignored on Windows |
+
+**Resolution.** The renderer turns every image reference (PRD IMG-1, IMG-2) into an `ImageResource`:
+
+- an opaque `ImageToken`, a hash of the resolved path and its last-write time, so a changed file gets a new token
+  and the browser cache never shows a stale image (PRD IMG-5);
+- the resolved path, or the remote address;
+- the content type, from the file signature rather than the extension;
+- a status: found, missing, or blocked.
+
+In the HTML, a local image becomes `<img src="https://resource.markpad/<token>/<file name>" loading="lazy">`. A
+missing one becomes a placeholder element naming the path (PRD IMG-4). Remote images keep their address, subject to
+`allowRemoteImages`. `IImageReader.OpenAsync(ImageToken token, CancellationToken cancellationToken)` returns the
+bytes for a token from the current or the previous render, and refuses every other token. Live Preview image widgets
+use the same addresses.
+
+The window's watcher (section 5.5) also watches the files of the images in the current render. A change re-renders
+the document, which issues a new token for the changed image only.
+
+**Delivery to the page.** The Application hides the route behind one interface, `IPageResourceChannel`, chosen once at
+startup:
+
+- **Route A, preferred: request interception on the native object.** The Application takes the `CoreWebView2`
+  pointer from `TryGetPlatformHandle()`, wraps it with the Microsoft.Web.WebView2 package, and registers a
+  `WebResourceRequested` filter for `https://resource.markpad/*` and `https://app.markpad/*`. The handler answers
+  each request with a stream from `IImageReader` or from the embedded assets. Images stream directly, the browser
+  caches them, and `loading="lazy"` meets PRD IMG-8. Whether the managed package attaches to an existing pointer is
+  spike 1's question.
+- **Route B, guaranteed: the message bridge.** The page loads from `file://` in the install folder. The page watches
+  images as they scroll into view, sends `imageRequested` with the token, receives the bytes in chunks, and sets the
+  element's source to a `blob:` address. This uses only features confirmed above, works on every engine Avalonia's
+  WebView supports, and is the default for a later macOS or Linux build. The Content-Security-Policy allows images
+  only from `blob:` and `data:` (and `https:` when remote images are on), so the `file://` page cannot load a file by
+  itself.
+
+Routes considered and rejected:
+
+- Mapping a folder to a host name: it cannot reach images outside the folder, such as `../shared/logo.png` or a
+  vault's attachment folder, and it exposes the whole folder to the page.
+- Giving the page `file://` access to the user's folders: it exposes every file a document can name.
+- `data:` URLs in each render: they resend every image on every keystroke.
+
+**Pasting and dropping images** (PRD IMG-9). The page sends the image bytes, or the dropped file's path, with
+`imageInserted`. `Orchestrator.Documents` finds the attachment folder (the vault's setting, from `Adapter.Markdown`,
+or the `attachmentFolder` setting), writes the file through `Adapter.Documents` under a name that cannot collide, and
+returns the relative link. The host sends it to the page as a text change at the cursor.
+
+**Pivot point.** If spike 1 shows route A does not work, and route B cannot display a 10 MB image within 1 second
+(PRD IMG-8), Markpad stops using `Avalonia.Controls.WebView` on Windows. It then hosts WebView2 directly in an
+Avalonia `NativeControlHost`, through the Microsoft.Web.WebView2 package, which exposes every WebView2 feature. The
+page, CodeMirror, and every project except the Application are unchanged; the cost is a browser host per platform
+when macOS and Linux arrive. The decision is made at the start of milestone 2, before any other page work.
+
+### 4.6 Messages between host and page
+
+Messages are JSON with a `type` field. The C# records are the single definition: a unit test exports their JSON
+schema with `System.Text.Json`'s schema exporter and fails if `src/web/bridge.schema.json` differs, and the web build
+generates its TypeScript types from that file. The page sends with the `invokeCSharpAction` function the WebView
+injects, and the host receives on `WebMessageReceived`. Version 12.1.2 has no host-to-page message call, so the host
+sends by calling one function in `document.js` through `InvokeScript`.
+
+| Direction | Type | Payload |
+|---|---|---|
+| Page to host | `ready` | none |
+| Host to page | `load` | text (in chunks for large files), version, mode, settings the page needs |
+| Page to host | `changes` | base version, new version, changes (from, to, inserted text) |
+| Page to host | `checksum` | version, hash of the page's text |
+| Host to page | `resync` | full text and version, after a checksum mismatch |
+| Host to page | `rendered` | version, body HTML |
+| Host to page | `livePreviewMap` | version, entries (section 4.4) |
+| Page to host | `visibleRange` | from, to |
+| Host to page | `flush` / page to host `flushed` | version (before every save) |
+| Host to page | `command` | command name (formatting, mode) |
+| Host to page | `insertText` | text, at the cursor |
+| Page to host | `shortcut` | command name |
+| Page to host | `selection` | line, column, selected word count (status bar) |
+| Page to host | `linkActivated` | href or wikilink target |
+| Page to host | `imageRequested` / host to page `imageDelivered` | token; content type and bytes in chunks (route B only) |
+| Page to host | `imageInserted` | bytes and type, or a dropped file path |
+| Page to host | `diagramFailed` | source position, message |
+
+## 5. Documents
+
+### 5.1 Reading
+
+`IDocumentStore.ReadAsync(DocumentPath path, CancellationToken cancellationToken)` returns a `LoadedDocument`: the
+text with every line ending as `\n`, a `TextFormat`, and a `ContentHash` of the bytes on disk.
+
+`TextFormat` records everything needed to write the same bytes back:
+
+| Member | Values |
+|---|---|
+| `Encoding` | UTF-8, UTF-16 LE, UTF-16 BE, or a Windows code page |
+| `ByteOrderMark` | present or absent |
+| `LineEndings` | the ending of every line (LF, CRLF or CR), stored compactly as runs; its most common ending is shown in the status bar |
+
+Detection (PRD OPEN-8):
+
+1. A byte-order mark decides.
+2. Without one, strict UTF-8 decoding, which fails on any invalid byte, decides.
+3. If that fails, the Windows ANSI code page decodes the file. The document opens normally if re-encoding the text
+   reproduces the original bytes exactly, and read-only with a message if it does not (PRD OPEN-9).
+
+**Why the text is normalized and the endings are kept apart.** CodeMirror joins lines with one separator and counts a
+line break as one position. The session text therefore uses `\n` throughout, which keeps CodeMirror positions and
+Markdig spans identical (section 4.1). Each line's original ending is kept in `LineEndings`, so a mixed file stays
+mixed, an unedited file re-encodes to its original bytes, and an edited file differs only on the lines that were
+edited (PRD SAVE-2, LIVE-5).
+
+### 5.2 Saving
+
+`IDocumentStore.SaveAsync(DocumentPath path, SessionText text, TextFormat format, CancellationToken cancellationToken)`:
+
+1. Rejoin the lines with their endings from `LineEndings`, and encode with the format, adding the byte-order mark if
+   the format says so.
+2. Write to `.<name>.markpad-save` in the same folder, and flush to disk.
+3. `File.Replace` the original with the temporary file, which keeps the original's attributes and permissions. When
+   the original does not exist (Save As), move the temporary file into place.
+4. Record the hash of the bytes written, which the watcher uses to recognize Markpad's own save (PRD SAVE-6).
+
+Any failure deletes the temporary file and reports a `SaveOutcome` that names the reason; the original is untouched
+(PRD SAVE-1). Saves for one document are queued, never concurrent. Before each save the host sends `flush` and waits
+for `flushed`, so the last keystrokes are included. If the page doesn't answer within one second, the host saves what
+it has and logs it. Quitting awaits every queued save before the process exits (PRD SAVE-4), which is MarkEdit's
+freeze-and-loss lesson.
+
+### 5.3 The document session
+
+`Orchestrator.Documents` keeps one `DocumentSession` per window: the session text, its `LineEndings`, a version
+number, and the text last loaded or saved. The page holds the editor's copy; the session holds the authoritative one.
+
+- **Changes.** The page sends changes at most every 50 ms, and at once before a save. Each carries the version it
+  applies to. `Adapter.Documents` applies a change set to the text and its `LineEndings` together: lines a change
+  does not touch keep their endings, and new lines take the file's most common ending. A change for the wrong version
+  asks the page for a `resync`.
+- **Checksums.** After each pause in typing, the page sends a hash of its text. A mismatch means the copies drifted,
+  which should never happen. The host logs it and takes the page's full text, so the session matches what the user
+  sees.
+- **If the page crashes.** The WebView raises `ProcessTerminated`. The host reloads the page from the session, so at
+  most the last 50 ms of typing is lost, and the recovery checkpoint (section 5.6) covers the rest.
+- **Modified state** (PRD SAVE-3). A document is modified when the session text or its line endings differ from
+  those last loaded or saved. Lengths are compared first; the full text only when lengths match. Undo lives in the
+  page (CodeMirror's history), and undoing back to the saved text clears the mark because the texts match again.
+
+### 5.4 Attachments
+
+`IAttachmentWriter.WriteAsync(AttachmentFolder folder, AttachmentName name, Stream content, CancellationToken
+cancellationToken)` in `Adapter.Documents` writes a pasted or dropped image atomically. A name that already exists
+gets a numeric suffix, and the written path is returned. Pasted images are encoded as PNG in the page before they are
+sent (PRD IMG-9).
+
+### 5.5 External changes
+
+`IDocumentWatcher` watches each open file's folder for that file name, with a 500 ms debounce. On a change it reads
+the file, hashes it, and reports a `DiskChange` only if the hash differs from both the last loaded and the last saved
+hash. Timestamp-only touches by sync tools and Markpad's own saves are therefore silent (PRD SAVE-6).
+
+`Orchestrator.Documents` decides what a change means:
+
+| Document | Disk | Result |
+|---|---|---|
+| Unmodified | Changed | Reload silently: the page receives the new text as one change, keeping the cursor and scroll position (PRD SAVE-5) |
+| Modified | Changed | Show the bar: Reload, or Keep Mine (PRD SAVE-5) |
+| Any | Deleted or renamed | Keep the text and mark the file as missing; Save becomes Save As (PRD SAVE-8) |
+
+### 5.6 Recovery
+
+Every 5 seconds, a modified document's session text, line endings, path and format are written to
+`%LOCALAPPDATA%\Markpad\Recovery\<document id>.json`. The write is atomic, and the timer is driven by an injected
+`TimeProvider`. The checkpoint is deleted when the document is saved, or closed with Don't Save. At startup, any
+checkpoint left over means the last session ended badly, and the user is offered each one: Restore (opens it,
+modified) or Discard (PRD SAVE-7).
+
+## 6. Shell integration (Windows)
+
+`Adapter.Shell` writes only under `HKEY_CURRENT_USER`, so no administrator rights are needed (PRD OPEN-2):
+
+- `Software\Classes\Markpad.Markdown`: a friendly name, an icon, and `shell\open\command` = `"<exe>" "%1"`.
+- `Software\Classes\.md\OpenWithProgids` and `.markdown\OpenWithProgids`: a `Markpad.Markdown` value.
+- `Software\Markpad\Capabilities\FileAssociations` plus `Software\RegisteredApplications\Markpad`, so Markpad is
+  listed in Windows' Default apps.
+
+After writing, it calls `SHChangeNotify` so Explorer picks the change up. The "Make Markpad the default" command
+opens the Default apps settings page for Markpad (PRD OPEN-3). Windows protects the user's default choice, so Markpad
+never writes it.
+
+Registration runs from the installer's install hook and again from a menu command; unregistration runs from the
+uninstall hook. The instance pipe is named per Windows user session, and only accepts a file path from the same user.
+
+This is the one project with Windows-only code, marked `[SupportedOSPlatform("windows")]`. A macOS or Linux phase
+adds its own implementation of the same contracts. On macOS, a document arrives as an Apple "open file" event rather
+than a command-line argument, which the Application's startup will need to accept as a second route.
+
+## 7. Settings
+
+`settings.json` lives in `%APPDATA%\Markpad\`, with a JSON schema shipped beside the app and referenced from the file.
+App state (recent files, window positions, zoom) lives separately in `%LOCALAPPDATA%\Markpad\state.json`, so the
+user's settings file never changes on its own.
+
+Validation is per key (PRD UI-3):
+
+- A missing, wrong-typed or out-of-range value falls back to its default.
+- The ignored key and the reason are reported in a dismissible bar.
+- A file that is not valid JSON is never overwritten: Markpad runs on defaults and says so.
+
+Phase 1 settings: `openMode`, `theme`, `allowRemoteImages`, `attachmentFolder`, `autosave`, `editorFontFamily`,
+`editorFontSize`, `lineNumbers`, `wordWrap`, `sourceSideView`, `previewSizeThreshold`. Each maps to a member of one
+options type per consumer.
+
+## 8. Application layer
+
+- **MVVM.** Each window is a view with a view model. View models are framework-bound behavior classes
+  (`code-software-standards` section 4.1): state the view reads has a private setter, and commands call contracts.
+  A view model that starts deciding something, such as reload versus prompt, has found an Orchestrator method. The
+  MVVM toolkit is chosen when the Application is created; CommunityToolkit.Mvvm 8.4.2 (MIT) is the candidate, if its
+  generated members fit the house language-feature rulings.
+- **Views.** `DocumentWindow` hosts the `Toolbar`, `DocumentView` (the WebView and the page bridge), `OutlineView`,
+  `StatusBar` and `NoticeBar` (for external changes, settings errors and recovery). Avalonia's compiled bindings are
+  on everywhere.
+- **The bridge.** `DocumentView` owns the WebView, the `IPageResourceChannel`, and the translation between bridge
+  messages and calls to `Orchestrator.Documents` and `Adapter.Markdown`. It decides nothing about the document.
+- **Startup.** `Program` is a documented class with a documented `Main`; the house standards rule out top-level
+  statements.
+- **Logging.** `Microsoft.Extensions.Logging` writes to rolling files in `%LOCALAPPDATA%\Markpad\Logs`. Log entries
+  never include document text, and nothing is sent anywhere (PRD QUAL-4).
+
+## 9. Testing
+
+C# tests are MSTest, written as the `code-csharp-mstest` skill describes. TypeScript tests use Vitest. All sample
+documents are invented for the repository, and one fixture folder serves both languages.
+
+| Area | Project | How |
+|---|---|---|
+| Rendering | Unit | Golden files: `Fixtures/Rendering/<name>.md` beside `<name>.html`. One fixture per GitHub feature and per Obsidian extension, including edge cases such as a wikilink inside code, nested callouts and an unterminated `%%`. |
+| Live Preview maps | Unit | Golden files: the same fixtures beside `<name>.livepreview.json`, listing every entry with its range. Asserts that every block in the rendered HTML has a matching block entry (PRD LIVE-6). |
+| Sanitizing | Unit | Hostile fixtures (script tags, `javascript:` links, event attributes, `<iframe>`); the output must contain none of them. |
+| Link resolution | Unit | A fake file system builds vaults with duplicate names, nested folders, and no `.obsidian` folder. |
+| Image resolution | Unit | Fixtures for every reference form in PRD IMG-1: relative, `..`, absolute, `file:///`, spaces, percent-encoding, HTML `<img>`, Obsidian embeds with sizes, missing files. Tokens change when a file's last-write time changes, and `IImageReader` refuses a token not in the current or previous render. |
+| Round trip | Unit | Byte fixtures for UTF-8 with and without a byte-order mark, UTF-16 LE and BE, a Windows-1252 file, LF, CRLF, CR, mixed endings, no final newline, trailing spaces and non-breaking spaces. Read then save must equal the original bytes (PRD goal 5). |
+| Edit sessions | Unit | Scripted change sets applied to each round-trip fixture, then saved. The saved bytes differ from the original only on the edited lines, and the untouched lines keep their endings (PRD LIVE-5). |
+| Session, modified state, external-change decisions, recovery, attachments | Unit | Orchestrator tests with fake adapters and `FakeTimeProvider`, including version mismatches, checksum mismatches and a page crash. |
+| HTML export | Unit | Both forms from fixture documents with images in the document folder, a sibling folder and a vault attachment folder. Asserts every image is embedded or copied, links point at the copies, two same-named images do not collide, and no UI assembly is referenced (PRD EXP-1 to EXP-3). |
+| Settings | Unit | Per-key fallback, unknown keys, broken JSON left untouched. |
+| Bridge contract | Unit | The exported schema equals `bridge.schema.json`. |
+| Architecture | Unit | Project references and public types, as in section 2. |
+| Editor commands, decorations, change batching | Vitest | Each formatting command on fixture text produces the expected text change and nothing else (PRD LIVE-5, LIVE-7). Decorations built from a map hide syntax off the cursor line and show it on it. Positions map correctly through changes made after the map's version. |
+| Atomic save, watcher, recovery files | Integration | A real temporary folder. Covers a failed save leaving the original intact, a self-save raising no change, and a timestamp-only touch raising no change. |
+| Whole app | Manual checklist | Double-click from Explorer, the default-apps flow, Live Preview editing by someone new to Markdown (PRD release criteria), Narrator in every mode, IME input, printing and PDF, a OneDrive-synced folder, a 5 MB file. Kept in `docs/` when the first build exists. |
+
+## 10. Risks and spikes
+
+Each spike is a short, throwaway check, done before the milestone that depends on it.
+
+| # | Question | If the answer is no |
+|---|---|---|
+| 1 | Images, route A: does the Microsoft.Web.WebView2 package wrap the `CoreWebView2` pointer from `TryGetPlatformHandle()`, and can its `WebResourceRequested` answer requests alongside the Avalonia control? Route B: does the message bridge show a 10 MB image within 1 second, and 200 images without slowing the first view? | Route A fails: use route B. Both fail: take the pivot in section 4.5 and host WebView2 directly. |
+| 2 | CodeMirror in Avalonia's WebView: does a 5 MB document load in under 1 second? Do change batches keep up with fast typing? Do Ctrl+S and the other app shortcuts reach the host? Does focus move cleanly between the Avalonia toolbar and the page? Do IME input and Narrator work? | Load large files in chunks; fix focus with explicit focus calls; for IME or Narrator gaps, check CodeMirror's own issues and the WebView2 accessibility settings before going further. |
+| 3 | Does `File.Replace` work in a OneDrive-synced folder with Files On-Demand, without breaking sync? | Write in place after copying the original to the recovery folder. |
+| 4 | Does WebView2 start fast enough to meet the 2-second target with ReadyToRun? | Keep one WebView2 environment warm in the running instance. Show a plain-text view of the document immediately and the page when ready. |
+| 5 | Do the house analyzers pass on Avalonia's generated code (XAML compiled code, MVVM source generators)? | Exclude generated files from analysis the way the house `.editorconfig` already handles generated code, decided in Signalbox first. |
+| 6 | Live Preview driven by Markdig maps: does a line render within 100 ms of the cursor leaving it on a 100 KB document, with no flicker while typing? | Move inline styles and hidden syntax into the page using Lezer; Markdig keeps blocks; add the shared span test (section 4.4). |
+
+## 11. Accessibility
+
+Accessibility is a requirement in every mode (PRD QUAL-3):
+
+- CodeMirror's editing surface is a content-editable element, which Narrator reads as text.
+- Live Preview widgets carry ARIA labels: an image's alt text, a checkbox's state, a diagram's title or "diagram".
+- Hidden syntax is hidden from the screen as well as the eye. Narrator reads "Heading level 2, Plans", not "hash hash
+  Plans", away from the cursor line.
+- The Avalonia toolbar, outline and status bar use Avalonia's automation peers.
+
+Spike 2 checks Narrator against all of this before Live Preview work starts.
+
+## 12. Milestones
+
+Each milestone leaves the tree building with green tests, and creates only the projects it needs.
+
+1. **Solution and rendering core.**
+   - Create `src/Markpad.slnx`, `Markpad.Adapter.Markdown` and `Markpad.Test.Unit`.
+   - Build the GitHub pipeline, sanitizing and golden tests.
+   - Record the solution and project names, and pinned versions, in `CLAUDE.md` and `README.md`.
+2. **Read mode with images.**
+   - Spike 1 runs first and settles the image route, or the pivot, before any other page work.
+   - Then spikes 4 and 5.
+   - Create `src/web/` with the render package and a page that has only Read mode.
+   - Build `Markpad.Application.Desktop` with a read-only window: images, outline, links, themes.
+3. **Documents.**
+   - Create `Markpad.Adapter.Documents` and `Markpad.Orchestrator.Documents`.
+   - Encoding and line-ending round trip, change sets, atomic save, watcher, recovery. Spike 3 runs first.
+   - Create `Markpad.Test.Integration`.
+4. **HTML export.** Create `Markpad.Orchestrator.Export` with both forms, with no UI dependency.
+5. **Source editing.** Spike 2 runs first. CodeMirror in Source mode, the session bridge with checksums and resync,
+   save, the side view with scroll sync, find and replace, keyboard routing.
+6. **Live Preview.** Spike 6 runs first. Live Preview maps, decorations, block widgets, checkboxes, the formatting
+   toolbar and menu, table editing, pasting and dropping images.
+7. **Obsidian extensions.** Wikilinks, embeds, callouts, highlights, comments, tags, link resolution, each in all
+   three parts: parser, HTML, and Live Preview entries.
+8. **Shell and settings.** Create `Markpad.Adapter.Shell` and `Markpad.Adapter.Settings`: registration, the
+   single-instance pipe, the settings file and window.
+9. **PDF and packaging.** Printing, PDF, and the installer. Run the manual checklist on a clean machine.
+
+## 13. Dependencies
+
+The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
+created, re-checked then, and recorded in `CLAUDE.md`.
+
+**.NET**
+
+| Package | Version | License | Used by |
+|---|---|---|---|
+| Avalonia (and Avalonia.Desktop, Avalonia.Themes.Fluent) | 12.2.1 | MIT | Application |
+| Avalonia.Controls.WebView | 12.1.2 | MIT | Application |
+| Microsoft.Web.WebView2 | 1.0.4370.26 | Microsoft's own license file; permits redistribution, to be read in full before pinning | Application (image route A, or the pivot) |
+| CommunityToolkit.Mvvm | 8.4.2 | MIT | Application (candidate) |
+| Markdig | 1.6.0 | BSD-2-Clause | Adapter.Markdown |
+| HtmlSanitizer | 11.0.75 | MIT | Adapter.Markdown |
+| YamlDotNet | 18.1.0 | MIT | Adapter.Markdown (front matter) |
+| TestableIO.System.IO.Abstractions | 23.1.0 | MIT | Adapters |
+| Microsoft.Extensions.DependencyInjection, .Logging | the line matching the .NET 10 runtime | MIT | All |
+| Velopack | 1.2.161 | MIT | Application (if chosen, PRD open question 2) |
+| MSTest, Microsoft.Extensions.TimeProvider.Testing | 4.5.3, matching line | MIT | Tests |
+
+**Web**, shipped inside the app: the render assets in section 4.3, plus:
+
+| Package | Version | License |
+|---|---|---|
+| codemirror | 6.0.2 | MIT |
+| @codemirror/state | 6.7.6 | MIT |
+| @codemirror/view | 6.44.2 | MIT |
+| @codemirror/language | 6.13.1 | MIT |
+| @codemirror/lang-markdown | 6.5.3 | MIT |
+| @codemirror/commands | 6.11.2 | MIT |
+| @codemirror/search | 6.7.3 | MIT |
+| @lezer/markdown | 1.8.3 | MIT |
+
+**Web build and test tools**, not shipped: Node 26.14.0 (LTS), TypeScript 7.0.2 (Apache-2.0), Vite 8.4.1 (MIT),
+Vitest 5.1.2 (MIT), and a JSON-schema-to-TypeScript generator chosen in milestone 5.
+
+Every shipped dependency is permissive: MIT, BSD-2-Clause, BSD-3-Clause, or Microsoft's redistributable WebView2 SDK
+license. None is copyleft, which keeps a closed-source paid edition possible. Each new dependency's license is checked
+before it is pinned. Shipped builds carry a `THIRD-PARTY-NOTICES.txt` that reproduces every shipped license.
