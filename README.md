@@ -15,12 +15,14 @@ A Markdown viewer and editor for opening, editing and exporting `.md` files.
 - [Markdig](https://github.com/xoofx/markdig) 1.6.0 to parse Markdown,
   [HtmlSanitizer](https://github.com/mganss/HtmlSanitizer) 11.0.75 to clean the HTML it writes, and
   [YamlDotNet](https://github.com/aaubry/YamlDotNet) 18.1.0 to read front matter.
+- [CodeMirror](https://codemirror.net/) 6 for editing.
 - [KaTeX](https://katex.org/) for math, [Mermaid](https://mermaid.js.org/) for diagrams,
   [highlight.js](https://highlightjs.org/) for code, and
   [github-markdown-css](https://github.com/sindresorhus/github-markdown-css) for the page's look.
 - MSTest 4.5.3 and Vitest 5.1.2 for the tests.
 
-Export is to HTML first (milestone 4), then printing and PDF (milestone 9), as `docs/PRD.md` section 6.10 says.
+Export writes HTML that opens offline in any browser: one self-contained file, or a file with a folder beside it
+for its images and scripts. Printing and PDF come in milestone 9, as `docs/PRD.md` section 6.10 says.
 
 ## Build and test
 
@@ -38,7 +40,7 @@ Then build and run the tests:
 dotnet test src/Markpad.slnx
 ```
 
-Run Markpad, optionally with a file to open:
+Run Markpad, optionally with files to open. It also brings back the tabs open when it last quit:
 
 ```powershell
 dotnet run --project src/Markpad.Application.Desktop -- notes.md
@@ -51,6 +53,12 @@ cd src/web; npm run check; npm test
 ```
 
 If PowerShell refuses to run `npm` because scripts are disabled, use `npm.cmd` instead.
+
+## Where Markpad keeps your unsaved text
+
+Markpad keeps your open tabs, and any text you have not saved, in `%LOCALAPPDATA%\Markpad\Session\`, so they come
+back after a quit, a crash or a Windows restart. That folder stays on your computer: Windows does not roam or sync it,
+and Markpad never logs what is in it.
 
 ## License
 

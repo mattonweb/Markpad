@@ -299,6 +299,22 @@ handles every shortcut. Editing commands run in the page; app commands (Save, Op
 mode) go to the host as `shortcut` messages. One table in the bridge contract lists every shortcut and where it runs,
 so the menus and the page cannot disagree.
 
+**Spike 2 results** (2026-12-05), the half a script can measure. A throwaway page with the pinned CodeMirror
+packages, Markdown coloring, line numbers, history and the search keymap ran in headless Edge 158.0.4370.61, the
+Chromium build the WebView2 runtime on the same machine uses:
+
+- **A 10 MB document** (139,669 lines) is on screen 135 ms after its text arrives: 45 ms to build the state, 37 ms
+  for the view, the rest the first frame. Jumping to its end takes 30 ms, and typing in it costs about 1 ms a key.
+  Loading in chunks is not needed for the editor; the bridge may still send large text in chunks.
+- **Fifty tabs of 100 KB each** take 112 ms to create and about 5 MB of script heap, so every tab keeps its state.
+  Handing the view another state and drawing it takes a median of 17 ms (one frame), 38 ms at the 95th percentile,
+  and 137 ms at most, the first switch.
+- **Fast typing** costs a median of 2.9 ms a key and 22 ms at the 99th percentile on a 100 KB document; 50 ms change
+  batches keep up.
+- **Still to check by hand**, in the app: that Ctrl+S and the other shortcuts reach the host (Ctrl+O already does,
+  by the same route), that focus moves cleanly between the tab strip and the page, IME input, Narrator, and hidden
+  folders in the Open dialog. Each answer's fallback is in section 10.
+
 **Navigation** inside the WebView is cancelled for every address except the page's own. Link clicks arrive as
 `linkActivated`, and the window's view model hands them to the right command (PRD NAV-3).
 
@@ -536,6 +552,13 @@ for `flushed`, so the last keystrokes are included. If the page doesn't answer w
 it has and logs it. Quitting awaits every queued save before the process exits (PRD SAVE-4), which is MarkEdit's
 freeze-and-loss lesson.
 
+**Spike 3 (2026-12-04): `File.Replace` is safe in a synced folder and through a junction.** In a OneDrive folder with
+Files On-Demand, it replaced a downloaded file, an online-only file, and the same file five times 200 ms apart, each
+in 4 to 20 ms. After 75 seconds OneDrive showed no conflict copies, every file held the last text, and the online-only
+file had gone back to online-only. Saving through a junction, or to its resolved path, left the junction in place. A
+symbolic link to a single file needs Developer Mode or administrator rights to create, so it was not tried; the store
+resolves the real path before writing, so the link itself is never replaced. No fallback is needed.
+
 ### 5.3 The document session
 
 `Orchestrator.Workspace` keeps one `DocumentSession` per tab: the session text, its `LineEndings`, a version number,
@@ -721,7 +744,8 @@ documents are invented for the repository, and one fixture folder serves both la
 
 Each spike is a short, throwaway check, done before the milestone that depends on it. Its code is not kept; its result
 is recorded in the section it answers. Spike 1 is done: route A, section 4.5. Spike 4 is done: section 3.1. Spike 5
-is done: section 8.
+is done: section 8. Spike 3 is done: section 5.2. Spike 2's measured half is done, section 4.3; its checks by hand
+are not yet run.
 
 | # | Question | If the answer is no |
 |---|---|---|
@@ -795,6 +819,91 @@ page follows Windows' light or dark theme. Where it differs from the sections ab
   reveal and the dark theme, with no Content-Security-Policy errors. The Avalonia side (the outline panel, the
   notice bar and the two dialogs) still needs a check by hand.
 
+### 12.2 Milestone 3 as built
+
+Milestone 3 (2026-12-05) adds `Markpad.Adapter.Documents`, `Markpad.Orchestrator.Workspace` and
+`Markpad.Test.Integration`. The Read-mode window now opens files through the workspace, so it has the 10 MB limit,
+the text check, encoding detection and real-path resolution, and it follows changes on disk: an edit by another
+program re-renders the document, and a deleted file shows a notice. Where it differs from the sections above:
+
+- **The watcher reports, the workspace decides.** `IDocumentWatcher` reports every change after its debounce, with
+  the file read and hashed, and keeps no hashes of its own. `Orchestrator.Workspace` compares the hash with the one
+  last loaded or saved and the one last seen on disk (section 5.5), so the adapter holds no state that changes.
+- **A file is UTF-16 without a byte-order mark** when at least a quarter of its first 8 KB are zero bytes and 90% of
+  them fall on one side of each byte pair. A single stray zero byte in other text is refused as not text.
+- **Unsaved text reaches the store within two seconds** because the first change starts a one-second timer that later
+  changes join, rather than a timer that each change restarts: continuous typing is written every second.
+- **The session store's writes return `Task<bool>`**, false when Windows refused the write and the previous version
+  remains. A damaged or foreign store reads as an empty session, never an error.
+- **`TabId` is a GUID** in `Adapter.Documents.Contracts`, as the store names files after it. The bridge's numeric tab
+  identifier stays until milestone 5 brings tabs to the page.
+- **Session restore is off in the app** (`WorkspaceOptions.RestoreSession` false) until milestone 5 brings tabs and
+  editing; the workspace and its tests cover restore already.
+- **Attachments (section 5.4) wait for milestone 6**, which is the first to paste or drop an image.
+- **Integration tests use a junction, not a file symbolic link**, for the reason spike 3 gives. Unit tests cover a
+  directory link on the fake file system.
+
+### 12.3 Milestone 4 as built
+
+Milestone 4 (2026-12-05) adds `Markpad.Orchestrator.Export` and an Export button in the window. The Save dialog's
+file type picks the form: "Web page, single file" or "Web page, with a folder". Both forms of an invented note with
+an image, math, code and a Mermaid diagram rendered the same in Edge, opened from disk with no network. Where it
+differs from the sections above:
+
+- **The render package builds two more scripts for exports**, `export/export-text.js` (KaTeX and highlight.js) and
+  `export/export-diagrams.js` (Mermaid), plus `export/export.css`. Each script is one classic script with its dynamic
+  imports inlined, because a browser refuses ES modules on a page opened from disk. An export carries the text script
+  only when the document has math or code, and the diagram script only when it has a diagram. The diagram script is
+  5.4 MB, so a single-file export with a diagram is about 6 MB.
+- **Fonts are WOFF2 only, and only with math.** The style sheet's `@font-face` rules are removed from a document with
+  no math; with math, each rule keeps its WOFF2 source, embedded as a `data:` address or copied to `fonts/`. The
+  export build writes the fonts into the page build's `fonts/` folder under the same content-hashed names, so the
+  assembly embeds each font once.
+- **Images are rendered under `https://images.markpad.invalid/`** and each address is then replaced with a `data:`
+  address or the copy's path. The renderer already blocks a document's own images on that host. An image shown twice
+  is embedded or copied once; two images that share a name are copied as `name.png` and `name-2.png`.
+- **The folder is named after the HTML file with `_files` added**, as browsers name a saved page's folder, and holds
+  `images/`, `fonts/` and the scripts. The style sheet stays inside the HTML file in both forms.
+- **Inline scripts are escaped** by writing the `<` of `</script`, `<script` and `<!--` as `\x3C`. In the bundles
+  these appear only inside strings and regular expressions, where the escape means the same character.
+- **`Adapter.Documents` gains `IFileWriter`**, the atomic write saving uses, for files that are not documents. It
+  creates the parent folder. The folder's files are written before the HTML file, so a failed export never leaves an
+  HTML file pointing at a file that was not written.
+- **An export never overwrites the document's own file**, and remote images stay links, as on screen, until the
+  setting arrives in milestone 8.
+- **The vault attachment folder case in section 9 waits for milestone 7**, which brings vault link resolution. The
+  unit tests cover images in the document's folder and a sibling folder.
+
+### 12.4 Milestone 5 as built
+
+Milestone 5 (2026-12-05) adds CodeMirror to the page, a tab strip in the title bar, saving, and session restore.
+Markpad opened an invented note, quit, and started again with no arguments: the tab came back, and a second file
+named on the command line opened beside it. The Save, Save As and close dialogs were not driven by hand. Spike 2's
+measurements are in section 4.3. Where it differs from the sections above:
+
+- **A Markdown file opens in Source mode** until Live Preview arrives in milestone 6, and the mode button switches
+  between Source and Read. `openMode` arrives with the settings in milestone 8. A file without a Markdown extension
+  opens in plain-text mode and has no Read mode.
+- **The page keeps one editor and one CodeMirror state per tab**, and swaps the state on a tab switch. It sends edits
+  in batches every 50 ms, and the cursor and scroll position after a 1 s pause. Save, Save As, closing a tab, switching
+  mode, exporting and quitting first ask the page to flush its pending edits, and wait up to 2 s for the answer.
+- **Versions, not checksums.** Each batch names the version it was made against and the next one. The host applies a
+  batch only to that version; any other batch makes the host send the page the workspace's text again. The checksum
+  message in section 4.6 is not built yet, so a page that drifts without a version gap goes unnoticed until the tab
+  is loaded again.
+- **The bridge types are written by hand on both sides**, with tests for each message. The JSON-schema generator and
+  the schema test wait for a later milestone.
+- **The page's tab identifier is the workspace's GUID**, written as 32 hexadecimal digits, so a restored tab keeps its
+  identifier.
+- **The window's view model is split by region**: the tab strip, the outline, the notice bar, and the tab commands,
+  each a view model of its own, so no file passes the 500-line ceiling.
+- **Find, replace and go to line are CodeMirror's own panels**: Ctrl+F opens find with replace, and Ctrl+G opens
+  go to line. The window's own shortcuts (Ctrl+O, N, S, Shift+S, W, E, Tab and Shift+Tab) are bound in the window,
+  and the page forwards them when it has the focus.
+- **Not built yet:** the side view with scroll sync, line-number and wrap toggles, the status bar, dragging tabs to
+  reorder them, middle-click to close, and reopening a closed tab (PRD TAB-3). Spike 2's checks by hand (shortcuts,
+  focus, IME, Narrator, and files in hidden folders) have not run.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
@@ -814,7 +923,7 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | TestableIO.System.IO.Abstractions | 23.1.0 | MIT | Adapters |
 | Microsoft.Extensions.DependencyInjection, .Logging | 10.0.15, the line matching the .NET 10 runtime | MIT | All |
 | Velopack | 1.2.161 | MIT | Application (if chosen, PRD open question 2) |
-| MSTest, Microsoft.Extensions.TimeProvider.Testing | 4.5.3, matching line | MIT | Tests |
+| MSTest, Microsoft.Extensions.TimeProvider.Testing | 4.5.3, 10.11.1 (latest on the .NET 10 line, 2026-12-05) | MIT | Tests |
 
 **Web**, shipped inside the app: the render assets in section 4.3, plus:
 
