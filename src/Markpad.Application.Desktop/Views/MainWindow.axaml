@@ -164,14 +164,22 @@
           Background="{DynamicResource MarkpadChromeBackground}"
           Classes.inactive="{Binding !$parent[Window].IsActive}"
           chrome:WindowDecorationProperties.ElementRole="TitleBar">
-      <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
-        <Button Classes="toolbar" Content="_Open…" Command="{Binding Commands.OpenFileCommand}"
-                ToolTip.Tip="Open a file (Ctrl+O)" chrome:WindowDecorationProperties.ElementRole="User" />
-        <Button Classes="toolbar" Content="_Save" Command="{Binding Commands.SaveCommand}"
-                ToolTip.Tip="Save the tab (Ctrl+S)" chrome:WindowDecorationProperties.ElementRole="User" />
-        <Button Classes="toolbar" Content="_Export…" Command="{Binding Commands.ExportHtmlCommand}"
-                ToolTip.Tip="Export as an HTML web page" chrome:WindowDecorationProperties.ElementRole="User" />
-      </StackPanel>
+      <!-- The window's menu, behind Windows' Global Navigation glyph. -->
+      <Button x:Name="MenuButton" Grid.Column="0" Classes="toolbar" Margin="6,0,0,0" VerticalAlignment="Center"
+              AutomationProperties.Name="Menu" ToolTip.Tip="Menu"
+              chrome:WindowDecorationProperties.ElementRole="User">
+        <TextBlock Text="&#xE700;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedLeft">
+            <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding Commands.OpenFileCommand}"
+                      ToolTip.Tip="Open a file" />
+            <MenuItem Header="_Save" InputGesture="Ctrl+S" Command="{Binding Commands.SaveCommand}"
+                      ToolTip.Tip="Save the tab" />
+            <MenuItem Header="_Export…" Command="{Binding Commands.ExportHtmlCommand}"
+                      ToolTip.Tip="Export as an HTML web page" />
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
       <!--
         The tab strip and the New tab button take only the width they need, so the rest of the column stays title bar
         that drags the window.
