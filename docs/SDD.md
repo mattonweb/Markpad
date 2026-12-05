@@ -904,6 +904,22 @@ measurements are in section 4.3. Where it differs from the sections above:
   reorder them, middle-click to close, and reopening a closed tab (PRD TAB-3). Spike 2's checks by hand (shortcuts,
   focus, IME, Narrator, and files in hidden folders) have not run.
 
+### 12.5 Start screen and recent files
+
+Added after milestone 5 (2026-12-05), at Matt's request: with no tab open, the window shows a start screen with
+Open file, New file, and the recent files as cards. A card opens its file; a file that is gone is refused and taken
+off the list. Where it differs from the sections above:
+
+- **`Markpad.Adapter.Settings` arrives early, with only the app state.** It reads and writes `state.json`, which holds
+  the recent files and nothing else yet. `settings.json`, its validation and the settings window still come in
+  milestone 8. Because adapters never reference each other, it writes `state.json` beside itself and moves it into
+  place rather than using the documents adapter's atomic save.
+- **The workspace owns the list**, as section 2 says: it records each file it opens or saves, keeps 10, and forgets a
+  file it finds gone. Tabs restored from the session are not added, since they were opened in an earlier run.
+- **The start screen shows only when no tab is open.** Session restore still brings back the last run's tabs, so a
+  start with tabs to restore shows them, not the start screen. The page is hidden behind it rather than covered,
+  because the WebView is a native window.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
