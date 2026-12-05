@@ -68,6 +68,11 @@ internal sealed partial class MainWindow : Window, IWindowServices
     /// </summary>
     private Task? _quit;
 
+    /// <summary>
+    /// The outline's width, as the splitter last left it, given back when the outline is shown again.
+    /// </summary>
+    private GridLength _outlineWidth = new GridLength(240);
+
     #region Constructors
 
     /// <summary>
@@ -238,6 +243,28 @@ internal sealed partial class MainWindow : Window, IWindowServices
         PixelRect workingArea = screen.WorkingArea;
         this.Width = Math.Min(this.Width, workingArea.Width / screen.Scaling * ScreenShare);
         this.Height = Math.Min(this.Height, workingArea.Height / screen.Scaling * ScreenShare);
+    }
+
+    /// <summary>
+    /// Hides the outline, or shows it again at the width it had, when the side pane button is clicked.
+    /// </summary>
+    /// <param name="sender">The side pane button.</param>
+    /// <param name="e">The click.</param>
+    private void OnSidePaneClick(object? sender, RoutedEventArgs e)
+    {
+        ColumnDefinition pane = this.ContentGrid.ColumnDefinitions[0];
+        bool hiding = this.OutlineList.IsVisible;
+        if (hiding)
+        {
+            this._outlineWidth = pane.Width;
+        }
+
+        pane.Width = hiding ? new GridLength(0) : this._outlineWidth;
+        this.OutlineList.IsVisible = !hiding;
+        this.OutlineSplitter.IsVisible = !hiding;
+        string tip = hiding ? "Show the outline" : "Hide the outline";
+        ToolTip.SetTip(this.SidePaneButton, tip);
+        AutomationProperties.SetName(this.SidePaneButton, tip);
     }
 
     /// <summary>

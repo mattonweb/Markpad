@@ -732,12 +732,13 @@ options type per consumer.
   2026-12-04). Avalonia's `WindowDecorationProperties.ElementRole` marks the strip as the title bar and each button
   by its role, so Windows still handles dragging, double-click to maximize, Snap and the Windows 11 snap layouts.
   The window's menu sits at the strip's left, behind the Global Navigation glyph, and holds what is not about one
-  document, which today is Open. The selected tab carries a chevron for the document's menu: Save, Save as, Export
-  and Close. A tab's close button shows only while the pointer is over the tab, and keeps its space so tabs do not
-  move. Untitled tabs are numbered from the second, each taking the lowest number no other untitled tab shows, so a
-  restored session may renumber them. A tab dragged along the strip follows the pointer and keeps its new place in
-  the session (Matt, 2026-12-05). The buttons draw Windows' own glyphs from Segoe Fluent Icons; a macOS or Linux build
-  replaces them.
+  document, which today is Open. The button beside it hides the outline and shows it again at the width the
+  splitter left it; the window does not yet remember which between runs, until settings arrive in milestone 8.
+  The selected tab carries a chevron for the document's menu: Save, Save as, Export and Close. A tab's close button
+  shows only while the pointer is over the tab, and keeps its space so tabs do not move. Untitled tabs are numbered
+  from the second, each taking the lowest number no other untitled tab shows, so a restored session may renumber
+  them. A tab dragged along the strip follows the pointer and keeps its new place in the session (Matt,
+  2026-12-05). The buttons draw Windows' own glyphs from Segoe Fluent Icons; a macOS or Linux build replaces them.
 - **The bridge.** `DocumentView` owns the WebView, the `IPageResourceChannel`, and the translation between bridge
   messages and calls to `Orchestrator.Workspace` and `Adapter.Markdown`. It decides nothing about the document.
 - **Startup.** `Program` is a documented class with a documented `Main`; the house standards rule out top-level

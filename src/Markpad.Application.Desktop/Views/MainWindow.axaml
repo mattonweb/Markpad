@@ -173,18 +173,25 @@
           Background="{DynamicResource MarkpadChromeBackground}"
           Classes.inactive="{Binding !$parent[Window].IsActive}"
           chrome:WindowDecorationProperties.ElementRole="TitleBar">
-      <!-- The window's menu, behind Windows' Global Navigation glyph. -->
-      <Button x:Name="MenuButton" Grid.Column="0" Classes="toolbar" Margin="6,0,0,0" VerticalAlignment="Center"
-              AutomationProperties.Name="Menu" ToolTip.Tip="Menu"
-              chrome:WindowDecorationProperties.ElementRole="User">
-        <TextBlock Text="&#xE700;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
-        <Button.Flyout>
-          <MenuFlyout Placement="BottomEdgeAlignedLeft">
-            <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding Commands.OpenFileCommand}"
-                      ToolTip.Tip="Open a file" />
-          </MenuFlyout>
-        </Button.Flyout>
-      </Button>
+      <!-- The window's menu, behind Windows' Global Navigation glyph, and the button that shows or hides the outline. -->
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
+        <Button x:Name="MenuButton" Classes="toolbar" VerticalAlignment="Center"
+                AutomationProperties.Name="Menu" ToolTip.Tip="Menu"
+                chrome:WindowDecorationProperties.ElementRole="User">
+          <TextBlock Text="&#xE700;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding Commands.OpenFileCommand}"
+                        ToolTip.Tip="Open a file" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+        <Button x:Name="SidePaneButton" Classes="toolbar" VerticalAlignment="Center" Click="OnSidePaneClick"
+                AutomationProperties.Name="Hide the outline" ToolTip.Tip="Hide the outline"
+                chrome:WindowDecorationProperties.ElementRole="User">
+          <TextBlock Text="&#xE90C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+        </Button>
+      </StackPanel>
       <!--
         The tab strip and the New tab button take only the width they need, so the rest of the column stays title bar
         that drags the window.
@@ -285,8 +292,8 @@
     -->
     <Panel>
       <views:StartView IsVisible="{Binding ShowsStartScreen}" />
-      <Grid ColumnDefinitions="240,Auto,*" IsVisible="{Binding TabStrip.HasTabs}">
-        <ListBox Grid.Column="0" ItemsSource="{Binding Outline.Headings}"
+      <Grid x:Name="ContentGrid" ColumnDefinitions="240,Auto,*" IsVisible="{Binding TabStrip.HasTabs}">
+        <ListBox x:Name="OutlineList" Grid.Column="0" ItemsSource="{Binding Outline.Headings}"
                  SelectedItem="{Binding Outline.SelectedHeading}"
                  Background="Transparent" AutomationProperties.Name="Outline">
           <ListBox.ItemTemplate>
@@ -295,7 +302,7 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent" />
+        <GridSplitter x:Name="OutlineSplitter" Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent" />
         <DockPanel Grid.Column="2">
           <!-- The formatting toolbar, while the selected tab is in Live Preview or Source mode (PRD LIVE-7). -->
           <WrapPanel DockPanel.Dock="Top" Margin="8,2" AutomationProperties.Name="Formatting"
