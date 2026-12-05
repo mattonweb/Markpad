@@ -33,7 +33,7 @@ public sealed class MarkdownRendererTests
     ];
 
     /// <summary>
-    /// The adapter's services, over a fake file system holding the one image the fixtures find.
+    /// The adapter's services, over the invented vault the fixtures name.
     /// </summary>
     private ServiceProvider? _provider;
 
@@ -48,12 +48,7 @@ public sealed class MarkdownRendererTests
     [TestInitialize]
     public void TestInitialize()
     {
-        MockFileSystem fileSystem = MarkdownAdapterTestHost.CreateFileSystem(new Dictionary<string, byte[]>
-        {
-            [@"C:\garden\notes\images\raised-bed.png"] = MarkdownAdapterTestHost.PngBytes,
-            [@"C:\garden\notes\images\plan.png"] = MarkdownAdapterTestHost.PngBytes,
-        });
-        this._provider = MarkdownAdapterTestHost.CreateProvider(fileSystem);
+        this._provider = MarkdownAdapterTestHost.CreateProvider(MarkdownAdapterTestHost.CreateGarden());
         this._renderer = this._provider.GetRequiredService<IMarkdownRenderer>();
     }
 
@@ -86,6 +81,12 @@ public sealed class MarkdownRendererTests
     [DataRow("math")]
     [DataRow("raw-html")]
     [DataRow("tables")]
+    [DataRow("wikilinks")]
+    [DataRow("embeds")]
+    [DataRow("callouts")]
+    [DataRow("comments")]
+    [DataRow("tags")]
+    [DataRow("block-references")]
     public void Render_RenderingFixture_MatchesGoldenHtml(string name)
     {
         // Arrange (Given)

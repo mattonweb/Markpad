@@ -1,4 +1,4 @@
 [
-  {"from":24,"to":32,"text":"[^basil]","widget":"Inline","html":"<a id=\"fnref:1\" href=\"#fn:1\" class=\"footnote-ref\"><sup>1</sup></a>"},
-  {"from":50,"to":59,"text":"[^rotate]","widget":"Inline","html":"<a id=\"fnref:2\" href=\"#fn:2\" class=\"footnote-ref\"><sup>2</sup></a>"}
+  {"from":24,"to":32,"text":"[^basil]","widget":"Inline","html":"<a id=\"fnref:1\" href=\"#fn:1\" class=\"footnote-ref\"><sup>1</sup></a>","links":["#fn:1"]},
+  {"from":50,"to":59,"text":"[^rotate]","widget":"Inline","html":"<a id=\"fnref:2\" href=\"#fn:2\" class=\"footnote-ref\"><sup>2</sup></a>","links":["#fn:2"]}
 ]

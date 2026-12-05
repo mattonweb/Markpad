@@ -64,5 +64,15 @@ internal sealed class OutlineItemViewModel
         return this._heading == heading;
     }
 
+    /// <summary>
+    /// Tells whether the heading's anchor is the one a link names.
+    /// </summary>
+    /// <param name="anchor">The anchor, without its <c>#</c>, percent-decoded.</param>
+    /// <returns>Whether it is.</returns>
+    public bool HasAnchor(string anchor)
+    {
+        return string.Equals(this._heading.Anchor.Value, anchor, StringComparison.Ordinal);
+    }
+
     #endregion Public Methods
 }

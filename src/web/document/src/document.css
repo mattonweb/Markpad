@@ -111,9 +111,25 @@ body {
   font-size: 85%;
 }
 
-.cm-lp-link {
+.cm-lp-link,
+.cm-lp-wikilink {
   color: var(--fgColor-accent, #0969da);
   text-decoration: underline;
+}
+
+/* A wikilink whose note does not exist yet reads as faded, as in Obsidian (PRD OBS-1). */
+.cm-lp-unresolved {
+  color: var(--fgColor-accent, #0969da);
+  text-decoration: underline dashed;
+  opacity: 0.6;
+}
+
+.cm-lp-tag {
+  padding: 0 0.4em;
+  border-radius: 1em;
+  background-color: var(--bgColor-accent-muted, #ddf4ff);
+  color: var(--fgColor-accent, #0969da);
+  font-size: 0.9em;
 }
 
 .cm-lp-number,
@@ -146,9 +162,46 @@ body {
   border-left-color: var(--borderColor-accent-emphasis, #0969da);
 }
 
-.cm-lp-callout .markdown-alert-title {
+.cm-lp-callout .markdown-alert-title,
+.cm-lp-callout .cm-lp-callout-title {
   color: var(--fgColor-accent, #0969da);
   font-weight: 500;
+}
+
+/* Each callout kind takes Read mode's colors (PRD OBS-4). Notes, information, to-dos and abstracts keep the accent. */
+.cm-lp-callout-tip,
+.cm-lp-callout-success {
+  --markpad-callout-color: var(--fgColor-success, #1a7f37);
+}
+
+.cm-lp-callout-important,
+.cm-lp-callout-example {
+  --markpad-callout-color: var(--fgColor-done, #8250df);
+}
+
+.cm-lp-callout-warning,
+.cm-lp-callout-question {
+  --markpad-callout-color: var(--fgColor-attention, #9a6700);
+}
+
+.cm-lp-callout-caution,
+.cm-lp-callout-failure,
+.cm-lp-callout-danger,
+.cm-lp-callout-bug {
+  --markpad-callout-color: var(--fgColor-danger, #d1242f);
+}
+
+.cm-lp-callout-quote {
+  --markpad-callout-color: var(--fgColor-muted, #59636e);
+}
+
+.cm-lp-callout[class*='cm-lp-callout-'] {
+  border-left-color: var(--markpad-callout-color, var(--borderColor-accent-emphasis, #0969da));
+}
+
+.cm-lp-callout[class*='cm-lp-callout-'] .markdown-alert-title,
+.cm-lp-callout[class*='cm-lp-callout-'] .cm-lp-callout-title {
+  color: var(--markpad-callout-color, var(--fgColor-accent, #0969da));
 }
 
 /*

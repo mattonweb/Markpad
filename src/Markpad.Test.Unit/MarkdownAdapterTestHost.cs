@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
+using System.Text;
 using Markpad.Adapter.Markdown;
 using Markpad.Adapter.Markdown.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,6 +64,37 @@ internal static class MarkdownAdapterTestHost
     }
 
     /// <summary>
+    /// Creates a fake file system holding an invented Obsidian vault at <c>C:\garden</c>, around the document every
+    /// test renders as: the images the fixtures show, and the notes their wikilinks and embeds name.
+    /// </summary>
+    /// <returns>The file system.</returns>
+    public static MockFileSystem CreateGarden()
+    {
+        return CreateFileSystem(new Dictionary<string, byte[]>
+        {
+            [@"C:\garden\.obsidian\app.json"] = Text("{ \"attachmentFolderPath\": \"attachments\" }"),
+            [@"C:\garden\notes\images\raised-bed.png"] = PngBytes,
+            [@"C:\garden\notes\images\plan.png"] = PngBytes,
+            [@"C:\garden\notes\guide.md"] = Text("# Guide"),
+            [@"C:\garden\notes\Seed list.md"] = Text(
+                "---\nseason: spring\n---\n# Seed list\n\nSow indoors in March.\n\n## Tomatoes\n\n" +
+                "Start them warm, then [feed](../Compost.md) them.\n\nHarden off before planting. ^harden\n\n" +
+                "## Squash\n\nSow direct in May.\n"),
+            [@"C:\garden\notes\Loop.md"] = Text("A note that embeds itself:\n\n![[Loop]]\n"),
+            [@"C:\garden\notes\Level one.md"] = Text("Level one.\n\n![[Level two]]\n"),
+            [@"C:\garden\notes\Level two.md"] = Text("Level two.\n\n![[Level three]]\n"),
+            [@"C:\garden\notes\Level three.md"] = Text("Level three.\n\n![[Level four]]\n"),
+            [@"C:\garden\notes\Level four.md"] = Text("Level four.\n"),
+            [@"C:\garden\notes\old\Compost.md"] = Text("# Old compost notes"),
+            [@"C:\garden\Compost.md"] = Text("# Compost"),
+            [@"C:\garden\.templates\Weekly.md"] = Text("# Weekly"),
+            [@"C:\garden\node_modules\Skipped.md"] = Text("# Skipped"),
+            [@"C:\garden\journal\Frost dates.md"] = Text("# Frost dates"),
+            [@"C:\garden\attachments\tomato.png"] = PngBytes,
+        });
+    }
+
+    /// <summary>
     /// Registers the adapter over a file system and builds the service provider. The caller disposes it.
     /// </summary>
     /// <param name="fileSystem">The file system the adapter reads.</param>
@@ -73,6 +105,20 @@ internal static class MarkdownAdapterTestHost
         services.AddSingleton(fileSystem);
         services.AddMarkdownAdapter();
         return services.BuildServiceProvider();
+    }
+
+    #endregion
+
+    #region Private Methods
+
+    /// <summary>
+    /// Encodes a fake file's text.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>Its UTF-8 bytes.</returns>
+    private static byte[] Text(string text)
+    {
+        return Encoding.UTF8.GetBytes(text);
     }
 
     #endregion

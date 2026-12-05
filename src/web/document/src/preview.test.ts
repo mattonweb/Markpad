@@ -2,7 +2,7 @@ import { ChangeSet, EditorSelection, EditorState } from '@codemirror/state';
 import { type DecorationSet, EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import type { PreviewEntry } from './bridge';
-import { livePreview, previewEffect, type PreviewHost } from './preview';
+import { isLineStyle, livePreview, previewEffect, type PreviewHost } from './preview';
 
 const host: PreviewHost = { draw: () => undefined, followLink: () => undefined };
 
@@ -76,6 +76,28 @@ describe('previewEffect', () => {
     expect(shown(drawn(quote, quote.length, [['s', 0, 14, 'quote']]))).toEqual(['0-0:cm-lp-quote', '8-8:cm-lp-quote']);
   });
 
+  it('draws callouts on whole lines in the colors of their kind, and their title on its characters', () => {
+    const callout = '> [!tip] Water early\n> daily\n\nEnd';
+    const entries: PreviewEntry[] = [
+      ['s', 0, 27, 'callout-tip'],
+      ['s', 9, 20, 'callout-title'],
+    ];
+    expect(shown(drawn(callout, callout.length, entries))).toEqual([
+      '0-0:cm-lp-callout cm-lp-callout-tip',
+      '21-21:cm-lp-callout cm-lp-callout-tip',
+      '9-20:cm-lp-callout-title',
+    ]);
+  });
+
+  it('gives a wikilink and an unresolved one their own classes', () => {
+    const doc = '[[Seed list]] and [[Missing]]\n';
+    const entries: PreviewEntry[] = [
+      ['s', 2, 11, 'wikilink', 'Seed%20list.md'],
+      ['s', 20, 27, 'unresolved', 'Missing'],
+    ];
+    expect(shown(drawn(doc, doc.length, entries))).toEqual(['2-11:cm-lp-wikilink', '20-27:cm-lp-unresolved']);
+  });
+
   it('carries a link address for Ctrl+click', () => {
     const state = drawn('[guide](guide.md)\n', 18, [['s', 1, 6, 'link', 'guide.md']]);
     const marks: (string | undefined)[] = [];
@@ -103,5 +125,11 @@ describe('previewEffect', () => {
       '19-22:widget',
       '2-5:widget',
     ]);
+  });
+});
+
+describe('isLineStyle', () => {
+  it('draws quotes and callouts on lines, and a callout title on characters', () => {
+    expect(['quote', 'callout-note', 'callout-title', 'bold'].map(isLineStyle)).toEqual([true, true, false, false]);
   });
 });

@@ -130,6 +130,55 @@ public sealed class AttachmentsTests
     }
 
     /// <summary>
+    /// Unit test to verify that, in an Obsidian vault, a pasted image goes in the folder the vault's
+    /// <c>attachmentFolderPath</c> names: the vault's own folder when there is no setting, it is <c>/</c>, the file
+    /// is not JSON, or the folder would be outside the vault; beside the note for <c>./</c>; otherwise from the
+    /// vault's folder. The link reads from the note's folder.
+    /// </summary>
+    /// <param name="settings">The vault's <c>app.json</c>, or <see langword="null"/> for none.</param>
+    /// <param name="folder">The folder expected.</param>
+    /// <param name="address">The link address expected.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow(null, @"C:\garden", "../Pasted%20image%2020261205141500.png")]
+    [DataRow("{ \"attachmentFolderPath\": \"/\" }", @"C:\garden", "../Pasted%20image%2020261205141500.png")]
+    [DataRow("not json", @"C:\garden", "../Pasted%20image%2020261205141500.png")]
+    [DataRow("{ \"attachmentFolderPath\": \"../..\" }", @"C:\garden", "../Pasted%20image%2020261205141500.png")]
+    [DataRow("{ \"attachmentFolderPath\": \"./\" }", @"C:\garden\notes", "Pasted%20image%2020261205141500.png")]
+    [DataRow(
+        "{ \"attachmentFolderPath\": \"./bed photos\" }",
+        @"C:\garden\notes\bed photos",
+        "bed%20photos/Pasted%20image%2020261205141500.png")]
+    [DataRow(
+        "{ \"attachmentFolderPath\": \"files/images\" }",
+        @"C:\garden\files\images",
+        "../files/images/Pasted%20image%2020261205141500.png")]
+    public async Task AttachAsync_InVault_SavesWhereVaultSays(string? settings, string folder, string address)
+    {
+        // Arrange (Given)
+        this._fileSystem!.Directory.CreateDirectory(@"C:\garden\.obsidian");
+        if (settings is not null)
+        {
+            this._fileSystem.AddFile(@"C:\garden\.obsidian\app.json", new MockFileData(settings));
+        }
+
+        TabId tab = await this.OpenNoteAsync();
+
+        // Act (When)
+        AttachOutcome outcome = await this._attachments!.AttachAsync(tab, null, Image);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            folder + @"\Pasted image 20261205141500.png",
+            outcome.Path?.Value,
+            "The image should be saved in the vault's attachment folder.");
+        Assert.AreEqual(
+            "![Pasted image 20261205141500](" + address + ")",
+            outcome.Markdown,
+            "The link should read from the note's folder.");
+    }
+
+    /// <summary>
     /// Unit test to verify that an image is refused, and nothing written, for an untitled tab, an unknown tab, a
     /// file that is not an image, and an image over 50 MB.
     /// </summary>

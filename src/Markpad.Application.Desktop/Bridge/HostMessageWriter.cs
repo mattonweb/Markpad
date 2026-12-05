@@ -208,7 +208,7 @@ internal static class HostMessageWriter
         switch (entry)
         {
             case LivePreviewStyle style:
-                writer.WriteStringValue(StyleName(style.Kind));
+                writer.WriteStringValue(StyleName(style));
                 WriteAddress(writer, style.Address);
                 break;
             case LivePreviewTask task:
@@ -254,13 +254,14 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
-    /// Gets a style's name in the bridge, which the page's style sheet uses as a class name after <c>lp-</c>.
+    /// Gets a style's name in the bridge, which the page's style sheet uses as a class name after <c>lp-</c>. A
+    /// callout's name carries its kind, as <c>callout-tip</c>, which picks its colors.
     /// </summary>
-    /// <param name="kind">The style.</param>
+    /// <param name="style">The style.</param>
     /// <returns>The name.</returns>
-    private static string StyleName(LivePreviewStyleKind kind)
+    private static string StyleName(LivePreviewStyle style)
     {
-        return kind switch
+        return style.Kind switch
         {
             LivePreviewStyleKind.Heading1 => "h1",
             LivePreviewStyleKind.Heading2 => "h2",
@@ -274,9 +275,13 @@ internal static class HostMessageWriter
             LivePreviewStyleKind.Highlight => "mark",
             LivePreviewStyleKind.InlineCode => "code",
             LivePreviewStyleKind.Link => "link",
+            LivePreviewStyleKind.WikiLink => "wikilink",
+            LivePreviewStyleKind.UnresolvedLink => "unresolved",
+            LivePreviewStyleKind.Tag => "tag",
             LivePreviewStyleKind.ListNumber => "number",
             LivePreviewStyleKind.Quote => "quote",
-            _ => "callout",
+            LivePreviewStyleKind.CalloutTitle => "callout-title",
+            _ => "callout-" + (style.Callout ?? CalloutKind.Note).ToString().ToLowerInvariant(),
         };
     }
 

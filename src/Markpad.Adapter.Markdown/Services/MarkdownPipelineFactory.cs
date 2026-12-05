@@ -3,13 +3,12 @@ namespace Markpad.Adapter.Markdown.Services;
 using Markdig;
 using Markdig.Extensions.AutoIdentifiers;
 using Markdig.Extensions.EmphasisExtras;
-using Markdig.Helpers;
-using Markdig.Renderers;
 
 /// <summary>
 /// Builds the one Markdig pipeline Markpad parses with. The extensions are picked one by one to match GitHub, rather
 /// than taken from Markdig's advanced set, which adds syntax GitHub does not have: generic attributes, figures,
-/// citations, custom containers, definition lists and media embeds.
+/// citations, custom containers, definition lists and media embeds. Obsidian's syntax comes from Markpad's own
+/// extension, whose callouts take the place of Markdig's alert blocks.
 /// </summary>
 internal static class MarkdownPipelineFactory
 {
@@ -18,8 +17,9 @@ internal static class MarkdownPipelineFactory
     /// <summary>
     /// Builds the pipeline. A Markdig pipeline is thread-safe once built, so one instance serves every render.
     /// </summary>
+    /// <param name="obsidian">Adds Obsidian's syntax.</param>
     /// <returns>The pipeline.</returns>
-    public static MarkdownPipeline Create()
+    public static MarkdownPipeline Create(ObsidianExtension obsidian)
     {
         MarkdownPipelineBuilder builder = new MarkdownPipelineBuilder();
 
@@ -34,7 +34,6 @@ internal static class MarkdownPipelineFactory
         builder.UseFootnotes();
         builder.UseAutoIdentifiers(AutoIdentifierOptions.GitHub);
         builder.UseEmojiAndSmiley(enableSmileys: false);
-        builder.UseAlertBlocks(WriteAlertTitle);
 
         // ~~strikethrough~~ as on GitHub, and ==highlight== as in Obsidian.
         builder.UseEmphasisExtras(EmphasisExtraOptions.Strikethrough | EmphasisExtraOptions.Marked);
@@ -43,24 +42,10 @@ internal static class MarkdownPipelineFactory
         builder.UseMathematics();
         builder.UseDiagrams();
 
+        // Wikilinks, embeds, callouts (GitHub's alerts among them), comments, tags and block identifiers.
+        builder.Extensions.Add(obsidian);
+
         return builder.Build();
-    }
-
-    #endregion
-
-    #region Private Methods
-
-    /// <summary>
-    /// Writes an alert's title. Markdig's default also writes GitHub's icon as inline SVG; the sanitizer allows no
-    /// SVG, so the stylesheet draws the icon instead.
-    /// </summary>
-    /// <param name="renderer">The renderer writing the alert.</param>
-    /// <param name="kind">The alert's kind as written, such as <c>NOTE</c>.</param>
-    private static void WriteAlertTitle(HtmlRenderer renderer, StringSlice kind)
-    {
-        renderer.Write("<p class=\"markdown-alert-title\">");
-        renderer.WriteEscape(AlertTitles.Of(kind.ToString()));
-        renderer.WriteLine("</p>");
     }
 
     #endregion

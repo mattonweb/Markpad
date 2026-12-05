@@ -161,18 +161,34 @@ const tasks = [
 /** The styles' marks, by kind, made once. */
 const marks = new Map<string, Decoration>();
 
-/** The styles drawn on whole lines rather than on characters. */
-const lineStyles = new Set(['quote', 'callout']);
+/**
+ * Tells whether a style is drawn on whole lines rather than on characters: a quote, or a callout, whose name carries
+ * its kind, as `callout-tip`.
+ * @param kind The style's kind, as the map names it.
+ * @returns Whether it is.
+ */
+export function isLineStyle(kind: string): boolean {
+  return kind === 'quote' || (kind.startsWith('callout-') && kind !== 'callout-title');
+}
+
+/**
+ * Gets the classes of a line style: a callout's lines take the callout's look and its kind's colors.
+ * @param kind The style's kind, as the map names it.
+ * @returns The classes.
+ */
+export function lineClassOf(kind: string): string {
+  return kind.startsWith('callout-') ? 'cm-lp-callout cm-lp-' + kind : 'cm-lp-' + kind;
+}
 
 /**
  * Gets the mark for a style.
  * @param kind The style's kind, as the map names it.
- * @param href A link's address, which Ctrl+click follows.
+ * @param href A link's or a wikilink's address, which Ctrl+click follows.
  * @returns The mark.
  */
 function markOf(kind: string, href: string | undefined): Decoration {
   if (href !== undefined) {
-    return Decoration.mark({ class: 'cm-lp-link', attributes: { 'data-href': href } });
+    return Decoration.mark({ class: 'cm-lp-' + kind, attributes: { 'data-href': href } });
   }
 
   let mark = marks.get(kind);
@@ -265,7 +281,7 @@ function addEntry(
 ): void {
   switch (entry[0]) {
     case 's':
-      if (lineStyles.has(entry[3])) {
+      if (isLineStyle(entry[3])) {
         addLines(entry[3], from, to, state, into.styles);
       } else {
         into.styles.push(markOf(entry[3], entry[4]).range(from, to));
@@ -322,7 +338,7 @@ function addWidget(
  * @param styles The styles to add to.
  */
 function addLines(kind: string, from: number, to: number, state: EditorState, styles: Range<Decoration>[]): void {
-  const line = Decoration.line({ class: 'cm-lp-' + kind });
+  const line = Decoration.line({ class: lineClassOf(kind) });
   for (let position = from; position <= to; ) {
     const current = state.doc.lineAt(position);
     styles.push(line.range(current.from));

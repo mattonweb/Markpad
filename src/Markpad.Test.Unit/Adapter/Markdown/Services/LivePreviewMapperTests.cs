@@ -5,8 +5,6 @@ using System.Collections.Generic;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.Services;
@@ -20,15 +18,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 public sealed class LivePreviewMapperTests
 {
     /// <summary>
-    /// Writes golden entries readably: no escaping beyond what JSON needs.
-    /// </summary>
-    private static readonly JsonSerializerOptions GoldenJson = new JsonSerializerOptions
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
-    /// <summary>
-    /// The adapter's services, over a fake file system holding the one image the fixtures find.
+    /// The adapter's services, over the invented vault the fixtures name.
     /// </summary>
     private ServiceProvider? _provider;
 
@@ -43,13 +33,7 @@ public sealed class LivePreviewMapperTests
     [TestInitialize]
     public void TestInitialize()
     {
-        MockFileSystem fileSystem = MarkdownAdapterTestHost.CreateFileSystem(new Dictionary<string, byte[]>
-        {
-            [@"C:\garden\notes\images\raised-bed.png"] = MarkdownAdapterTestHost.PngBytes,
-            [@"C:\garden\notes\images\plan.png"] = MarkdownAdapterTestHost.PngBytes,
-            [@"C:\garden\notes\guide.md"] = Encoding.UTF8.GetBytes("# Guide"),
-        });
-        this._provider = MarkdownAdapterTestHost.CreateProvider(fileSystem);
+        this._provider = MarkdownAdapterTestHost.CreateProvider(MarkdownAdapterTestHost.CreateGarden());
         this._mapper = this._provider.GetRequiredService<ILivePreviewMapper>();
     }
 
@@ -82,6 +66,12 @@ public sealed class LivePreviewMapperTests
     [DataRow("math")]
     [DataRow("raw-html")]
     [DataRow("tables")]
+    [DataRow("wikilinks")]
+    [DataRow("embeds")]
+    [DataRow("callouts")]
+    [DataRow("comments")]
+    [DataRow("tags")]
+    [DataRow("block-references")]
     public void Map_RenderingFixture_MatchesGoldenMap(string name)
     {
         // Arrange (Given)
@@ -98,7 +88,7 @@ public sealed class LivePreviewMapperTests
             $"Fixture '{name}' should map.");
         Assert.AreEqual(
             expected.TrimEnd(),
-            Golden(map, text).TrimEnd(),
+            LivePreviewGolden.Write(map, text).TrimEnd(),
             $"Fixture '{name}' should map as its golden file '{name}.livepreview.json'.");
     }
 
@@ -399,59 +389,6 @@ public sealed class LivePreviewMapperTests
         }
 
         return count;
-    }
-
-    /// <summary>
-    /// Writes a map as its golden file: one entry per line, with the text it covers, so a reviewer can read it.
-    /// </summary>
-    /// <param name="map">The map.</param>
-    /// <param name="text">The text it was made from.</param>
-    /// <returns>The golden file's content.</returns>
-    private static string Golden(LivePreviewMap map, string text)
-    {
-        IEnumerable<string> lines = map.Entries
-            .Select(entry => JsonSerializer.Serialize(Describe(entry, text), GoldenJson));
-        return "[\n  " + string.Join(",\n  ", lines) + "\n]\n";
-    }
-
-    /// <summary>
-    /// Describes one entry for the golden file.
-    /// </summary>
-    /// <param name="entry">The entry.</param>
-    /// <param name="text">The text the map was made from.</param>
-    /// <returns>The entry's members, in a fixed order.</returns>
-    private static Dictionary<string, object?> Describe(LivePreviewEntry entry, string text)
-    {
-        int from = entry.Range.From.Value;
-        int to = entry.Range.To.Value;
-        Dictionary<string, object?> members = new Dictionary<string, object?>
-        {
-            ["from"] = from,
-            ["to"] = to,
-            ["text"] = text.Substring(from, to - from),
-        };
-        switch (entry)
-        {
-            case LivePreviewStyle style:
-                members["style"] = style.Kind.ToString();
-                members["address"] = style.Address?.Value;
-                break;
-            case LivePreviewHidden:
-                members["hidden"] = true;
-                break;
-            case LivePreviewBullet:
-                members["bullet"] = true;
-                break;
-            case LivePreviewTask task:
-                members["task"] = task.IsChecked ? "checked" : "unchecked";
-                break;
-            case LivePreviewWidget widget:
-                members["widget"] = widget.Placement.ToString();
-                members["html"] = widget.Html.Value;
-                break;
-        }
-
-        return members;
     }
 
     /// <summary>

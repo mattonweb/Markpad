@@ -108,5 +108,21 @@ internal sealed class OutlineViewModel : ObservableObject
         this.SetProperty(ref this._selectedHeading, heading, nameof(this.SelectedHeading));
     }
 
+    /// <summary>
+    /// Scrolls to the heading an anchor link names, written <c>#heading</c>, as a click in Read mode does (PRD NAV-3).
+    /// </summary>
+    /// <param name="anchor">The anchor, without its <c>#</c>, percent-decoded.</param>
+    /// <returns>Whether a heading has the anchor.</returns>
+    public bool RevealAnchor(string anchor)
+    {
+        OutlineItemViewModel? heading = this.Headings.FirstOrDefault(item => item.HasAnchor(anchor));
+        if (heading is not null)
+        {
+            this._reveal(heading.Position);
+        }
+
+        return heading is not null;
+    }
+
     #endregion Public Methods
 }

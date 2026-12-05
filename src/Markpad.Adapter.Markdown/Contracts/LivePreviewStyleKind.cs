@@ -66,6 +66,21 @@ public enum LivePreviewStyleKind
     Link,
 
     /// <summary>
+    /// A wikilink's text whose target was found (PRD OBS-1). The entry carries the address.
+    /// </summary>
+    WikiLink,
+
+    /// <summary>
+    /// A wikilink's text whose target was not found. The entry carries the address, which leads nowhere.
+    /// </summary>
+    UnresolvedLink,
+
+    /// <summary>
+    /// A tag, written <c>#tag</c>, with its <c>#</c> (PRD OBS-8).
+    /// </summary>
+    Tag,
+
+    /// <summary>
     /// The number of an item in a numbered list.
     /// </summary>
     ListNumber,
@@ -76,7 +91,13 @@ public enum LivePreviewStyleKind
     Quote,
 
     /// <summary>
-    /// A GitHub alert, such as <c>&gt; [!TIP]</c>, over every line of it. The page styles whole lines.
+    /// A callout, such as <c>&gt; [!tip]</c>, over every line of it. The page styles whole lines, in the colors of
+    /// the callout's kind, which the entry carries (PRD OBS-4).
     /// </summary>
     Callout,
+
+    /// <summary>
+    /// A callout's own title, written after its kind, as in <c>&gt; [!tip] Water early</c>.
+    /// </summary>
+    CalloutTitle,
 }

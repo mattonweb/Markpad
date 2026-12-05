@@ -20,4 +20,10 @@ public sealed record LivePreviewWidget : LivePreviewEntry
     /// Gets every image the widget shows, with what became of each.
     /// </summary>
     required public ImageResource[] Images { get; init; }
+
+    /// <summary>
+    /// Gets the address of every link the widget shows, as its HTML carries them, so the map can resolve them and a
+    /// Ctrl+click on one can be followed.
+    /// </summary>
+    required public LinkAddress[] Links { get; init; }
 }

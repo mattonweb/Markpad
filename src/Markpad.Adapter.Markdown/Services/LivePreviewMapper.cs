@@ -1,6 +1,7 @@
 namespace Markpad.Adapter.Markdown.Services;
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using Markdig;
@@ -47,12 +48,18 @@ internal sealed class LivePreviewMapper : ILivePreviewMapper
     /// <param name="blocks">Maps the blocks.</param>
     /// <param name="composer">Resolves the mapped links.</param>
     /// <param name="catalog">Remembers each map's image tokens for the image reader.</param>
-    public LivePreviewMapper(LivePreviewBlocks blocks, HtmlBodyComposer composer, ImageCatalog catalog)
+    /// <param name="obsidian">Adds Obsidian's syntax to the pipeline.</param>
+    public LivePreviewMapper(
+        LivePreviewBlocks blocks,
+        HtmlBodyComposer composer,
+        ImageCatalog catalog,
+        ObsidianExtension obsidian)
     {
         ArgumentNullException.ThrowIfNull(blocks);
         ArgumentNullException.ThrowIfNull(composer);
         ArgumentNullException.ThrowIfNull(catalog);
-        this._pipeline = MarkdownPipelineFactory.Create();
+        ArgumentNullException.ThrowIfNull(obsidian);
+        this._pipeline = MarkdownPipelineFactory.Create(obsidian);
         this._blocks = blocks;
         this._composer = composer;
         this._catalog = catalog;
@@ -76,13 +83,15 @@ internal sealed class LivePreviewMapper : ILivePreviewMapper
             throw new ArgumentException("The source has no text.", nameof(source));
         }
 
-        using (LivePreviewWriter writer = new LivePreviewWriter(this._pipeline))
+        LinkScope links = new LinkScope { Location = location, Page = location, Embedders = [] };
+        using (LivePreviewWriter writer = new LivePreviewWriter(this._pipeline, links))
         {
             return this.TryMap(new LivePreviewScope
             {
                 Source = source,
                 Covered = Cover(visibleRange, source.Value.Length),
                 Location = location,
+                Links = links,
                 Options = options,
                 Writer = writer,
             });
@@ -169,16 +178,22 @@ internal sealed class LivePreviewMapper : ILivePreviewMapper
     }
 
     /// <summary>
-    /// Resolves each distinct link address the entries hold, the way Read mode resolves its links.
+    /// Resolves each distinct link address the entries hold, the way Read mode resolves its links: the addresses of
+    /// link styles, and of the links inside widgets, such as a table's, so a Ctrl+click on either can be followed.
     /// </summary>
     /// <param name="entries">The entries.</param>
     /// <param name="scope">The map being made.</param>
     /// <returns>The resolved links.</returns>
     private DocumentLink[] ResolveLinks(LivePreviewEntry[] entries, LivePreviewScope scope)
     {
-        string[] anchors = entries.OfType<LivePreviewStyle>()
+        IEnumerable<LinkAddress> styled = entries.OfType<LivePreviewStyle>()
             .Where(static style => style.Address is not null)
-            .Select(static style => style.Address!.Value.Value)
+            .Select(static style => style.Address!.Value);
+        IEnumerable<LinkAddress> inWidgets = entries
+            .OfType<LivePreviewWidget>()
+            .SelectMany(static widget => widget.Links);
+        string[] anchors = styled.Concat(inWidgets)
+            .Select(static address => address.Value)
             .Distinct(StringComparer.Ordinal)
             .Select(static address => "<a href=\"" + WebUtility.HtmlEncode(address) + "\"></a>")
             .ToArray();

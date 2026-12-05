@@ -8,7 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 /// <summary>
-/// Registers the workspace orchestrator. The caller registers the documents and settings adapters it works across.
+/// Registers the workspace orchestrator. The caller registers the documents, settings and Markdown adapters it works
+/// across; the Markdown adapter says where a vault keeps its attachments.
 /// </summary>
 public static class ServiceCollectionExtensions
 {

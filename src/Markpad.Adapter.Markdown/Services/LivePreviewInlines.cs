@@ -9,10 +9,12 @@ using Markdig.Extensions.Mathematics;
 using Markdig.Syntax.Inlines;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.DTOs;
+using Markpad.Adapter.Markdown.Parsers;
 
 /// <summary>
-/// Maps a block's inlines to Live Preview entries: emphasis, code and links get a style and hidden delimiters;
-/// images, math, emoji, footnote references and character references become inline widgets (docs/SDD.md section 4.4).
+/// Maps a block's inlines to Live Preview entries: emphasis, code, links and wikilinks get a style and hidden
+/// delimiters; tags get a style; comments and block identifiers are hidden; images, embeds, math, emoji, footnote
+/// references and character references become inline widgets (docs/SDD.md section 4.4).
 /// </summary>
 internal sealed class LivePreviewInlines
 {
@@ -23,6 +25,11 @@ internal sealed class LivePreviewInlines
     /// </summary>
     private readonly LivePreviewWidgets _widgets;
 
+    /// <summary>
+    /// Resolves wikilinks, so their style carries the address Read mode's link has.
+    /// </summary>
+    private readonly WikiLinkResolver _resolver;
+
     #endregion
 
     #region Public Constructors
@@ -31,10 +38,13 @@ internal sealed class LivePreviewInlines
     /// Initializes a new instance of the <see cref="LivePreviewInlines"/> class.
     /// </summary>
     /// <param name="widgets">Renders inline widgets.</param>
-    public LivePreviewInlines(LivePreviewWidgets widgets)
+    /// <param name="resolver">Resolves wikilinks.</param>
+    public LivePreviewInlines(LivePreviewWidgets widgets, WikiLinkResolver resolver)
     {
         ArgumentNullException.ThrowIfNull(widgets);
+        ArgumentNullException.ThrowIfNull(resolver);
         this._widgets = widgets;
+        this._resolver = resolver;
     }
 
     #endregion
@@ -181,6 +191,14 @@ internal sealed class LivePreviewInlines
                 Delimited(code, code.DelimiterCount, LivePreviewStyleKind.InlineCode),
             MathInline or EmojiInline or HtmlEntityInline or FootnoteLink or LinkInline { IsImage: true } =>
                 [this.InlineWidget(inline, scope)],
+            EmbedInline =>
+                [this.InlineWidget(inline, scope)],
+            WikiLinkInline wikiLink =>
+                this.WikiLink(wikiLink, scope),
+            TagInline =>
+                LivePreviewEntries.Style(inline.Span.Start, inline.Span.End + 1, LivePreviewStyleKind.Tag),
+            CommentInline or BlockReferenceInline =>
+                LivePreviewEntries.Hidden(inline.Span.Start, inline.Span.End + 1),
             LinkInline link =>
                 this.Link(link, depth, scope),
             AutolinkInline autolink =>
@@ -217,6 +235,26 @@ internal sealed class LivePreviewInlines
             .Concat(LivePreviewEntries.Hidden(from, labelFrom))
             .Concat(LivePreviewEntries.Hidden(labelTo, to))
             .Concat(this.MapChildren(link, depth + 1, scope));
+    }
+
+    /// <summary>
+    /// Maps a wikilink: the text it shows styled with its address, the brackets, target and bar around it hidden.
+    /// </summary>
+    /// <param name="link">The wikilink.</param>
+    /// <param name="scope">The map being made.</param>
+    /// <returns>The entries.</returns>
+    private IEnumerable<LivePreviewEntry> WikiLink(WikiLinkInline link, LivePreviewScope scope)
+    {
+        WikiResolution resolution = this._resolver.Resolve(link.Target, scope.Links);
+        LinkAddress address = scope.Writer.Address(resolution.Href);
+        LivePreviewStyleKind kind = resolution.Path is null
+            ? LivePreviewStyleKind.UnresolvedLink
+            : LivePreviewStyleKind.WikiLink;
+        int textFrom = link.TextSpan.Start;
+        int textTo = link.TextSpan.End + 1;
+        return LivePreviewEntries.Hidden(link.Span.Start, textFrom)
+            .Concat(LivePreviewEntries.Style(textFrom, textTo, kind, address))
+            .Concat(LivePreviewEntries.Hidden(textTo, link.Span.End + 1));
     }
 
     /// <summary>

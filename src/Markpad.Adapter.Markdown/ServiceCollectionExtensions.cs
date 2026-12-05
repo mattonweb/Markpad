@@ -14,9 +14,10 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="IMarkdownRenderer"/>, <see cref="ILivePreviewMapper"/> and <see cref="IImageReader"/> as
-    /// singletons that share one record of the image tokens each render issued, and <see cref="IRenderAssetReader"/>.
-    /// The adapter needs no configuration. It uses the registered <c>System.IO.Abstractions.IFileSystem</c>, and
-    /// registers the real file system when there is none.
+    /// singletons that share one record of the image tokens each render issued, <see cref="IRenderAssetReader"/>, and
+    /// <see cref="IVaultReader"/>. The adapter needs no configuration. It uses the registered
+    /// <c>System.IO.Abstractions.IFileSystem</c> and <see cref="TimeProvider"/>, and registers the real file system
+    /// and the system clock when there are none.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, so registrations can continue.</returns>
@@ -24,6 +25,13 @@ public static class ServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IFileSystem, FileSystem>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<VaultRoots>();
+        services.AddSingleton<VaultIndex>();
+        services.AddSingleton<WikiLinkResolver>();
+        services.AddSingleton<NoteEmbeds>();
+        services.AddSingleton<ObsidianExtension>();
+        services.AddSingleton<IVaultReader, VaultReader>();
         services.AddSingleton<HtmlBodySanitizer>();
         services.AddSingleton<ImageAddressRewriter>();
         services.AddSingleton<LinkReader>();

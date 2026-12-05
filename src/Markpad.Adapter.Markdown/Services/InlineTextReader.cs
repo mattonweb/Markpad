@@ -4,6 +4,7 @@ using System.Text;
 using Markdig.Extensions.Mathematics;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using Markpad.Adapter.Markdown.Parsers;
 
 /// <summary>
 /// Reads the text a reader sees in a run of inlines, with the Markdown syntax and any HTML tags left out.
@@ -58,6 +59,10 @@ internal static class InlineTextReader
                 math.Content.ToString(),
             LineBreakInline =>
                 " ",
+            WikiLinkInline wikiLink =>
+                wikiLink.Target.Label ?? wikiLink.Target.Written,
+            TagInline tag =>
+                tag.Text,
             _ =>
                 string.Empty,
         };

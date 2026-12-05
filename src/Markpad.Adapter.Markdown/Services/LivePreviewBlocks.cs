@@ -5,7 +5,6 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
-using Markdig.Extensions.Alerts;
 using Markdig.Extensions.Mathematics;
 using Markdig.Extensions.Tables;
 using Markdig.Extensions.TaskLists;
@@ -13,11 +12,12 @@ using Markdig.Extensions.Yaml;
 using Markdig.Syntax;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.DTOs;
+using Markpad.Adapter.Markdown.Parsers;
 
 /// <summary>
 /// Maps the blocks that overlap the covered range to Live Preview entries: headings, quotes, callouts and list
-/// markers get styles and hidden syntax; tables, math, diagrams, code, rules, raw HTML and front matter become block
-/// widgets (docs/SDD.md section 4.4, PRD LIVE-2 and LIVE-3).
+/// markers get styles and hidden syntax; comments are hidden; tables, math, diagrams, code, rules, raw HTML, front
+/// matter and note embeds become block widgets (docs/SDD.md section 4.4, PRD LIVE-2 and LIVE-3).
 /// </summary>
 internal sealed class LivePreviewBlocks
 {
@@ -139,15 +139,34 @@ internal sealed class LivePreviewBlocks
     }
 
     /// <summary>
-    /// Hides a quote line's <c>&gt;</c> marker and the space after it.
+    /// Hides a quote line's <c>&gt;</c> marker and the space after it, past the markers of the quotes around it.
     /// </summary>
     /// <param name="text">The text.</param>
-    /// <param name="line">The line's first offset.</param>
+    /// <param name="line">Where to look: the line's first offset, or the quote's own marker on its first line.</param>
+    /// <param name="depth">How many quote markers come before this quote's on the line.</param>
     /// <returns>The hidden marker, or nothing when the line has none, as a lazy continuation line does not.</returns>
-    private static IEnumerable<LivePreviewEntry> QuoteMarker(string text, int line)
+    private static IEnumerable<LivePreviewEntry> QuoteMarker(string text, int line, int depth)
     {
-        int end = LineEnd(text, line);
         int marker = line;
+        for (int outer = 0; outer < depth && marker >= 0; outer++)
+        {
+            marker = AfterQuoteMarker(text, marker);
+        }
+
+        int after = marker < 0 ? -1 : AfterQuoteMarker(text, marker);
+        return after < 0 ? [] : LivePreviewEntries.Hidden(text.IndexOf('>', marker), after);
+    }
+
+    /// <summary>
+    /// Finds where a quote marker ends: past the spaces before it, the <c>&gt;</c>, and one space after it.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="from">Where to look.</param>
+    /// <returns>The offset after the marker, or -1 when the line has no marker there.</returns>
+    private static int AfterQuoteMarker(string text, int from)
+    {
+        int end = LineEnd(text, from);
+        int marker = from;
         while (marker < end && text[marker] == ' ')
         {
             marker++;
@@ -155,11 +174,26 @@ internal sealed class LivePreviewBlocks
 
         if (marker >= end || text[marker] != '>')
         {
-            return [];
+            return -1;
         }
 
-        int after = marker + 1 < end && text[marker + 1] == ' ' ? marker + 2 : marker + 1;
-        return LivePreviewEntries.Hidden(marker, after);
+        return marker + 1 < end && text[marker + 1] == ' ' ? marker + 2 : marker + 1;
+    }
+
+    /// <summary>
+    /// Counts the quotes around a block.
+    /// </summary>
+    /// <param name="block">The block.</param>
+    /// <returns>How many of its ancestors are quotes.</returns>
+    private static int QuoteDepth(Block block)
+    {
+        int depth = 0;
+        for (Block? parent = block.Parent; parent is not null; parent = parent.Parent)
+        {
+            depth += parent is QuoteBlock ? 1 : 0;
+        }
+
+        return depth;
     }
 
     /// <summary>
@@ -225,14 +259,16 @@ internal sealed class LivePreviewBlocks
                 this.Heading(heading, scope),
             ParagraphBlock paragraph =>
                 this._inlines.Map(paragraph.Inline, scope),
-            Table or MathBlock or CodeBlock or ThematicBreakBlock =>
+            Table or MathBlock or CodeBlock or ThematicBreakBlock or NoteEmbedBlock =>
                 [this.BlockWidget(block, scope)],
             HtmlBlock html when IsWhole(html, scope.Source.Value) =>
                 [this.BlockWidget(block, scope)],
-            AlertBlock alert =>
-                this.Callout(alert, scope),
+            CommentBlock comment =>
+                LivePreviewEntries.Hidden(comment.Span.Start, comment.Span.End + 1),
+            CalloutBlock callout =>
+                this.Callout(callout, scope),
             QuoteBlock quote =>
-                this.Quote(quote, LivePreviewStyleKind.Quote, scope),
+                this.Quote(quote, null, scope),
             ListItemBlock item =>
                 this.Item(item, scope),
             ContainerBlock container =>
@@ -295,40 +331,49 @@ internal sealed class LivePreviewBlocks
     /// Maps a quote: every line styled, each line's marker hidden, and the blocks inside it mapped.
     /// </summary>
     /// <param name="quote">The quote.</param>
-    /// <param name="kind">The style: a quote, or a callout.</param>
+    /// <param name="callout">The callout's kind, or <see langword="null"/> for a plain quote.</param>
     /// <param name="scope">The map being made.</param>
     /// <returns>The entries.</returns>
-    private IEnumerable<LivePreviewEntry> Quote(QuoteBlock quote, LivePreviewStyleKind kind, LivePreviewScope scope)
+    private IEnumerable<LivePreviewEntry> Quote(QuoteBlock quote, CalloutKind? callout, LivePreviewScope scope)
     {
         string text = scope.Source.Value;
         int from = quote.Span.Start;
         int to = quote.Span.End + 1;
-        return LivePreviewEntries.Style(from, to, kind)
-            .Concat(LineStarts(text, from, to).SelectMany(line => QuoteMarker(text, line)))
+        IEnumerable<LivePreviewEntry> style = callout is { } kind
+            ? LivePreviewEntries.Callout(from, to, kind)
+            : LivePreviewEntries.Style(from, to, LivePreviewStyleKind.Quote);
+        int depth = QuoteDepth(quote);
+        return style
+            .Concat(LineStarts(text, from, to).SelectMany(line =>
+                line <= from ? QuoteMarker(text, from, 0) : QuoteMarker(text, line, depth)))
             .Concat(this.Map(quote, scope));
     }
 
     /// <summary>
-    /// Maps a GitHub alert like a quote, with its <c>[!TIP]</c> marker drawn as the alert's title.
+    /// Maps a callout like a quote in its kind's colors. Its <c>[!tip]</c> marker is drawn as the default title, or,
+    /// when the callout has a title of its own, hidden with the space after it while the title is styled.
     /// </summary>
-    /// <param name="alert">The alert.</param>
+    /// <param name="callout">The callout.</param>
     /// <param name="scope">The map being made.</param>
     /// <returns>The entries.</returns>
-    private IEnumerable<LivePreviewEntry> Callout(AlertBlock alert, LivePreviewScope scope)
+    private IEnumerable<LivePreviewEntry> Callout(CalloutBlock callout, LivePreviewScope scope)
     {
-        string text = scope.Source.Value;
-        int lineEnd = LineEnd(text, alert.Span.Start);
-        int open = text.IndexOf("[!", alert.Span.Start, lineEnd - alert.Span.Start, StringComparison.Ordinal);
-        int close = open < 0 ? -1 : text.IndexOf(']', open, lineEnd - open);
-        IEnumerable<LivePreviewEntry> quote = this.Quote(alert, LivePreviewStyleKind.Callout, scope);
-        if (close < 0)
+        IEnumerable<LivePreviewEntry> quote = this.Quote(callout, callout.Kind, scope);
+        int markerFrom = callout.MarkerSpan.Start;
+        int markerTo = callout.MarkerSpan.End + 1;
+        if (callout.Title is { } title && title.FirstChild is { } first && title.LastChild is { } last)
         {
-            return quote;
+            int titleFrom = first.Span.Start;
+            int titleTo = last.Span.End + 1;
+            return quote
+                .Concat(LivePreviewEntries.Hidden(markerFrom, titleFrom))
+                .Concat(LivePreviewEntries.Style(titleFrom, titleTo, LivePreviewStyleKind.CalloutTitle))
+                .Concat(this._inlines.Map(title, scope));
         }
 
-        string title = WebUtility.HtmlEncode(AlertTitles.Of(text.Substring(open + 2, close - open - 2)));
-        string html = "<span class=\"markdown-alert-title\">" + title + "</span>";
-        SourceRange range = LivePreviewEntries.Range(open, close + 1);
+        string html = "<span class=\"markdown-alert-title\">" + WebUtility.HtmlEncode(AlertTitles.Of(callout.Written)) +
+            "</span>";
+        SourceRange range = LivePreviewEntries.Range(markerFrom, markerTo);
         return quote.Append(this._widgets.Compose(html, range, WidgetPlacement.Inline, scope));
     }
 

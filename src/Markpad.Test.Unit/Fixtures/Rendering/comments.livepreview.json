@@ -1,0 +1,6 @@
+[
+  {"from":14,"to":33,"text":"%%after the frost%%","hidden":true},
+  {"from":46,"to":86,"text":"%%\nThe whole of this block\nis hidden.\n%%","hidden":true},
+  {"from":88,"to":108,"text":"%%one line, hidden%%","hidden":true},
+  {"from":119,"to":145,"text":"%%north to\nsouth, across%%","hidden":true}
+]

@@ -219,6 +219,7 @@ public sealed class HostMessageWriterTests
                     Html = new HtmlFragment("<hr>"),
                     Placement = WidgetPlacement.Block,
                     Images = [],
+                    Links = [],
                 },
             ],
             Outline = [],
@@ -243,6 +244,58 @@ public sealed class HostMessageWriterTests
                 + "[\"w\",25,40,\"\\u003Chr\\u003E\",1]]",
             ReadMember(script, "entries"),
             "Each entry should be its short array.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that the Obsidian styles reach the page under the names its style sheet uses, a callout's
+    /// name carrying its kind and a wikilink's entry carrying its address (PRD OBS-1, OBS-4, OBS-8).
+    /// </summary>
+    [TestMethod]
+    public void LivePreviewMap_ObsidianStyles_NamesEachStyle()
+    {
+        // Arrange (Given)
+        LivePreviewMap map = new LivePreviewMap
+        {
+            Outcome = RenderOutcome.Rendered,
+            Covered = Range(0, 40),
+            Entries =
+            [
+                new LivePreviewStyle
+                {
+                    Range = Range(0, 20),
+                    Kind = LivePreviewStyleKind.Callout,
+                    Callout = CalloutKind.Question,
+                },
+                new LivePreviewStyle { Range = Range(10, 15), Kind = LivePreviewStyleKind.CalloutTitle },
+                new LivePreviewStyle
+                {
+                    Range = Range(22, 26),
+                    Kind = LivePreviewStyleKind.WikiLink,
+                    Address = new LinkAddress("Seed%20list.md"),
+                },
+                new LivePreviewStyle
+                {
+                    Range = Range(28, 32),
+                    Kind = LivePreviewStyleKind.UnresolvedLink,
+                    Address = new LinkAddress("Plans"),
+                },
+                new LivePreviewStyle { Range = Range(34, 40), Kind = LivePreviewStyleKind.Tag },
+            ],
+            Outline = [],
+            Links = [],
+            Images = [],
+        };
+
+        // Act (When)
+        string script = HostMessageWriter.LivePreviewMap(Tab, new TextVersion(7), map);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "[[\"s\",0,20,\"callout-question\"],[\"s\",10,15,\"callout-title\"],"
+                + "[\"s\",22,26,\"wikilink\",\"Seed%20list.md\"],[\"s\",28,32,\"unresolved\",\"Plans\"],"
+                + "[\"s\",34,40,\"tag\"]]",
+            ReadMember(script, "entries"),
+            "Each Obsidian style should reach the page under its own name.");
     }
 
     /// <summary>

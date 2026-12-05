@@ -50,7 +50,12 @@ public sealed class ImageAddressRewriterTests
             [BedImagePath] = MarkdownAdapterTestHost.PngBytes,
             [PictureImagePath] = MarkdownAdapterTestHost.PngBytes,
         });
-        this._rewriter = new ImageAddressRewriter(this._fileSystem);
+        this._rewriter = new ImageAddressRewriter(
+            this._fileSystem,
+            new WikiLinkResolver(
+                new VaultRoots(this._fileSystem, TimeProvider.System),
+                new VaultIndex(this._fileSystem, TimeProvider.System),
+                this._fileSystem));
     }
 
     #region Public Methods

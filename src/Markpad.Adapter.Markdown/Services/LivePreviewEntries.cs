@@ -27,7 +27,7 @@ internal static class LivePreviewEntries
     /// <param name="from">Where the styled text starts.</param>
     /// <param name="to">Where it ends, not included.</param>
     /// <param name="kind">The style.</param>
-    /// <param name="address">A link's address, for <see cref="LivePreviewStyleKind.Link"/> only.</param>
+    /// <param name="address">A link's address, for a link or a wikilink only.</param>
     /// <returns>The entry, or nothing when the range is empty.</returns>
     public static IEnumerable<LivePreviewEntry> Style(
         int from,
@@ -36,6 +36,20 @@ internal static class LivePreviewEntries
         LinkAddress? address = null)
     {
         return to > from ? [new LivePreviewStyle { Range = Range(from, to), Kind = kind, Address = address }] : [];
+    }
+
+    /// <summary>
+    /// Makes a callout's style entry, which carries the callout's kind.
+    /// </summary>
+    /// <param name="from">Where the callout starts.</param>
+    /// <param name="to">Where it ends, not included.</param>
+    /// <param name="kind">The callout's kind.</param>
+    /// <returns>The entry, or nothing when the range is empty.</returns>
+    public static IEnumerable<LivePreviewEntry> Callout(int from, int to, CalloutKind kind)
+    {
+        return to > from
+            ? [new LivePreviewStyle { Range = Range(from, to), Kind = LivePreviewStyleKind.Callout, Callout = kind }]
+            : [];
     }
 
     /// <summary>

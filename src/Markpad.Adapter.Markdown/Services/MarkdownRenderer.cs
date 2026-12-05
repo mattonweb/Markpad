@@ -1,12 +1,15 @@
 namespace Markpad.Adapter.Markdown.Services;
 
 using System;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using Markdig;
 using Markdig.Extensions.Yaml;
 using Markdig.Syntax;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.DTOs;
+using Markpad.Adapter.Markdown.HtmlRenderers;
 
 /// <summary>
 /// Renders Markdown the way GitHub does: parse, mark each block with its offset, move table alignment into
@@ -41,11 +44,13 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
     /// </summary>
     /// <param name="composer">Turns the HTML Markdig wrote into the sanitized body, with its images and links.</param>
     /// <param name="catalog">Remembers each render's image tokens for the image reader.</param>
-    public MarkdownRenderer(HtmlBodyComposer composer, ImageCatalog catalog)
+    /// <param name="obsidian">Adds Obsidian's syntax to the pipeline.</param>
+    public MarkdownRenderer(HtmlBodyComposer composer, ImageCatalog catalog, ObsidianExtension obsidian)
     {
         ArgumentNullException.ThrowIfNull(composer);
         ArgumentNullException.ThrowIfNull(catalog);
-        this._pipeline = MarkdownPipelineFactory.Create();
+        ArgumentNullException.ThrowIfNull(obsidian);
+        this._pipeline = MarkdownPipelineFactory.Create(obsidian);
         this._composer = composer;
         this._catalog = catalog;
     }
@@ -72,7 +77,7 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
 
         SourceOffsetAnnotator.Annotate(document);
         TableAlignmentConverter.Convert(document);
-        string? markdownHtml = this.TryWriteHtml(document);
+        string? markdownHtml = this.TryWriteHtml(document, location);
         if (markdownHtml is null)
         {
             return NestedTooDeeply();
@@ -135,15 +140,24 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
     }
 
     /// <summary>
-    /// Writes the syntax tree as HTML.
+    /// Writes the syntax tree as HTML, with wikilinks and embeds resolved from the document's folder.
     /// </summary>
     /// <param name="document">The syntax tree.</param>
+    /// <param name="location">The document's location, or <see langword="null"/> for a document not yet saved.</param>
     /// <returns>The HTML, or <see langword="null"/> when inlines nest deeper than Markdig's renderer allows.</returns>
-    private string? TryWriteHtml(MarkdownDocument document)
+    private string? TryWriteHtml(MarkdownDocument document, DocumentLocation? location)
     {
         try
         {
-            return document.ToHtml(this._pipeline);
+            using (StringWriter writer = new StringWriter(CultureInfo.InvariantCulture))
+            {
+                LinkScope scope = new LinkScope { Location = location, Page = location, Embedders = [] };
+                ObsidianHtmlRenderer renderer = new ObsidianHtmlRenderer(writer, scope);
+                this._pipeline.Setup(renderer);
+                renderer.Render(document);
+                writer.Flush();
+                return writer.ToString();
+            }
         }
         catch (ArgumentException)
         {

@@ -9,17 +9,20 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// Saves pasted and dropped images into the <c>assets</c> folder beside a tab's document, and writes the Markdown
-/// that links to each (PRD IMG-9, docs/SDD.md section 4.5).
+/// Saves pasted and dropped images into the attachment folder of a tab's document, and writes the Markdown that links
+/// to each (PRD IMG-9, docs/SDD.md section 4.5): in an Obsidian vault, the folder the vault's settings name; anywhere
+/// else, the <c>assets</c> folder beside the document. The link is an ordinary Markdown link from the document's
+/// folder, which Obsidian reads too.
 /// </summary>
 internal sealed class Attachments : IAttachments
 {
     /// <summary>
-    /// The attachment folder's name, beside the document. It becomes the <c>attachmentFolder</c> setting in
-    /// milestone 8.
+    /// The attachment folder's name beside a document that is in no vault. It becomes the <c>attachmentFolder</c>
+    /// setting in milestone 8.
     /// </summary>
     public const string FolderName = "assets";
 
@@ -64,6 +67,11 @@ internal sealed class Attachments : IAttachments
     /// </summary>
     private readonly TimeProvider _time;
 
+    /// <summary>
+    /// Finds the attachment folder of the vault a document is in.
+    /// </summary>
+    private readonly IVaultReader _vaults;
+
     #endregion
 
     #region Public Constructors
@@ -74,14 +82,17 @@ internal sealed class Attachments : IAttachments
     /// <param name="workspace">Finds the tab's document.</param>
     /// <param name="writer">Writes each image under a free name.</param>
     /// <param name="time">Gives the time a pasted image is named after.</param>
-    public Attachments(IWorkspace workspace, IAttachmentWriter writer, TimeProvider time)
+    /// <param name="vaults">Finds the attachment folder of the vault a document is in.</param>
+    public Attachments(IWorkspace workspace, IAttachmentWriter writer, TimeProvider time, IVaultReader vaults)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(vaults);
         this._workspace = workspace;
         this._writer = writer;
         this._time = time;
+        this._vaults = vaults;
     }
 
     #endregion
@@ -105,11 +116,12 @@ internal sealed class Attachments : IAttachments
         }
 
         string beside = Path.GetDirectoryName(document.Value) ?? document.Value;
-        FolderPath folder = new FolderPath(Path.Combine(beside, FolderName));
+        FolderLocation? vaultFolder = this._vaults.AttachmentFolderOf(new DocumentLocation(document.Value));
+        FolderPath folder = new FolderPath(vaultFolder?.Value ?? Path.Combine(beside, FolderName));
         DocumentPath? written = await this._writer.WriteAsync(folder, chosen, content, cancellationToken)
             .ConfigureAwait(false);
         return written is { } file
-            ? new AttachOutcome { Status = AttachStatus.Attached, Path = file, Markdown = MarkdownFor(file) }
+            ? new AttachOutcome { Status = AttachStatus.Attached, Path = file, Markdown = MarkdownFor(file, beside) }
             : new AttachOutcome { Status = AttachStatus.Refused };
     }
 
@@ -161,18 +173,30 @@ internal sealed class Attachments : IAttachments
 
     /// <summary>
     /// Writes the Markdown that shows a saved image: its name without the extension as the alternative text, and its
-    /// path from the document's folder as the address.
+    /// path from the document's folder as the address, each part encoded and joined with <c>/</c>.
     /// </summary>
     /// <param name="file">The saved image.</param>
+    /// <param name="documentFolder">The document's folder.</param>
     /// <returns>The Markdown.</returns>
-    private static string MarkdownFor(DocumentPath file)
+    private static string MarkdownFor(DocumentPath file, string documentFolder)
     {
         string name = Path.GetFileName(file.Value);
         string text = new string(Path.GetFileNameWithoutExtension(name).Where(c => c != '[' && c != ']').ToArray());
-        string address = AddressEscapes.Aggregate(
-            name,
+        string[] parts = Path.GetRelativePath(documentFolder, file.Value).Split(Path.DirectorySeparatorChar);
+        string address = string.Join('/', parts.Select(EscapeAddressPart));
+        return "![" + text + "](" + address + ")";
+    }
+
+    /// <summary>
+    /// Encodes the characters in one part of a link's address that would end the link or change its meaning.
+    /// </summary>
+    /// <param name="part">A folder's or the file's name.</param>
+    /// <returns>The encoded part.</returns>
+    private static string EscapeAddressPart(string part)
+    {
+        return AddressEscapes.Aggregate(
+            part,
             (escaped, escape) => escaped.Replace(escape.Key, escape.Value, StringComparison.Ordinal));
-        return "![" + text + "](" + FolderName + "/" + address + ")";
     }
 
     /// <summary>

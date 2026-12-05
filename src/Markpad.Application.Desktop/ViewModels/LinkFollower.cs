@@ -6,8 +6,9 @@ using System.Threading.Tasks;
 using Markpad.Adapter.Markdown.Contracts;
 
 /// <summary>
-/// Does what a clicked link calls for, as the renderer resolved it (PRD NAV-3): a Markdown file opens in Markpad; a web
-/// address or another file opens outside Markpad once the user confirms it; a link to nothing says so.
+/// Does what a clicked link calls for, as the renderer resolved it (PRD NAV-3): a Markdown file opens in Markpad; an
+/// anchor scrolls to its heading, for the editor, whose page leaves anchors to the host; a web address or another file
+/// opens outside Markpad once the user confirms it; a link to nothing says so.
 /// </summary>
 internal sealed class LinkFollower
 {
@@ -21,6 +22,11 @@ internal sealed class LinkFollower
     /// </summary>
     private readonly Func<FilePath, Task> _openDocument;
 
+    /// <summary>
+    /// Scrolls to the heading an anchor names, and tells whether one did.
+    /// </summary>
+    private readonly Func<string, bool> _revealAnchor;
+
     #region Constructors
 
     /// <summary>
@@ -28,12 +34,15 @@ internal sealed class LinkFollower
     /// </summary>
     /// <param name="window">Confirms and hands targets to Windows.</param>
     /// <param name="openDocument">Opens a Markdown file in Markpad.</param>
-    public LinkFollower(IWindowServices window, Func<FilePath, Task> openDocument)
+    /// <param name="revealAnchor">Scrolls to the heading an anchor names, and tells whether one did.</param>
+    public LinkFollower(IWindowServices window, Func<FilePath, Task> openDocument, Func<string, bool> revealAnchor)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(openDocument);
+        ArgumentNullException.ThrowIfNull(revealAnchor);
         this._window = window;
         this._openDocument = openDocument;
+        this._revealAnchor = revealAnchor;
     }
 
     #endregion Constructors
@@ -52,6 +61,9 @@ internal sealed class LinkFollower
         DocumentLink? link = links.FirstOrDefault(candidate => candidate.Address == address);
         switch (link?.Kind)
         {
+            case LinkKind.Anchor:
+                string anchor = Uri.UnescapeDataString(address.Value.TrimStart('#'));
+                return this._revealAnchor(anchor) ? string.Empty : $"No heading here has the anchor {address.Value}.";
             case LinkKind.Document when link.Path is { } path:
                 await this._openDocument(path).ConfigureAwait(true);
                 return string.Empty;

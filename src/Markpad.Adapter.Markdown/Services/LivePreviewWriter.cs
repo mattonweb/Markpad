@@ -8,6 +8,8 @@ using Markdig;
 using Markdig.Renderers;
 using Markdig.Syntax;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Markdown.DTOs;
+using Markpad.Adapter.Markdown.HtmlRenderers;
 
 /// <summary>
 /// Writes HTML for one Live Preview map with one Markdig renderer, so each widget and each link address does not pay
@@ -35,10 +37,12 @@ internal sealed class LivePreviewWriter : IDisposable
     /// Initializes a new instance of the <see cref="LivePreviewWriter"/> class.
     /// </summary>
     /// <param name="pipeline">The pipeline the text was parsed with.</param>
-    public LivePreviewWriter(MarkdownPipeline pipeline)
+    /// <param name="scope">Where the map's wikilinks and embeds resolve from.</param>
+    public LivePreviewWriter(MarkdownPipeline pipeline, LinkScope scope)
     {
         ArgumentNullException.ThrowIfNull(pipeline);
-        this._renderer = new HtmlRenderer(this._output);
+        ArgumentNullException.ThrowIfNull(scope);
+        this._renderer = new ObsidianHtmlRenderer(this._output, scope);
         pipeline.Setup(this._renderer);
     }
 

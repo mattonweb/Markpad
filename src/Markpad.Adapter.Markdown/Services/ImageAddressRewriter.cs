@@ -13,7 +13,8 @@ using Markpad.Adapter.Markdown.DTOs;
 
 /// <summary>
 /// Gives every image in a rendered body an address the page can load: a found local file gets its token address, a
-/// remote image keeps its own, and anything else becomes a placeholder that says what failed (PRD IMG-1, IMG-4).
+/// remote image keeps its own, and anything else becomes a placeholder that says what failed (PRD IMG-1, IMG-4). In an
+/// Obsidian vault, a bare file name that is not beside the document is looked for in the vault (PRD IMG-2).
 /// </summary>
 /// <remarks>
 /// Runs on the parsed HTML before sanitizing, so Markdown images and images in raw HTML are handled alike, and a
@@ -28,6 +29,11 @@ internal sealed class ImageAddressRewriter
     /// </summary>
     private readonly IFileSystem _fileSystem;
 
+    /// <summary>
+    /// Finds an image by its bare name in the document's vault.
+    /// </summary>
+    private readonly WikiLinkResolver _resolver;
+
     #endregion
 
     #region Public Constructors
@@ -36,10 +42,13 @@ internal sealed class ImageAddressRewriter
     /// Initializes a new instance of the <see cref="ImageAddressRewriter"/> class.
     /// </summary>
     /// <param name="fileSystem">The file system the images are on.</param>
-    public ImageAddressRewriter(IFileSystem fileSystem)
+    /// <param name="resolver">Finds an image by its bare name in the document's vault.</param>
+    public ImageAddressRewriter(IFileSystem fileSystem, WikiLinkResolver resolver)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(resolver);
         this._fileSystem = fileSystem;
+        this._resolver = resolver;
     }
 
     #endregion
@@ -159,7 +168,7 @@ internal sealed class ImageAddressRewriter
         return address.Kind switch
         {
             AddressKind.Local =>
-                this.RewriteLocal(image, reference, address.Path!.Value, options),
+                this.RewriteLocal(image, reference, this.Locate(reference, address.Path!.Value, location), options),
             AddressKind.Web =>
                 KeepRemote(image, reference, address.WebAddress!, options),
             AddressKind.Unresolvable =>
@@ -167,6 +176,24 @@ internal sealed class ImageAddressRewriter
             _ =>
                 ReplaceWithPlaceholder(image, reference, ImageStatus.Blocked, null),
         };
+    }
+
+    /// <summary>
+    /// Finds a local image: where its address leads, or, when nothing is there and the address is a bare file name,
+    /// the file of that name in the document's vault.
+    /// </summary>
+    /// <param name="reference">The address as written.</param>
+    /// <param name="path">Where the address leads.</param>
+    /// <param name="location">The document's location, or <see langword="null"/>.</param>
+    /// <returns>The file to show, which may not exist.</returns>
+    private FilePath Locate(ImageReference reference, FilePath path, DocumentLocation? location)
+    {
+        if (location is not { } document || this._fileSystem.File.Exists(path.Value))
+        {
+            return path;
+        }
+
+        return this._resolver.FindInVault(Uri.UnescapeDataString(reference.Value), document) ?? path;
     }
 
     /// <summary>

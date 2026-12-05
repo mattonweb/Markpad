@@ -25,6 +25,11 @@ internal sealed record LivePreviewScope
     required public DocumentLocation? Location { get; init; }
 
     /// <summary>
+    /// Gets where the map's wikilinks and embeds resolve from.
+    /// </summary>
+    required public LinkScope Links { get; init; }
+
+    /// <summary>
     /// Gets the caller's render options, for the images in widgets.
     /// </summary>
     required public RenderOptions Options { get; init; }

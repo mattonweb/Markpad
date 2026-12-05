@@ -67,16 +67,16 @@ internal sealed class MainWindowViewModel : ObservableObject
         this._workspace = workspace;
         this._recent = recent;
         this.Start = new StartViewModel(recent);
+        this.Outline = new OutlineViewModel(this.Reveal);
         this._parts = new WindowParts
         {
             Window = window,
             Presenter = new TabPresenter(page, documents.Renderer),
             Preview = new LivePreviewPresenter(page, documents.Mapper, this.FindShown, this.OnMapped),
             Saver = new TabSaver(workspace, window),
-            Links = new LinkFollower(window, this.OpenLinkedFileAsync),
+            Links = new LinkFollower(window, this.OpenLinkedFileAsync, this.Outline.RevealAnchor),
             Exporter = documents.Exporter,
         };
-        this.Outline = new OutlineViewModel(this.Reveal);
         this.Formatting = new FormattingViewModel(page, this.TabStrip, documents.Attachments, this.NoticeBar);
         this.Commands = new TabCommandsViewModel(
             workspace,
