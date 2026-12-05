@@ -40,8 +40,8 @@ with.
   and scripts as the rendered view.
 - **Letting CodeMirror's own Markdown parser (Lezer) drive Live Preview**, the way most CodeMirror Live Preview
   projects do. Not chosen: every Obsidian extension would then be written twice, in TypeScript for Lezer and in C# for
-  Markdig, and the two would disagree at the edges. Lezer still colors source mode, which is cosmetic. It is also the
-  fallback for inline decorations if spike 6 finds the Markdig round trip too slow (section 4.4).
+  Markdig, and the two would disagree at the edges. Lezer still colors source mode, which is cosmetic. It was the
+  fallback for inline decorations; spike 6 found the Markdig round trip fast enough (section 4.4).
 - **Rich-text WYSIWYG** (a model that writes Markdown back out). Rejected by PRD principle 1. MarkText's history shows
   the cost: files rewritten that the user never edited.
 - **MarkView.Avalonia** (MIT) draws Markdig's syntax tree as native Avalonia controls. Reviewed 2026-12-04 at version
@@ -338,13 +338,47 @@ The flow:
 
 1. The page sends each change to the host (section 5.3).
 2. After an 80 ms pause, the host maps the newest version on a background thread and sends the map with its version.
+   When the cursor leaves a line whose changes the host has not mapped yet, the page sends its waiting batch at once,
+   marked to map now, and the host maps it without the pause.
 3. The page maps the entries forward through any changes made since that version, using CodeMirror's position
-   mapping, and rebuilds its decorations.
+   mapping, and rebuilds its decorations. Widgets compare their HTML, so a new map leaves unchanged widgets in place.
 
 The line being typed on shows raw syntax anyway, so a map that arrives a moment late is never visible there. A line
-renders when the cursor leaves it, within about 100 ms on a 100 KB document; spike 6 measures this. If the round trip
-is too slow, inline styles and hidden syntax move into the page using Lezer, and Markdig keeps blocks. A shared fixture
-test then holds the two parsers to the same spans.
+renders when the cursor leaves it, within about 100 ms on a 100 KB document. Spike 6 measured this, and Markdig drives
+every entry.
+
+**Spike 6 results** (2026-12-05). A throwaway Avalonia 12.2.1 window, built in Release, ran the measurements over the
+real bridge: WebView2 runtime 158.0.4370.61, the pinned CodeMirror packages, and Markdig 1.6.0 with Markpad's
+pipeline. A prototype mapper walked the syntax tree and wrote every entry kind in the table above as compact JSON. The
+document was an invented 100 KB logbook of 2,906 lines with headings, inline styles, links, task lists, alerts,
+tables, code, math, Mermaid and images. Each result held over three runs:
+
+- **Markdig is fast enough.** Parsing the whole document takes 2.5 to 3 ms (median) in a quiet process, and 5 to 6 ms
+  on a background thread while the window takes typing. Mapping the visible range plus two screens either side adds
+  0.2 ms. A map holds about 620 entries in 22 KB of JSON. Rendering and sanitizing every block widget again costs 7 to
+  8 ms, so the mapper caches block HTML by its source text. Read mode's whole render takes 25 to 29 ms, for
+  comparison.
+- **The bridge and the page add little.** `InvokeScript` delivers a map in about 1 ms, and the host's await returns
+  after 3 ms. Mapping the entries forward, building the decorations and dispatching them takes 1 ms (median), and 6
+  to 11 ms at the 95th percentile.
+- **A line whose map is current renders at the next frame,** 15 ms after the cursor leaves it.
+- **Without the flush in step 2, a line just typed on renders too late.** Typing a bold word at 60 ms a key and
+  leaving at once, it rendered after 99 ms when an arrow key left the line, and after 151 to 164 ms when Enter did.
+  The 50 ms batch and the 80 ms pause run one after the other, and Enter is a change of its own that starts both
+  again. With the flush, the same tests render in 15 to 17 ms (median) and 30 ms at most. At 150 ms a key, the map is
+  current before the cursor leaves, and the line renders within 21 ms either way.
+- **No flicker.** While typing, with a map arriving after every pause, no other line's DOM changed, no widget was
+  rebuilt, and the typed line did not move on screen. A screenshot showed every entry kind drawn as intended. The one
+  visible change is on the typed line itself: a map made mid-word can style it briefly, so `**word*` shows in italics
+  until the second `*`.
+- **The first map is slow,** 270 to 510 ms, while the JIT compiles Markdig, the mapper and the sanitizer. Milestone 6
+  warms the mapper on a background thread at startup. Garbage collection gives host parse times of up to 20 ms at the
+  95th percentile.
+- **Lezer is not needed.** For reference, CodeMirror's own parser takes 32 to 72 ms for the whole document on the
+  page's thread, and 1 to 2 ms after a key. Building styles and hidden syntax from its tree for the visible range takes
+  0.1 ms. Markdig meets the target, so the shared span test the fallback needed is not written.
+- Started as `dotnet Spike6.dll` rather than as its own executable, Avalonia chose its WebView1 adapter, and the cast
+  to `IWindowsWebView2PlatformHandle` failed. Markpad always starts as `Markpad.exe`.
 
 **Editing commands** run in the page as CodeMirror commands: the formatting toolbar and right-click menu (PRD LIVE-7),
 list continuation (PRD EDIT-7), table cell navigation (PRD LIVE-8), and Markdown typing shortcuts (PRD LIVE-9). Each is
@@ -565,9 +599,10 @@ resolves the real path before writing, so the link itself is never replaced. No 
 the text last loaded or saved, the tab's mode, and its cursor and scroll position. An untitled tab has a session with
 no path. The page holds the editor's copy; the session holds the authoritative one.
 
-- **Changes.** The page sends changes at most every 50 ms, and at once before a save. Each carries the version it
-  applies to. `Adapter.Documents` applies a change set to the text and its `LineEndings` together: lines a change
-  does not touch keep their endings, and new lines take the file's most common ending. A change for the wrong version
+- **Changes.** The page sends changes at most every 50 ms, and at once before a save or, in Live Preview, when the
+  cursor leaves a line it changed (section 4.4). Each carries the version it applies to. `Adapter.Documents` applies a
+  change set to the text and its `LineEndings` together: lines a change does not touch keep their endings, and new
+  lines take the file's most common ending. A change for the wrong version
   asks the page for a `resync`.
 - **Checksums.** After each pause in typing, the page sends a hash of its text. A mismatch means the copies drifted,
   which should never happen. The host logs it and takes the page's full text, so the session matches what the user
@@ -744,8 +779,8 @@ documents are invented for the repository, and one fixture folder serves both la
 
 Each spike is a short, throwaway check, done before the milestone that depends on it. Its code is not kept; its result
 is recorded in the section it answers. Spike 1 is done: route A, section 4.5. Spike 4 is done: section 3.1. Spike 5
-is done: section 8. Spike 3 is done: section 5.2. Spike 2's measured half is done, section 4.3; its checks by hand
-are not yet run.
+is done: section 8. Spike 3 is done: section 5.2. Spike 6 is done: section 4.4. Spike 2's measured half is done,
+section 4.3; its checks by hand are not yet run.
 
 | # | Question | If the answer is no |
 |---|---|---|
