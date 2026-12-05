@@ -2,6 +2,11 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-05 (unattended session, Matt away): milestone 7 added the Obsidian syntax.** Wikilinks, embeds, callouts,
+  comments, tags and block identifiers render in Read mode and Live Preview, and wikilinks resolve across a vault.
+  Pasted images go in the vault's attachment folder. No project or package was added; `Markpad.Orchestrator.Workspace`
+  now references `Markpad.Adapter.Markdown`. `docs/SDD.md` section 12.7 records what differs from the design and what
+  is not built yet.
 - **2026-12-05 (unattended session, Matt away): milestone 6 added Live Preview.** Markdown opens in Live Preview,
   with the formatting toolbar and menu, table editing, and pasted images saved in an `assets` folder. No project or
   package was added. `docs/SDD.md` section 12.6 records what differs from the design and what is not built yet. The
@@ -114,10 +119,11 @@ src/
   Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge (exe: Markpad.exe)
   Markpad.Orchestrator.Export/      HTML export, as one file or a file beside a folder, with no user interface
   Markpad.Orchestrator.Workspace/   the open tabs: text, versions, saving, changes on disk, the session store's timing,
-                                    pasted and dropped images
+                                    pasted and dropped images (into the vault's attachment folder in a vault)
   Markpad.Adapter.Documents/        text files: size and text checks, encodings, line endings, atomic save, watcher,
                                     session store, attachment writes
-  Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties
+  Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties;
+                                    the Obsidian syntax, and vault link resolution
   Markpad.Adapter.Settings/         app state in state.json (the recent files); settings.json comes in milestone 8
   Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
   Markpad.Test.Integration/         tests in a real temporary folder: atomic save, junctions, the watcher, the store
