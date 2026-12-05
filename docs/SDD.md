@@ -962,8 +962,9 @@ Milestone 6 (2026-12-05) adds Live Preview, the formatting toolbar and right-cli
 images. A Markdown file and a new tab open in Live Preview; Ctrl+E switches between Live Preview and Read, and the
 Source button or Ctrl+Shift+E switches to Source. In the window, an invented note showed every entry kind; a bold
 word rendered as the cursor left its line; a checkbox click toggled `[ ]`; Ctrl+click on a link opened the linked
-note; Tab moved between a table's cells and realigned it; and a pasted image was saved in `assets` and shown. Where it
-differs from the sections above:
+note; Tab moved between a table's cells and realigned it; and a pasted image was saved in `assets` and shown. Matt
+dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged, linked as
+`assets/bed%20%28east%29.jpg`, and rendered once the cursor left the line. Where it differs from the sections above:
 
 - **The map's entries are short arrays** in the `livePreviewMap` message: a style with its kind (and a link's
   address), hidden syntax, a list bullet, a task box, and a widget with its HTML. A widget is a block only when it
@@ -997,9 +998,8 @@ differs from the sections above:
 - **The window takes its document services as one record**, `DocumentServices`, so its constructor stays within the
   analyzers' limit of seven parameters.
 - **Not built yet:** following a link inside a widget, such as a table cell; anchor links in Live Preview; callout
-  colors by kind, which Read mode has; and the status bar. Dropping an image was not tried by hand. Pipe tables
-  cost Markdig about 47 ms to parse per 100 KB of tables, so a document made mostly of large tables maps more slowly
-  than spike 6's measurements.
+  colors by kind, which Read mode has; and the status bar. Pipe tables cost Markdig about 47 ms to parse per 100 KB
+  of tables, so a document made mostly of large tables maps more slowly than spike 6's measurements.
 
 ## 13. Dependencies
 
