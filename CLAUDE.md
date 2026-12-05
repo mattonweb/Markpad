@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-05 (attended session with Matt): a start screen with recent files.** `Markpad.Adapter.Settings` exists
+  early, holding only `state.json` and its recent-files list; `docs/SDD.md` section 12.5 records why. The stack and
+  layout sections below record it.
 - **2026-12-05 (unattended session, Matt away): milestone 5 added editing, tabs and session restore.** The page
   edits with CodeMirror, the window has a tab strip, and quitting keeps every tab for the next start. No project was
   added. `docs/SDD.md` section 12.4 records what differs from the design and what is not built yet. The stack table
@@ -79,8 +82,8 @@ tree, decline it and say why.
 | Markdig | 1.6.0 | `Markpad.Adapter.Markdown` |
 | HtmlSanitizer | 11.0.75 | `Markpad.Adapter.Markdown` |
 | YamlDotNet | 18.1.0 | `Markpad.Adapter.Markdown` |
-| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | Both adapters, both orchestrators |
-| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Both adapters |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | Every adapter and orchestrator |
+| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Every adapter |
 | TestableIO.System.IO.Abstractions.TestingHelpers | 23.1.0 | `Markpad.Test.Unit` |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Application.Desktop`, both test projects |
 | Microsoft.Extensions.TimeProvider.Testing | 10.11.1 | `Markpad.Test.Unit` (`FakeTimeProvider`) |
@@ -110,6 +113,7 @@ src/
   Markpad.Adapter.Documents/        text files: size and text checks, encodings, line endings, atomic save, watcher,
                                     session store
   Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties
+  Markpad.Adapter.Settings/         app state in state.json (the recent files); settings.json comes in milestone 8
   Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
   Markpad.Test.Integration/         tests in a real temporary folder: atomic save, junctions, the watcher, the store
   web/                              npm workspace: render/ (math, diagrams, highlighting) and document/ (the page)
