@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-05 (unattended session, Matt away): milestone 6 added Live Preview.** Markdown opens in Live Preview,
+  with the formatting toolbar and menu, table editing, and pasted images saved in an `assets` folder. No project or
+  package was added. `docs/SDD.md` section 12.6 records what differs from the design and what is not built yet. The
+  layout section below records where attachments live.
 - **2026-12-05 (attended session with Matt): a start screen with recent files.** `Markpad.Adapter.Settings` exists
   early, holding only `state.json` and its recent-files list; `docs/SDD.md` section 12.5 records why. The stack and
   layout sections below record it.
@@ -109,9 +113,10 @@ src/
   Markpad.slnx                      the one solution file
   Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge (exe: Markpad.exe)
   Markpad.Orchestrator.Export/      HTML export, as one file or a file beside a folder, with no user interface
-  Markpad.Orchestrator.Workspace/   the open tabs: text, versions, saving, changes on disk, the session store's timing
+  Markpad.Orchestrator.Workspace/   the open tabs: text, versions, saving, changes on disk, the session store's timing,
+                                    pasted and dropped images
   Markpad.Adapter.Documents/        text files: size and text checks, encodings, line endings, atomic save, watcher,
-                                    session store
+                                    session store, attachment writes
   Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties
   Markpad.Adapter.Settings/         app state in state.json (the recent files); settings.json comes in milestone 8
   Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
