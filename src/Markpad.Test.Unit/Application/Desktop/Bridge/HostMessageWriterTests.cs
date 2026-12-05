@@ -171,6 +171,7 @@ public sealed class HostMessageWriterTests
     /// <param name="expected">The name the page reads.</param>
     [TestMethod]
     [DataRow("Read", "read")]
+    [DataRow("LivePreview", "livePreview")]
     [DataRow("Source", "source")]
     [DataRow("PlainText", "plainText")]
     public void Select_Mode_WritesThePagesName(string mode, string expected)
@@ -186,6 +187,85 @@ public sealed class HostMessageWriterTests
             expected,
             ReadMember(script, "mode"),
             $"{mode} should be written as {expected}.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a Live Preview map carries its version and covered range, and each entry as the short
+    /// array the page reads.
+    /// </summary>
+    [TestMethod]
+    public void LivePreviewMap_EachEntryKind_IsItsShortArray()
+    {
+        // Arrange (Given)
+        LivePreviewMap map = new LivePreviewMap
+        {
+            Outcome = RenderOutcome.Rendered,
+            Covered = Range(0, 40),
+            Entries =
+            [
+                new LivePreviewStyle { Range = Range(0, 8), Kind = LivePreviewStyleKind.Heading2 },
+                new LivePreviewHidden { Range = Range(0, 3) },
+                new LivePreviewStyle
+                {
+                    Range = Range(10, 15),
+                    Kind = LivePreviewStyleKind.Link,
+                    Address = new LinkAddress("guide.md"),
+                },
+                new LivePreviewBullet { Range = Range(18, 19) },
+                new LivePreviewTask { Range = Range(20, 23), IsChecked = true },
+                new LivePreviewWidget
+                {
+                    Range = Range(25, 40),
+                    Html = new HtmlFragment("<hr>"),
+                    Placement = WidgetPlacement.Block,
+                    Images = [],
+                },
+            ],
+            Outline = [],
+            Links = [],
+            Images = [],
+        };
+
+        // Act (When)
+        string script = HostMessageWriter.LivePreviewMap(Tab, new TextVersion(7), map);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "livePreviewMap",
+            ReadMember(script, "type"),
+            "The type should be livePreviewMap.");
+        Assert.AreEqual(
+            "7 0 40",
+            ReadMember(script, "version") + " " + ReadMember(script, "from") + " " + ReadMember(script, "to"),
+            "The map should carry its version and the range it covers.");
+        Assert.AreEqual(
+            "[[\"s\",0,8,\"h2\"],[\"h\",0,3],[\"s\",10,15,\"link\",\"guide.md\"],[\"m\",18,19],[\"t\",20,23,1],"
+                + "[\"w\",25,40,\"\\u003Chr\\u003E\",1]]",
+            ReadMember(script, "entries"),
+            "Each entry should be its short array.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that inserted text reaches the page as written, quotes and line breaks included.
+    /// </summary>
+    [TestMethod]
+    public void InsertText_Link_CarriesTextAsWritten()
+    {
+        // Arrange (Given)
+        string text = "![\"plan\"](assets/plan.png)</script>\n";
+
+        // Act (When)
+        string script = HostMessageWriter.InsertText(Tab, text);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "insertText",
+            ReadMember(script, "type"),
+            "The type should be insertText.");
+        Assert.AreEqual(
+            text,
+            ReadMember(script, "text"),
+            "The text should arrive unchanged.");
     }
 
     /// <summary>
@@ -219,6 +299,17 @@ public sealed class HostMessageWriterTests
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Makes a source range.
+    /// </summary>
+    /// <param name="from">Where it starts.</param>
+    /// <param name="to">Where it ends.</param>
+    /// <returns>The range.</returns>
+    private static SourceRange Range(int from, int to)
+    {
+        return new SourceRange(new SourceOffset(from), new SourceOffset(to));
+    }
 
     /// <summary>
     /// Reads one member of the message a script delivers.

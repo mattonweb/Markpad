@@ -1,17 +1,20 @@
-/* The page around the rendered view. The view's own look comes from the render package's stylesheet. */
+/*
+  The page around the rendered view and the editor. The rendered view's own look comes from the render package's
+  stylesheet, and so does Live Preview's, whose editor carries the same markdown-body class.
+*/
 html,
 body {
   margin: 0;
 }
 
 /* The view fills the window with its own background, in either theme, and keeps GitHub's reading width. */
-.markdown-body {
+#read.markdown-body {
   box-sizing: border-box;
   min-height: 100vh;
   padding: 32px max(32px, calc((100% - 980px) / 2));
 }
 
-.markdown-body .markpad-empty {
+#read.markdown-body .markpad-empty {
   color: var(--fgColor-muted, #59636e);
 }
 
@@ -31,4 +34,204 @@ body {
 
 [hidden] {
   display: none !important;
+}
+
+/* Live Preview reads like the rendered view: GitHub's font and reading width, with no line numbers (PRD LIVE-6). */
+#editor .cm-live-preview .cm-scroller {
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+#editor .cm-live-preview .cm-content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+#editor .cm-live-preview .cm-gutters {
+  display: none;
+}
+
+#editor .cm-live-preview .cm-activeLine {
+  background-color: transparent;
+}
+
+/* Styles, from the map's kinds. Sizes follow GitHub's headings. */
+.cm-lp-h1 {
+  font-size: 2em;
+  font-weight: 600;
+}
+
+.cm-lp-h2 {
+  font-size: 1.5em;
+  font-weight: 600;
+}
+
+.cm-lp-h3 {
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.cm-lp-h4,
+.cm-lp-h5,
+.cm-lp-h6,
+.cm-lp-bold {
+  font-weight: 600;
+}
+
+.cm-lp-h5 {
+  font-size: 0.875em;
+}
+
+.cm-lp-h6 {
+  font-size: 0.85em;
+  color: var(--fgColor-muted, #59636e);
+}
+
+.cm-lp-italic {
+  font-style: italic;
+}
+
+.cm-lp-strike {
+  text-decoration: line-through;
+}
+
+.cm-lp-mark {
+  background-color: var(--bgColor-attention-muted, #fff8c5);
+}
+
+.cm-lp-code {
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+  background-color: var(--bgColor-neutral-muted, #818b981f);
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 85%;
+}
+
+.cm-lp-link {
+  color: var(--fgColor-accent, #0969da);
+  text-decoration: underline;
+}
+
+.cm-lp-number,
+.cm-lp-bullet {
+  color: var(--fgColor-muted, #59636e);
+}
+
+.cm-lp-bullet {
+  display: inline-block;
+  min-width: 1ch;
+}
+
+.cm-lp-task {
+  margin: 0 0.2em 0 0;
+  vertical-align: middle;
+}
+
+/* Quotes and callouts mark whole lines, with GitHub's bar down the left. */
+.cm-lp-quote,
+.cm-lp-callout {
+  padding-left: 1em;
+  border-left: 0.25em solid var(--borderColor-default, #d1d9e0);
+}
+
+.cm-lp-quote {
+  color: var(--fgColor-muted, #59636e);
+}
+
+.cm-lp-callout {
+  border-left-color: var(--borderColor-accent-emphasis, #0969da);
+}
+
+.cm-lp-callout .markdown-alert-title {
+  color: var(--fgColor-accent, #0969da);
+  font-weight: 500;
+}
+
+/*
+  Widgets carry the rendered view's look, laid out as HTML rather than as the editor's text: the editor keeps every
+  space and line break, which inside a table makes empty cells. GitHub's clearing boxes before and after a
+  markdown-body would break an inline widget's line, so neither the editor nor a widget draws them. A block keeps space
+  above and below as padding, which the editor measures.
+*/
+.cm-lp-widget.markdown-body {
+  background-color: transparent;
+  white-space: normal;
+}
+
+#editor .markdown-body::before,
+#editor .markdown-body::after {
+  content: none;
+}
+
+.cm-lp-block {
+  padding: 4px 0;
+  cursor: text;
+}
+
+/* A block's source, while the cursor is in it: fixed width, so a table's pipes line up. */
+.cm-lp-source {
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 85%;
+}
+
+/* The right-click menu, in the window's light or dark colors. */
+.markpad-menu {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid #d1d9e0;
+  border-radius: 6px;
+  background-color: #ffffff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+  font: 13px 'Segoe UI', sans-serif;
+}
+
+.markpad-menu button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #1f2328;
+  font: inherit;
+  text-align: left;
+}
+
+.markpad-menu button:hover,
+.markpad-menu button:focus-visible {
+  background-color: #eff2f5;
+  outline: none;
+}
+
+.markpad-menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid #d1d9e0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .markpad-menu {
+    border-color: #3d444d;
+    background-color: #212830;
+  }
+
+  .markpad-menu button {
+    color: #f0f6fc;
+  }
+
+  .markpad-menu button:hover,
+  .markpad-menu button:focus-visible {
+    background-color: #3d444d;
+  }
+
+  .markpad-menu hr {
+    border-top-color: #3d444d;
+  }
 }

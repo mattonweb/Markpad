@@ -1,7 +1,7 @@
 namespace Markpad.Application.Desktop.Bridge;
 
 /// <summary>
-/// How the page shows a tab. Live Preview arrives in milestone 6; until then a Live Preview tab shows as Source.
+/// How the page shows a tab.
 /// </summary>
 internal enum PageMode
 {
@@ -9,6 +9,11 @@ internal enum PageMode
     /// The rendered view, read-only.
     /// </summary>
     Read,
+
+    /// <summary>
+    /// The editor, with the syntax hidden and the blocks drawn away from the cursor (PRD LIVE-1).
+    /// </summary>
+    LivePreview,
 
     /// <summary>
     /// The editor, with Markdown coloring.

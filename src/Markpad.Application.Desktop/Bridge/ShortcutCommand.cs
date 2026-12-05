@@ -41,7 +41,12 @@ internal enum ShortcutCommand
     PreviousTab,
 
     /// <summary>
-    /// Ctrl+E: switch the selected tab between reading and editing.
+    /// Ctrl+E: switch the selected tab between Live Preview and Read.
     /// </summary>
     ToggleMode,
+
+    /// <summary>
+    /// Ctrl+Shift+E: switch the selected tab between Live Preview and Source.
+    /// </summary>
+    ToggleSource,
 }

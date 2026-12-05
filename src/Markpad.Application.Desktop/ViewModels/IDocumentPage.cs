@@ -28,6 +28,15 @@ internal interface IDocumentPage
     Task ShowAsync(TabId tab, DocumentVersion version, HtmlFragment body);
 
     /// <summary>
+    /// Hands the page a Live Preview map, made from a version of a tab's text. Waits until the page is ready.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="version">The version the map was made from.</param>
+    /// <param name="map">The map.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map);
+
+    /// <summary>
     /// Scrolls to the block holding a source offset.
     /// </summary>
     /// <param name="tab">The tab.</param>
@@ -50,6 +59,22 @@ internal interface IDocumentPage
     /// <param name="mode">How the page shows it.</param>
     /// <returns>A task that completes when the page has the message.</returns>
     Task SelectAsync(TabId tab, PageMode mode);
+
+    /// <summary>
+    /// Runs a formatting command on the shown tab's editor.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="command">The command.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task RunCommandAsync(TabId tab, FormatCommand command);
+
+    /// <summary>
+    /// Inserts text at a tab's cursor, as an edit the page then sends back like any other.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task InsertTextAsync(TabId tab, string text);
 
     /// <summary>
     /// Makes the page forget a closed tab.

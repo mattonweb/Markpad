@@ -82,6 +82,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <inheritdoc/>
+    public async Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.LivePreviewMap(tab, version, map)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
     public async Task RevealAsync(TabId tab, SourceOffset position)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.Reveal(tab, position)).ConfigureAwait(true);
@@ -97,6 +103,20 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     public async Task SelectAsync(TabId tab, PageMode mode)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.Select(tab, mode)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task RunCommandAsync(TabId tab, FormatCommand command)
+    {
+        // The toolbar's button took focus, so focusing the WebView again moves the native focus back into the page.
+        this.Web.Focus();
+        await this.RunWhenReadyAsync(HostMessageWriter.Command(tab, command)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task InsertTextAsync(TabId tab, string text)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.InsertText(tab, text)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>

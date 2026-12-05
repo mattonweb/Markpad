@@ -13,10 +13,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IMarkdownRenderer"/> and <see cref="IImageReader"/> as singletons that share one record
-    /// of the image tokens each render issued, and <see cref="IRenderAssetReader"/>. The adapter needs no
-    /// configuration. It uses the registered <c>System.IO.Abstractions.IFileSystem</c>, and registers the real file
-    /// system when there is none.
+    /// Registers <see cref="IMarkdownRenderer"/>, <see cref="ILivePreviewMapper"/> and <see cref="IImageReader"/> as
+    /// singletons that share one record of the image tokens each render issued, and <see cref="IRenderAssetReader"/>.
+    /// The adapter needs no configuration. It uses the registered <c>System.IO.Abstractions.IFileSystem</c>, and
+    /// registers the real file system when there is none.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, so registrations can continue.</returns>
@@ -30,6 +30,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<HtmlBodyComposer>();
         services.AddSingleton<ImageCatalog>();
         services.AddSingleton<IMarkdownRenderer, MarkdownRenderer>();
+        services.AddSingleton<LivePreviewWidgets>();
+        services.AddSingleton<LivePreviewInlines>();
+        services.AddSingleton<LivePreviewBlocks>();
+        services.AddSingleton<ILivePreviewMapper, LivePreviewMapper>();
         services.AddSingleton<IImageReader, ImageReader>();
         services.AddSingleton<IRenderAssetReader, RenderAssetReader>();
         return services;

@@ -42,13 +42,19 @@ internal sealed partial class App : Avalonia.Application
         if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             ServiceProvider services = BuildServices();
+            _ = services.GetRequiredService<DocumentMapper>().WarmUpAsync();
             MainWindow window = new MainWindow();
             window.Page.Start(services.GetRequiredService<PageResourceServer>());
             MainWindowViewModel viewModel = new MainWindowViewModel(
                 services.GetRequiredService<IWorkspace>(),
                 services.GetRequiredService<IRecentFiles>(),
-                services.GetRequiredService<DocumentRenderer>(),
-                services.GetRequiredService<DocumentExporter>(),
+                new DocumentServices
+                {
+                    Renderer = services.GetRequiredService<DocumentRenderer>(),
+                    Mapper = services.GetRequiredService<DocumentMapper>(),
+                    Exporter = services.GetRequiredService<DocumentExporter>(),
+                    Attachments = services.GetRequiredService<IAttachments>(),
+                },
                 window.Page,
                 window);
             window.DataContext = viewModel;
@@ -77,6 +83,7 @@ internal sealed partial class App : Avalonia.Application
         services.AddWorkspaceOrchestrator(new WorkspaceOptions { RestoreSession = true });
         services.AddExportOrchestrator();
         services.AddSingleton<DocumentRenderer>();
+        services.AddSingleton<DocumentMapper>();
         services.AddSingleton<DocumentExporter>();
         services.AddSingleton<DocumentAssetReader>();
         services.AddSingleton<RenderResources>();

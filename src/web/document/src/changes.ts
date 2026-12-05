@@ -44,10 +44,14 @@ export function shortcutFor(press: KeyPress): ShortcutCommand | undefined {
     return press.shiftKey ? 'saveAs' : 'save';
   }
 
+  if (key === 'e') {
+    return press.shiftKey ? 'toggleSource' : 'toggleMode';
+  }
+
   if (press.shiftKey) {
     return undefined;
   }
 
-  const plain: Record<string, ShortcutCommand> = { o: 'open', n: 'newTab', w: 'closeTab', e: 'toggleMode' };
+  const plain: Record<string, ShortcutCommand> = { o: 'open', n: 'newTab', w: 'closeTab' };
   return plain[key];
 }

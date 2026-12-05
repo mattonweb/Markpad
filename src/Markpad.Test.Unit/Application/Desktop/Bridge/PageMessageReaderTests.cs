@@ -44,6 +44,57 @@ public sealed class PageMessageReaderTests
     }
 
     /// <summary>
+    /// Unit test to verify that the page's request to map now is read with its tab.
+    /// </summary>
+    [TestMethod]
+    public void Read_MapNow_ReadsTab()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"mapNow\",\"tabId\":\"" + TabHex + "\"}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new MapRequested { Tab = Tab },
+            message,
+            "The message should ask to map the tab now.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a pasted or dropped image is read with its tab, its name and its decoded bytes.
+    /// </summary>
+    /// <param name="name">The name field's JSON.</param>
+    /// <param name="expected">The file name expected.</param>
+    [TestMethod]
+    [DataRow("null", null)]
+    [DataRow("\"beds.png\"", "beds.png")]
+    public void Read_ImageInserted_ReadsNameAndBytes(string name, string? expected)
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"imageInserted\",\"tabId\":\"" + TabHex + "\",\"name\":" + name
+            + ",\"contentType\":\"image/png\",\"data\":\"iVBORw==\"}";
+
+        // Act (When)
+        ImageInserted? message = PageMessageReader.Read(body) as ImageInserted;
+
+        // Assert (Then)
+        Assert.AreEqual(
+            Tab,
+            message?.Tab,
+            "The message should name the tab.");
+        Assert.AreEqual(
+            expected,
+            message?.FileName,
+            "A pasted image has no name; a dropped one keeps its own.");
+        CollectionAssert.AreEqual(
+            new byte[] { 0x89, 0x50, 0x4E, 0x47 },
+            message?.Content,
+            "The bytes should be decoded from base64.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a link click is read with its tab and address.
     /// </summary>
     [TestMethod]
@@ -95,6 +146,7 @@ public sealed class PageMessageReaderTests
     [DataRow("nextTab", "NextTab")]
     [DataRow("previousTab", "PreviousTab")]
     [DataRow("toggleMode", "ToggleMode")]
+    [DataRow("toggleSource", "ToggleSource")]
     public void Read_Shortcut_IsItsCommand(string name, string expected)
     {
         // Arrange (Given)
@@ -209,6 +261,9 @@ public sealed class PageMessageReaderTests
     [DataRow("{\"type\":\"changes\",\"tabId\":\"" + TabHex + "\",\"baseVersion\":3,\"version\":4,"
         + "\"changes\":[{\"from\":4,\"to\":2,\"insert\":\"\"}]}")]
     [DataRow("{\"type\":\"viewState\",\"tabId\":\"" + TabHex + "\",\"cursor\":-3,\"scrollTop\":0}")]
+    [DataRow("{\"type\":\"mapNow\"}")]
+    [DataRow("{\"type\":\"imageInserted\",\"tabId\":\"" + TabHex + "\",\"name\":null,\"data\":\"not base64\"}")]
+    [DataRow("{\"type\":\"imageInserted\",\"tabId\":\"" + TabHex + "\",\"name\":null}")]
     public void Read_Malformed_ReturnsNull(string body)
     {
         // Arrange (Given)

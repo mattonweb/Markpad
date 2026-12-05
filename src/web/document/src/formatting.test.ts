@@ -1,0 +1,77 @@
+import { EditorSelection, EditorState } from '@codemirror/state';
+import { describe, expect, it } from 'vitest';
+import { format, type FormatCommand } from './formatting';
+
+/**
+ * Runs a command over a text with a selection marked by `[` and `]`, or a cursor marked by `|`.
+ * @param marked The text with its selection marked.
+ * @param command The command.
+ * @returns The text after, with its selection marked the same way.
+ */
+function run(marked: string, command: FormatCommand): string {
+  const cursor = marked.indexOf('|');
+  const anchor = cursor >= 0 ? cursor : marked.indexOf('[');
+  const doc = cursor >= 0 ? marked.replace('|', '') : marked.replace('[', '').replace(']', '');
+  const head = cursor >= 0 ? cursor : marked.indexOf(']') - 1;
+  const state = EditorState.create({ doc, selection: EditorSelection.range(anchor, head) });
+  const spec = format(state, command);
+  const after = spec === null ? state : state.update(spec).state;
+  const main = after.selection.main;
+  const text = after.doc.toString();
+  return main.empty
+    ? text.slice(0, main.head) + '|' + text.slice(main.head)
+    : text.slice(0, main.from) + '[' + text.slice(main.from, main.to) + ']' + text.slice(main.to);
+}
+
+describe('format', () => {
+  it('makes the word at the cursor bold, and plain again', () => {
+    expect(run('Sow be|ans now.', 'bold')).toBe('Sow **be|ans** now.');
+    expect(run('Sow **be|ans** now.', 'bold')).toBe('Sow be|ans now.');
+  });
+
+  it('makes a selection italic without taking it for bold', () => {
+    expect(run('Sow [beans] now.', 'italic')).toBe('Sow *[beans]* now.');
+    expect(run('Sow **[beans]** now.', 'italic')).toBe('Sow ***[beans]*** now.');
+    expect(run('Sow *[beans]* now.', 'italic')).toBe('Sow [beans] now.');
+  });
+
+  it('inserts a pair of markers where there is no word', () => {
+    expect(run('Sow | now.', 'code')).toBe('Sow `|` now.');
+  });
+
+  it('sets, changes and removes a heading', () => {
+    expect(run('Seed |plan', 'heading2')).toBe('## Seed |plan');
+    expect(run('## Seed |plan', 'heading3')).toBe('### Seed |plan');
+    expect(run('### Seed |plan', 'heading3')).toBe('Seed |plan');
+    expect(run('# Seed |plan', 'paragraph')).toBe('Seed |plan');
+  });
+
+  it('turns lines into a list and back', () => {
+    expect(run('[Beans\nPeas]', 'bulletList')).toBe('- [Beans\n- Peas]');
+    expect(run('[- Beans\n- Peas]', 'bulletList')).toBe('[Beans\nPeas]');
+    expect(run('[- Beans\n- Peas]', 'numberedList')).toBe('[1. Beans\n2. Peas]');
+    expect(run('  - Bea|ns', 'taskList')).toBe('  - [ ] Bea|ns');
+  });
+
+  it('quotes a line and unquotes it', () => {
+    expect(run('Fro|st soon', 'quote')).toBe('> Fro|st soon');
+    expect(run('> Fro|st soon', 'quote')).toBe('Fro|st soon');
+  });
+
+  it('makes a link from the selection and selects its address', () => {
+    expect(run('See [the guide] now.', 'link')).toBe('See [the guide]([https://]) now.');
+  });
+
+  it('inserts an image with its path selected', () => {
+    expect(run('|', 'image')).toBe('![image]([image.png])');
+  });
+
+  it('inserts a table after the line, with a blank line between', () => {
+    expect(run('Be|ds', 'table')).toBe('Beds\n\n| [Column] | Column |\n| ------ | ------ |\n|        |        |\n');
+  });
+
+  it('fences the selected lines as code', () => {
+    expect(run('[rows = 4]', 'codeBlock')).toBe('```\n[rows = 4]\n```');
+    expect(run('|', 'codeBlock')).toBe('```\n|\n```\n');
+  });
+});

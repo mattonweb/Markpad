@@ -34,9 +34,9 @@ internal sealed class MainWindowViewModel : ObservableObject
     private readonly IRecentFiles _recent;
 
     /// <summary>
-    /// The selected tab's render, whose links the page reports, or <see langword="null"/>.
+    /// The selected tab's links, from its render or its newest Live Preview map, which the page reports by address.
     /// </summary>
-    private RenderedDocument? _shown;
+    private DocumentLink[] _links = [];
 
     /// <summary>
     /// Whether the start has restored the session, so an empty window means there is nothing open rather than
@@ -51,19 +51,18 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// </summary>
     /// <param name="workspace">Holds the tabs and their text.</param>
     /// <param name="recent">The recent files, which the start screen shows.</param>
-    /// <param name="renderer">Renders documents.</param>
-    /// <param name="exporter">Exports the selected tab to HTML.</param>
+    /// <param name="documents">Render, map and export documents, and save their pasted images.</param>
     /// <param name="page">The document page.</param>
     /// <param name="window">The window's dialogs and Windows' handlers.</param>
     public MainWindowViewModel(
         IWorkspace workspace,
         IRecentFiles recent,
-        DocumentRenderer renderer,
-        DocumentExporter exporter,
+        DocumentServices documents,
         IDocumentPage page,
         IWindowServices window)
     {
         ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(documents);
         ArgumentNullException.ThrowIfNull(page);
         this._workspace = workspace;
         this._recent = recent;
@@ -71,12 +70,14 @@ internal sealed class MainWindowViewModel : ObservableObject
         this._parts = new WindowParts
         {
             Window = window,
-            Presenter = new TabPresenter(page, renderer),
+            Presenter = new TabPresenter(page, documents.Renderer),
+            Preview = new LivePreviewPresenter(page, documents.Mapper, this.FindShown, this.OnMapped),
             Saver = new TabSaver(workspace, window),
             Links = new LinkFollower(window, this.OpenLinkedFileAsync),
-            Exporter = exporter,
+            Exporter = documents.Exporter,
         };
         this.Outline = new OutlineViewModel(this.Reveal);
+        this.Formatting = new FormattingViewModel(page, this.TabStrip, documents.Attachments, this.NoticeBar);
         this.Commands = new TabCommandsViewModel(
             workspace,
             this._parts,
@@ -106,6 +107,11 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// Gets the selected tab's outline.
     /// </summary>
     public OutlineViewModel Outline { get; }
+
+    /// <summary>
+    /// Gets the formatting toolbar.
+    /// </summary>
+    public FormattingViewModel Formatting { get; }
 
     /// <summary>
     /// Gets the commands that act on files and tabs.
@@ -198,7 +204,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             return;
         }
 
-        this._shown = null;
+        this._links = [];
         this.NoticeBar.Show(string.Empty);
         this.Outline.Show([]);
     }
@@ -228,9 +234,36 @@ internal sealed class MainWindowViewModel : ObservableObject
             return;
         }
 
-        this._shown = shown;
-        this.NoticeBar.Show(Notices.Shown(snapshot, this._shown), snapshot.Disk == DiskState.ChangedOnDisk);
-        this.Outline.Show(this._shown?.Outline ?? []);
+        this._links = shown?.Links ?? [];
+        this.NoticeBar.Show(Notices.Shown(snapshot, shown?.Outcome), snapshot.Disk == DiskState.ChangedOnDisk);
+        this.Outline.Show(shown?.Outline ?? []);
+        if (TabPresenter.PageModeOf(snapshot) == PageMode.LivePreview)
+        {
+            // The page drops a tab's map when it takes the tab's text again or switches its mode.
+            this._parts.Preview.Forget();
+            await this._parts.Preview.MapNowAsync(tab.Id).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Takes the selected tab's newest Live Preview map, which the page now has: its outline and links, and a notice
+    /// when Markdig refused the text.
+    /// </summary>
+    /// <param name="tab">The tab the map is for.</param>
+    /// <param name="map">The map.</param>
+    private void OnMapped(TabId tab, LivePreviewMap map)
+    {
+        if (this.FindShown(tab) is not { } snapshot)
+        {
+            return;
+        }
+
+        this._links = map.Links;
+        this.Outline.Refresh(map.Outline);
+        if (map.Outcome == RenderOutcome.NestedTooDeeply)
+        {
+            this.NoticeBar.Show(Notices.Shown(snapshot, map.Outcome));
+        }
     }
 
     /// <summary>
@@ -251,6 +284,16 @@ internal sealed class MainWindowViewModel : ObservableObject
     private TabSnapshot? Find(TabId tab)
     {
         return this._workspace.Tabs.FirstOrDefault(snapshot => snapshot.Id == tab);
+    }
+
+    /// <summary>
+    /// Finds a tab's latest snapshot while it is the selected tab.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>The snapshot, or <see langword="null"/> when another tab is selected or the tab is closed.</returns>
+    private TabSnapshot? FindShown(TabId tab)
+    {
+        return this.TabStrip.SelectedTab?.Id == tab ? this.Find(tab) : null;
     }
 
     /// <summary>
@@ -282,6 +325,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         if (outcome.Tab is { } tab)
         {
             this.TabStrip.Update(tab);
+            this._parts.Preview.Schedule(tab.Id);
         }
     }
 
@@ -308,6 +352,13 @@ internal sealed class MainWindowViewModel : ObservableObject
                 break;
             case VisibleRange range:
                 this.Outline.FollowView(range.From);
+                this._parts.Preview.OnVisibleRange(range.Tab, range.From, range.To);
+                break;
+            case MapRequested request:
+                _ = this._parts.Preview.MapNowAsync(request.Tab);
+                break;
+            case ImageInserted image:
+                _ = this.Formatting.InsertImageAsync(image);
                 break;
             case ShortcutPressed shortcut:
                 this.RunShortcut(shortcut.Command);
@@ -333,6 +384,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             ShortcutCommand.NextTab => this.TabStrip.NextTabCommand,
             ShortcutCommand.PreviousTab => this.TabStrip.PreviousTabCommand,
             ShortcutCommand.ToggleMode => this.Commands.ToggleModeCommand,
+            ShortcutCommand.ToggleSource => this.Commands.ToggleSourceCommand,
             _ => this.Commands.OpenFileCommand,
         };
         if (action.CanExecute(null))
@@ -347,6 +399,7 @@ internal sealed class MainWindowViewModel : ObservableObject
     private void OnPageRestarted()
     {
         this._parts.Presenter.Forget();
+        this._parts.Preview.Forget();
         if (this.TabStrip.SelectedTab is { } tab)
         {
             _ = this.ShowAsync(tab);
@@ -360,7 +413,7 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// <returns>A task that completes when the link has been followed or refused.</returns>
     private async Task FollowLinkAsync(LinkAddress address)
     {
-        string notice = await this._parts.Links.FollowAsync(this._shown?.Links ?? [], address).ConfigureAwait(true);
+        string notice = await this._parts.Links.FollowAsync(this._links, address).ConfigureAwait(true);
         if (notice.Length > 0)
         {
             this.NoticeBar.Show(notice);

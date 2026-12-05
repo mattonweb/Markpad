@@ -1,0 +1,30 @@
+namespace Markpad.Application.Desktop.Services;
+
+using Markpad.Orchestrator.Workspace.Contracts;
+
+/// <summary>
+/// The services that turn a tab's text into something else: a rendered page, a Live Preview map, an export, or a
+/// saved image and its link. The window takes them together.
+/// </summary>
+internal sealed record DocumentServices
+{
+    /// <summary>
+    /// Gets the service that renders documents for Read mode.
+    /// </summary>
+    required public DocumentRenderer Renderer { get; init; }
+
+    /// <summary>
+    /// Gets the service that maps documents for Live Preview.
+    /// </summary>
+    required public DocumentMapper Mapper { get; init; }
+
+    /// <summary>
+    /// Gets the service that exports the selected tab to HTML.
+    /// </summary>
+    required public DocumentExporter Exporter { get; init; }
+
+    /// <summary>
+    /// Gets the service that saves pasted and dropped images.
+    /// </summary>
+    required public IAttachments Attachments { get; init; }
+}

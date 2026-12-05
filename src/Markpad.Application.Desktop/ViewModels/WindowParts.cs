@@ -18,6 +18,11 @@ internal sealed record WindowParts
     required public TabPresenter Presenter { get; init; }
 
     /// <summary>
+    /// Gets what keeps the selected Live Preview tab's map current.
+    /// </summary>
+    required public LivePreviewPresenter Preview { get; init; }
+
+    /// <summary>
     /// Gets what saves tabs, asking where when needed.
     /// </summary>
     required public TabSaver Saver { get; init; }

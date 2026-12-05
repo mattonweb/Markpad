@@ -1,0 +1,192 @@
+namespace Markpad.Test.Unit.Orchestrator.Workspace.Services;
+
+using System;
+using System.IO.Abstractions.TestingHelpers;
+using System.Threading.Tasks;
+using Markpad.Adapter.Documents.Contracts;
+using Markpad.Orchestrator.Workspace.Contracts;
+using Markpad.Orchestrator.Workspace.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+/// <summary>
+/// Contains unit tests for verifying how <see cref="Attachments"/> saves pasted and dropped images beside a tab's
+/// document and writes their links (PRD IMG-9, docs/SDD.md section 4.5).
+/// </summary>
+[TestClass]
+public sealed class AttachmentsTests
+{
+    /// <summary>
+    /// The bytes of the invented image each test saves.
+    /// </summary>
+    private static readonly byte[] Image = [0x89, 0x50, 0x4E, 0x47];
+
+    /// <summary>
+    /// The fake file system.
+    /// </summary>
+    private MockFileSystem? _fileSystem;
+
+    /// <summary>
+    /// The services.
+    /// </summary>
+    private ServiceProvider? _provider;
+
+    /// <summary>
+    /// The workspace the tabs open in.
+    /// </summary>
+    private IWorkspace? _workspace;
+
+    /// <summary>
+    /// The service under test.
+    /// </summary>
+    private IAttachments? _attachments;
+
+    /// <summary>
+    /// Builds the services over a fake file system holding the invented note, at a fixed local time, before each
+    /// test.
+    /// </summary>
+    [TestInitialize]
+    public void TestInitialize()
+    {
+        this._fileSystem = new MockFileSystem();
+        this._fileSystem.AddFile(DocumentsAdapterTestHost.Note.Value, new MockFileData("Beans\n"));
+        FakeTimeProvider clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 5, 14, 15, 0, TimeSpan.Zero));
+        clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        this._provider = WorkspaceTestHost.CreateProvider(this._fileSystem, clock, new FakeDocumentWatcher());
+        this._workspace = this._provider.GetRequiredService<IWorkspace>();
+        this._attachments = this._provider.GetRequiredService<IAttachments>();
+    }
+
+    /// <summary>
+    /// Disposes the services after each test.
+    /// </summary>
+    [TestCleanup]
+    public void TestCleanup()
+    {
+        this._provider?.Dispose();
+    }
+
+    #region Public Methods
+
+    /// <summary>
+    /// Unit test to verify that a pasted image is named after the local time and saved in the assets folder beside
+    /// the document, with a link whose space is encoded.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task AttachAsync_PastedImage_SavesBesideDocumentAndLinksIt()
+    {
+        // Arrange (Given)
+        TabId tab = await this.OpenNoteAsync();
+
+        // Act (When)
+        AttachOutcome outcome = await this._attachments!.AttachAsync(tab, null, Image);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            AttachStatus.Attached,
+            outcome.Status,
+            "The image should be saved.");
+        Assert.AreEqual(
+            @"C:\garden\notes\assets\Pasted image 20261205141500.png",
+            outcome.Path?.Value,
+            "The image should be named after the local time, in the assets folder beside the note.");
+        Assert.AreEqual(
+            "![Pasted image 20261205141500](assets/Pasted%20image%2020261205141500.png)",
+            outcome.Markdown,
+            "The link should name the image and encode its spaces.");
+        Assert.IsTrue(
+            this._fileSystem!.File.Exists(outcome.Path!.Value.Value),
+            "The file should exist.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a dropped image keeps its name, with characters a file name cannot hold made hyphens
+    /// and those a link address cannot hold encoded.
+    /// </summary>
+    /// <param name="dropped">The dropped file's name.</param>
+    /// <param name="expected">The Markdown expected.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow("beds.jpg", "![beds](assets/beds.jpg)")]
+    [DataRow("bed (east) #2.PNG", "![bed (east) #2](assets/bed%20%28east%29%20%232.PNG)")]
+    [DataRow("bed:plan?.webp", "![bed-plan-](assets/bed-plan-.webp)")]
+    [DataRow("[plan].gif", "![plan](assets/[plan].gif)")]
+    [DataRow(".svg", "![image](assets/image.svg)")]
+    public async Task AttachAsync_DroppedImage_KeepsItsName(string dropped, string expected)
+    {
+        // Arrange (Given)
+        TabId tab = await this.OpenNoteAsync();
+
+        // Act (When)
+        AttachOutcome outcome = await this._attachments!.AttachAsync(tab, dropped, Image);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            expected,
+            outcome.Markdown,
+            "The link should keep the dropped name.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an image is refused, and nothing written, for an untitled tab, an unknown tab, a
+    /// file that is not an image, and an image over 50 MB.
+    /// </summary>
+    /// <param name="untitled">Whether the tab is untitled rather than the note.</param>
+    /// <param name="unknown">Whether the tab is one the workspace does not have.</param>
+    /// <param name="fileName">The dropped file's name.</param>
+    /// <param name="length">The image's size in bytes.</param>
+    /// <param name="expected">The status expected.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow(true, false, null, 4, AttachStatus.Untitled)]
+    [DataRow(false, true, null, 4, AttachStatus.UnknownTab)]
+    [DataRow(false, false, "plan.pdf", 4, AttachStatus.NotAnImage)]
+    [DataRow(false, false, "plan", 4, AttachStatus.NotAnImage)]
+    [DataRow(false, false, "plan.png", (50 * 1024 * 1024) + 1, AttachStatus.TooLarge)]
+    public async Task AttachAsync_CannotSave_RefusesAndWritesNothing(
+        bool untitled,
+        bool unknown,
+        string? fileName,
+        int length,
+        AttachStatus expected)
+    {
+        // Arrange (Given)
+        TabId note = await this.OpenNoteAsync();
+        TabId tab = untitled ? this._workspace!.CreateUntitled(TabMode.LivePreview).Id : note;
+        TabId target = unknown ? new TabId(Guid.NewGuid()) : tab;
+
+        // Act (When)
+        AttachOutcome outcome = await this._attachments!.AttachAsync(target, fileName, new byte[length]);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            expected,
+            outcome.Status,
+            "The image should be refused.");
+        Assert.AreEqual(
+            string.Empty,
+            outcome.Markdown,
+            "A refused image has no link.");
+        Assert.IsFalse(
+            this._fileSystem!.Directory.Exists(@"C:\garden\notes\assets"),
+            "Nothing should be written.");
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Opens the invented note.
+    /// </summary>
+    /// <returns>Its tab.</returns>
+    private async Task<TabId> OpenNoteAsync()
+    {
+        OpenOutcome opened = await this._workspace!.OpenAsync(DocumentsAdapterTestHost.Note, TabMode.LivePreview);
+        return opened.Tab!.Id;
+    }
+
+    #endregion Private Methods
+}

@@ -47,6 +47,8 @@ internal sealed partial class TabViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Modified))]
     [NotifyPropertyChangedFor(nameof(ModeLabel))]
+    [NotifyPropertyChangedFor(nameof(SourceLabel))]
+    [NotifyPropertyChangedFor(nameof(IsEditable))]
     [NotifyPropertyChangedFor(nameof(IsMarkdown))]
     public partial TabSnapshot Snapshot { get; private set; }
 
@@ -73,9 +75,20 @@ internal sealed partial class TabViewModel : ObservableObject
     public string ModeLabel => this.Snapshot.Mode == TabMode.Read ? "Edit" : "Read";
 
     /// <summary>
+    /// Gets the label of the button that switches the tab between Live Preview and its Markdown source.
+    /// </summary>
+    public string SourceLabel => this.Snapshot.Mode == TabMode.Source ? "Live Preview" : "Source";
+
+    /// <summary>
     /// Gets a value indicating whether the tab holds Markdown, which switches between reading and editing and exports.
     /// </summary>
     public bool IsMarkdown => this.Snapshot.Mode != TabMode.PlainText;
+
+    /// <summary>
+    /// Gets a value indicating whether the tab edits Markdown, in Live Preview or Source mode, which the formatting
+    /// toolbar acts on.
+    /// </summary>
+    public bool IsEditable => this.Snapshot.Mode is TabMode.LivePreview or TabMode.Source;
 
     #endregion Properties
 

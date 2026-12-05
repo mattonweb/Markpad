@@ -1,0 +1,16 @@
+[
+  {"from":8,"to":9,"text":"[","hidden":true},
+  {"from":9,"to":23,"text":"planting guide","style":"Link","address":"guide.md"},
+  {"from":23,"to":34,"text":"](guide.md)","hidden":true},
+  {"from":40,"to":41,"text":"[","hidden":true},
+  {"from":41,"to":52,"text":"frost table","style":"Link","address":"../tables/frost.md"},
+  {"from":52,"to":87,"text":"](../tables/frost.md \"Frost dates\")","hidden":true},
+  {"from":92,"to":93,"text":"[","hidden":true},
+  {"from":93,"to":104,"text":"section two","style":"Link","address":"#section-two"},
+  {"from":104,"to":119,"text":"](#section-two)","hidden":true},
+  {"from":148,"to":149,"text":"[","hidden":true},
+  {"from":149,"to":161,"text":"seed catalog","style":"Link","address":"https://example.com/seeds"},
+  {"from":161,"to":171,"text":"][catalog]","hidden":true},
+  {"from":212,"to":248,"text":"![Raised bed](images/raised-bed.png)","widget":"Inline","html":"<img src=\"https://resource.markpad/1b560c3e3412557a2f37ef7223855dc6/raised-bed.png\" alt=\"Raised bed\" loading=\"lazy\">"},
+  {"from":250,"to":307,"text":"![Shared logo](../shared/logo.png \"The garden club logo\")","widget":"Inline","html":"<span class=\"markdown-image-missing\">Image not found: ../shared/logo.png</span>"}
+]

@@ -1,6 +1,7 @@
 // The editor: one CodeMirror view, and one editor state per tab, so switching tabs keeps each tab's cursor, selection
 // and undo history (docs/SDD.md section 4.3). Edits go to the host in batches at most every 50 ms; each names the
-// version it was made against, and the host holds the authoritative text (section 5.3).
+// version it was made against, and the host holds the authoritative text (section 5.3). In Live Preview the host
+// sends a map after each pause in typing, which the editor maps forward through the edits made since (section 4.4).
 import { Compartment, EditorState, type ChangeSet, type Extension } from '@codemirror/state';
 import {
   drawSelection,
@@ -14,8 +15,13 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { markdown } from '@codemirror/lang-markdown';
 import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import type { LoadMessage, TabId, TabMode, WireChange } from './bridge';
+import type { LivePreviewMapMessage, LoadMessage, TabId, TabMode, WireChange } from './bridge';
 import { toWireChanges } from './changes';
+import { formatBindings, runFormat } from './bindings';
+import type { FormatCommand } from './formatting';
+import { ChangeHistory } from './history';
+import { imageInput, type PageImage } from './images';
+import { livePreview, previewEffect, type PreviewHost } from './preview';
 
 /** The modes the editor shows; Read mode hides it. */
 export type EditorMode = Exclude<TabMode, 'read'>;
@@ -26,13 +32,25 @@ const batchMilliseconds = 50;
 /** How long the cursor and scroll position must stay still before they go to the host. */
 const viewStateMilliseconds = 1000;
 
-/** What the editor tells the host. */
-export interface EditorHost {
+/** How long scrolling must settle before the editor reports what is in view. */
+const settleMilliseconds = 120;
+
+/** What the editor tells the host, and what Live Preview asks of the page. */
+export interface EditorHost extends PreviewHost {
   /** Sends one batch of edits, made against `baseVersion`. */
   sendChanges(tabId: TabId, baseVersion: number, version: number, changes: WireChange[]): void;
 
   /** Sends where the cursor is and the first line in view. */
   sendViewState(tabId: TabId, cursor: number, scrollTop: number): void;
+
+  /** Sends the first and last offsets in view, for the outline and for Live Preview's map. */
+  sendVisibleRange(tabId: TabId, from: number, to: number): void;
+
+  /** Asks the host to map a Live Preview tab now, after its waiting edits. */
+  sendMapNow(tabId: TabId): void;
+
+  /** Sends an image the user pasted or dropped, for the host to save. */
+  sendImage(tabId: TabId, image: PageImage): void;
 }
 
 /** One tab's editor state, and what the host has not heard about yet. */
@@ -42,18 +60,30 @@ interface EditorTab {
   version: number;
   pending: ChangeSet | undefined;
   scrollTo: number | undefined;
+  history: ChangeHistory;
+  mapped: number;
 }
 
-/** Markdown coloring for Source mode, none for plain text (PRD PLAIN-1). */
+/** Markdown coloring for Source mode, Live Preview's decorations, or nothing for plain text (PRD PLAIN-1). */
 const language = new Compartment();
 
 /**
- * Gets the language extensions for a mode.
- * @param mode The mode.
- * @returns Markdown with its coloring, or nothing.
+ * Gets the editor mode a load message's mode starts a tab in. A tab loaded for Read mode gets Source's state, which
+ * a later switch reconfigures.
+ * @param mode The tab's mode.
+ * @returns The editor mode.
  */
-function languageFor(mode: EditorMode): Extension {
-  return mode === 'source' ? [markdown(), syntaxHighlighting(defaultHighlightStyle)] : [];
+function editorModeOf(mode: TabMode): EditorMode {
+  return mode === 'read' ? 'source' : mode;
+}
+
+/**
+ * Gets the line the main cursor is on.
+ * @param state The editor state.
+ * @returns The line's number.
+ */
+function cursorLine(state: EditorState): number {
+  return state.doc.lineAt(state.selection.main.head).number;
 }
 
 /** Holds every tab's editor state and shows the selected one. */
@@ -64,6 +94,8 @@ export class EditorTabs {
   private current: TabId | undefined;
   private batchTimer: number | undefined;
   private viewTimer: number | undefined;
+  private settleTimer: number | undefined;
+  private readonly images = imageInput((image) => this.sendImage(image));
 
   /**
    * Creates the editor.
@@ -73,6 +105,7 @@ export class EditorTabs {
   constructor(parent: HTMLElement, host: EditorHost) {
     this.host = host;
     this.view = new EditorView({ parent });
+    this.view.scrollDOM.addEventListener('scroll', () => this.onScroll(), { passive: true });
   }
 
   /**
@@ -90,14 +123,22 @@ export class EditorTabs {
    * @param message The tab's text and where its cursor and view were.
    */
   load(message: LoadMessage): void {
-    const mode: EditorMode = message.mode === 'plainText' ? 'plainText' : 'source';
+    const mode = editorModeOf(message.mode);
     const cursor = Math.min(message.cursor, message.text.length);
     const state = EditorState.create({
       doc: message.text,
       selection: { anchor: cursor },
       extensions: this.extensionsFor(mode),
     });
-    this.tabs.set(message.tabId, { state, mode, version: message.version, pending: undefined, scrollTo: message.scrollTop });
+    this.tabs.set(message.tabId, {
+      state,
+      mode,
+      version: message.version,
+      pending: undefined,
+      scrollTo: message.scrollTop,
+      history: new ChangeHistory(),
+      mapped: -1,
+    });
     if (this.current === message.tabId) {
       this.current = undefined;
       this.select(message.tabId, mode);
@@ -107,7 +148,7 @@ export class EditorTabs {
   /**
    * Shows a tab in a mode, after sending the shown tab's last edits.
    * @param tabId The tab, which the page holds.
-   * @param mode Source or plain text.
+   * @param mode Live Preview, Source or plain text.
    */
   select(tabId: TabId, mode: EditorMode): void {
     const next = this.tabs.get(tabId);
@@ -123,11 +164,71 @@ export class EditorTabs {
 
     if (next.mode !== mode) {
       next.mode = mode;
-      this.view.dispatch({ effects: language.reconfigure(languageFor(mode)) });
+      next.mapped = -1;
+      this.view.dispatch({ effects: language.reconfigure(this.languageFor(mode)) });
     }
 
     this.restoreScroll(next);
     this.view.focus();
+    this.scheduleVisibleRange();
+  }
+
+  /**
+   * Runs a formatting command the host's toolbar sent on the shown tab, in Live Preview or Source mode.
+   * @param tabId The tab.
+   * @param command The command.
+   */
+  format(tabId: TabId, command: FormatCommand): void {
+    const tab = this.tabs.get(tabId);
+    if (this.current === tabId && tab !== undefined && tab.mode !== 'plainText') {
+      runFormat(this.view, command);
+    }
+  }
+
+  /**
+   * Inserts text at a tab's cursor in Live Preview or Source mode, as the host's answer to a pasted image. A tab not
+   * shown takes it in its kept state and sends it at once.
+   * @param tabId The tab.
+   * @param text The text.
+   */
+  insert(tabId: TabId, text: string): void {
+    const tab = this.tabs.get(tabId);
+    if (tab === undefined || tab.mode === 'plainText') {
+      return;
+    }
+
+    if (this.current === tabId) {
+      this.view.dispatch(this.view.state.replaceSelection(text), { userEvent: 'input.paste', scrollIntoView: true });
+      return;
+    }
+
+    const transaction = tab.state.update(tab.state.replaceSelection(text), { userEvent: 'input.paste' });
+    tab.state = transaction.state;
+    tab.pending = tab.pending === undefined ? transaction.changes : tab.pending.compose(transaction.changes);
+    this.sendPending(tabId, tab);
+  }
+
+  /**
+   * Draws a Live Preview map over the shown tab, mapped forward through the edits made since its version. A map for
+   * a tab not shown in Live Preview, or older than the batches the tab keeps, is dropped: the host sends another.
+   * @param message The map.
+   */
+  showMap(message: LivePreviewMapMessage): void {
+    const tab = this.tabs.get(message.tabId);
+    if (tab === undefined || this.current !== message.tabId || tab.mode !== 'livePreview') {
+      return;
+    }
+
+    const state = this.view.state;
+    const changes = tab.history.since(message.version, tab.version, tab.pending, state.doc.length);
+    if (changes === undefined) {
+      return;
+    }
+
+    const effect = previewEffect(state, message.entries, changes.empty ? undefined : changes, this.host);
+    this.view.dispatch({ effects: effect });
+    tab.history.forget(message.version);
+    tab.mapped = Math.max(tab.mapped, message.version);
   }
 
   /** Sends the shown tab's last edits and stops showing it, for when the tab goes to Read mode. */
@@ -175,6 +276,22 @@ export class EditorTabs {
   }
 
   /**
+   * Gets the language extensions for a mode.
+   * @param mode The mode.
+   * @returns Markdown with Live Preview's decorations, Markdown with its coloring, or nothing.
+   */
+  private languageFor(mode: EditorMode): Extension {
+    switch (mode) {
+      case 'livePreview':
+        return [formatBindings, this.images, markdown(), livePreview(this.host)];
+      case 'source':
+        return [formatBindings, this.images, markdown(), syntaxHighlighting(defaultHighlightStyle)];
+      default:
+        return [];
+    }
+  }
+
+  /**
    * Gets the extensions every tab's state has, with the mode's language.
    * @param mode The mode.
    * @returns The extensions.
@@ -189,7 +306,7 @@ export class EditorTabs {
       search({ top: true }),
       EditorView.lineWrapping,
       keymap.of([{ key: 'Mod-g', run: gotoLine }, ...searchKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
-      language.of(languageFor(mode)),
+      language.of(this.languageFor(mode)),
       EditorView.updateListener.of((update) => this.onUpdate(update)),
     ];
   }
@@ -209,10 +326,63 @@ export class EditorTabs {
       this.batchTimer ??= window.setTimeout(() => this.sendCurrent(), batchMilliseconds);
     }
 
+    if (tab.mode === 'livePreview' && cursorLine(update.startState) !== cursorLine(update.state)) {
+      this.flushForMap(tab);
+    }
+
     if (update.docChanged || update.selectionSet || update.viewportChanged) {
       window.clearTimeout(this.viewTimer);
       this.viewTimer = window.setTimeout(() => this.sendViewState(), viewStateMilliseconds);
     }
+  }
+
+  /**
+   * Sends the shown tab's waiting edits at once and asks the host to map them now, when the cursor leaves a line
+   * whose changes the newest map does not hold, so the line renders without waiting for the pause (section 4.4).
+   * @param tab The shown tab.
+   */
+  private flushForMap(tab: EditorTab): void {
+    if (this.current === undefined || (tab.pending === undefined && tab.mapped >= tab.version)) {
+      return;
+    }
+
+    window.clearTimeout(this.batchTimer);
+    this.batchTimer = undefined;
+    this.sendPending(this.current, tab);
+    this.host.sendMapNow(this.current);
+  }
+
+  /**
+   * Sends a pasted or dropped image for the shown tab.
+   * @param image The image.
+   */
+  private sendImage(image: PageImage): void {
+    if (this.current !== undefined) {
+      this.host.sendImage(this.current, image);
+    }
+  }
+
+  /** Reports what is in view once scrolling settles. */
+  private onScroll(): void {
+    this.scheduleVisibleRange();
+  }
+
+  /** Reports what is in view after the view settles. */
+  private scheduleVisibleRange(): void {
+    window.clearTimeout(this.settleTimer);
+    this.settleTimer = window.setTimeout(() => this.sendVisibleRange(), settleMilliseconds);
+  }
+
+  /** Sends the first and last offsets in the shown tab's view. */
+  private sendVisibleRange(): void {
+    if (this.current === undefined) {
+      return;
+    }
+
+    const top = this.view.scrollDOM.scrollTop;
+    const from = this.view.lineBlockAtHeight(top).from;
+    const to = this.view.lineBlockAtHeight(top + this.view.scrollDOM.clientHeight).to;
+    this.host.sendVisibleRange(this.current, from, to);
   }
 
   /** Sends the shown tab's waiting edits, when the batch timer fires. */
@@ -235,6 +405,7 @@ export class EditorTabs {
     }
 
     const changes = toWireChanges(tab.pending);
+    tab.history.record(tab.version + 1, tab.pending);
     tab.pending = undefined;
     tab.version += 1;
     this.host.sendChanges(tabId, tab.version - 1, tab.version, changes);

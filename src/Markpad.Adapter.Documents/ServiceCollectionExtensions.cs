@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AtomicFileWriter>();
         services.AddSingleton<IDocumentStore, DocumentStore>();
         services.AddSingleton<IFileWriter, FileWriter>();
+        services.AddSingleton<IAttachmentWriter, AttachmentWriter>();
         services.AddSingleton<IChangeApplier, ChangeApplier>();
         services.AddSingleton<IDocumentWatcher, DocumentWatcher>();
         services.AddSingleton<ISessionStore, SessionStore>();

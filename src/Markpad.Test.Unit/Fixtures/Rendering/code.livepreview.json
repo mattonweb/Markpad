@@ -1,0 +1,6 @@
+[
+  {"from":0,"to":59,"text":"```python\ndef water(bed):\n    return bed.moisture < 0.3\n```","widget":"Block","html":"<pre><code class=\"language-python\">def water(bed):\n    return bed.moisture &lt; 0.3\n</code></pre>\n"},
+  {"from":61,"to":101,"text":"    indented code block\n    second line\n","widget":"Block","html":"<pre><code>indented code block\nsecond line\n</code></pre>\n"},
+  {"from":102,"to":145,"text":"```mermaid\ngraph TD\n    Seed --> Sprout\n```","widget":"Block","html":"<pre class=\"mermaid\">graph TD\n    Seed --&gt; Sprout\n</pre>\n"},
+  {"from":147,"to":166,"text":"```\nno language\n```","widget":"Block","html":"<pre><code>no language\n</code></pre>\n"}
+]

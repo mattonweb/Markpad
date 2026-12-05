@@ -1,0 +1,5 @@
+[
+  {"from":0,"to":48,"text":"---\ntitle: \"Unclosed quote\ntags: [vegetables\n---","widget":"Block","html":"<details class=\"markdown-properties\" open=\"\" data-source-from=\"0\">\n<summary>Properties</summary>\n<pre><code class=\"language-yaml\">title: \"Unclosed quote\ntags: [vegetables</code></pre>\n</details>\n"},
+  {"from":49,"to":64,"text":"# Still renders","style":"Heading1","address":null},
+  {"from":49,"to":51,"text":"# ","hidden":true}
+]

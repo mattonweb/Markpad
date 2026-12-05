@@ -12,10 +12,17 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// <summary>
 /// Shows tabs on the document page: hands the page each tab's text the first time, selects it in its mode, renders it
 /// for Read mode and the outline, and waits for the page's last edits before a save (docs/SDD.md sections 4.3 and
-/// 5.3). It runs on the user-interface thread.
+/// 5.3). A Live Preview tab is mapped rather than rendered, by <see cref="LivePreviewPresenter"/>. It runs on the
+/// user-interface thread.
 /// </summary>
 internal sealed class TabPresenter
 {
+    /// <summary>
+    /// The longest text Live Preview shows, in characters: about 1 MB, the default of the <c>previewSizeThreshold</c>
+    /// setting that arrives in milestone 8 (PRD QUAL-2). A longer Markdown text shows in Source mode.
+    /// </summary>
+    private const int PreviewLimit = 1_000_000;
+
     /// <summary>
     /// How long a save waits for the page's last edits. The page answers at once unless its process has hung.
     /// </summary>
@@ -66,37 +73,54 @@ internal sealed class TabPresenter
     #region Public Methods
 
     /// <summary>
-    /// Gets how the page shows a tab mode. Live Preview arrives in milestone 6; until then it shows as Source.
+    /// Gets how the page shows a tab: in its mode, except that a Live Preview tab too long for Live Preview shows in
+    /// Source mode (PRD QUAL-2).
     /// </summary>
-    /// <param name="mode">The tab's mode.</param>
+    /// <param name="tab">The tab, loaded.</param>
     /// <returns>The page's mode.</returns>
-    public static PageMode PageModeOf(TabMode mode)
+    public static PageMode PageModeOf(TabSnapshot tab)
     {
-        return mode switch
+        ArgumentNullException.ThrowIfNull(tab);
+        return tab.Mode switch
         {
             TabMode.Read => PageMode.Read,
+            TabMode.Source => PageMode.Source,
             TabMode.PlainText => PageMode.PlainText,
-            _ => PageMode.Source,
+            _ => IsTooLongToPreview(tab) ? PageMode.Source : PageMode.LivePreview,
         };
     }
 
     /// <summary>
-    /// Shows a loaded tab: hands the page its text if the page does not hold it, selects it, and renders it. Read mode
-    /// shows the render; the other Markdown modes use it for the outline.
+    /// Gets whether a tab's text is too long for Live Preview (PRD QUAL-2).
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
-    /// <returns>The render, or <see langword="null"/> for a plain-text tab, which is never parsed (PRD PLAIN-1).</returns>
+    /// <returns><see langword="true"/> when Live Preview is unavailable for it.</returns>
+    public static bool IsTooLongToPreview(TabSnapshot tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        return (tab.Text?.Value.Length ?? 0) > PreviewLimit;
+    }
+
+    /// <summary>
+    /// Shows a loaded tab: hands the page its text if the page does not hold it, selects it, and renders it. Read mode
+    /// shows the render; Source mode uses it for the outline.
+    /// </summary>
+    /// <param name="tab">The tab, loaded.</param>
+    /// <returns>
+    /// The render, or <see langword="null"/> for a plain-text tab, which is never parsed (PRD PLAIN-1), and for a Live
+    /// Preview tab, whose map gives the outline.
+    /// </returns>
     public async Task<RenderedDocument?> PresentAsync(TabSnapshot tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
-        PageMode mode = PageModeOf(tab.Mode);
+        PageMode mode = PageModeOf(tab);
         if (this._held.Add(tab.Id))
         {
             await this._page.LoadAsync(tab, mode).ConfigureAwait(true);
         }
 
         await this._page.SelectAsync(tab.Id, mode).ConfigureAwait(true);
-        if (mode == PageMode.PlainText)
+        if (mode is PageMode.PlainText or PageMode.LivePreview)
         {
             return null;
         }

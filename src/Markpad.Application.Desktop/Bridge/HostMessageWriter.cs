@@ -37,6 +37,37 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
+    /// Writes a tab's Live Preview map, for the page to draw over the text at <paramref name="version"/> and map
+    /// forward through any edits made since (docs/SDD.md section 4.4). Each entry is a short array, since a map holds
+    /// hundreds: <c>["s", from, to, kind, address?]</c> a style, <c>["h", from, to]</c> hidden syntax,
+    /// <c>["m", from, to]</c> a bullet, <c>["t", from, to, 0|1]</c> a task's box, and
+    /// <c>["w", from, to, html, 0|1]</c> an inline (0) or block (1) widget.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="version">The version of the text the map was made from.</param>
+    /// <param name="map">The map.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string LivePreviewMap(TabId tab, TextVersion version, LivePreviewMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "livePreviewMap");
+            writer.WriteString("tabId", tab.ToString());
+            writer.WriteNumber("version", version.Value);
+            writer.WriteNumber("from", map.Covered.From.Value);
+            writer.WriteNumber("to", map.Covered.To.Value);
+            writer.WriteStartArray("entries");
+            foreach (LivePreviewEntry entry in map.Entries)
+            {
+                WriteEntry(writer, entry);
+            }
+
+            writer.WriteEndArray();
+        });
+    }
+
+    /// <summary>
     /// Writes a request to scroll a tab to the block holding a source offset.
     /// </summary>
     /// <param name="tab">The tab.</param>
@@ -91,6 +122,39 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
+    /// Writes the script that runs a formatting command on the shown tab's editor.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="command">The command.</param>
+    /// <returns>The script.</returns>
+    public static string Command(TabId tab, FormatCommand command)
+    {
+        return Script(writer =>
+        {
+            writer.WriteString("type", "command");
+            writer.WriteString("tabId", tab.ToString());
+            writer.WriteString("command", JsonNamingPolicy.CamelCase.ConvertName(command.ToString()));
+        });
+    }
+
+    /// <summary>
+    /// Writes the script that inserts text at a tab's cursor, such as the link to a pasted image.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>The script.</returns>
+    public static string InsertText(TabId tab, string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "insertText");
+            writer.WriteString("tabId", tab.ToString());
+            writer.WriteString("text", text);
+        });
+    }
+
+    /// <summary>
     /// Writes the script that makes the page forget a closed tab.
     /// </summary>
     /// <param name="tab">The tab.</param>
@@ -124,8 +188,95 @@ internal static class HostMessageWriter
         return mode switch
         {
             PageMode.Read => "read",
+            PageMode.LivePreview => "livePreview",
             PageMode.PlainText => "plainText",
             _ => "source",
+        };
+    }
+
+    /// <summary>
+    /// Writes one Live Preview entry as its short array.
+    /// </summary>
+    /// <param name="writer">The writer, inside the entries array.</param>
+    /// <param name="entry">The entry.</param>
+    private static void WriteEntry(Utf8JsonWriter writer, LivePreviewEntry entry)
+    {
+        writer.WriteStartArray();
+        writer.WriteStringValue(EntryCode(entry));
+        writer.WriteNumberValue(entry.Range.From.Value);
+        writer.WriteNumberValue(entry.Range.To.Value);
+        switch (entry)
+        {
+            case LivePreviewStyle style:
+                writer.WriteStringValue(StyleName(style.Kind));
+                WriteAddress(writer, style.Address);
+                break;
+            case LivePreviewTask task:
+                writer.WriteNumberValue(task.IsChecked ? 1 : 0);
+                break;
+            case LivePreviewWidget widget:
+                writer.WriteStringValue(widget.Html.Value);
+                writer.WriteNumberValue(widget.Placement == WidgetPlacement.Block ? 1 : 0);
+                break;
+        }
+
+        writer.WriteEndArray();
+    }
+
+    /// <summary>
+    /// Writes a link style's address, when it has one.
+    /// </summary>
+    /// <param name="writer">The writer, inside the entry's array.</param>
+    /// <param name="address">The address, or <see langword="null"/>.</param>
+    private static void WriteAddress(Utf8JsonWriter writer, LinkAddress? address)
+    {
+        if (address is LinkAddress link)
+        {
+            writer.WriteStringValue(link.Value);
+        }
+    }
+
+    /// <summary>
+    /// Gets the code that starts an entry's array.
+    /// </summary>
+    /// <param name="entry">The entry.</param>
+    /// <returns>The code.</returns>
+    private static string EntryCode(LivePreviewEntry entry)
+    {
+        return entry switch
+        {
+            LivePreviewStyle => "s",
+            LivePreviewBullet => "m",
+            LivePreviewTask => "t",
+            LivePreviewWidget => "w",
+            _ => "h",
+        };
+    }
+
+    /// <summary>
+    /// Gets a style's name in the bridge, which the page's style sheet uses as a class name after <c>lp-</c>.
+    /// </summary>
+    /// <param name="kind">The style.</param>
+    /// <returns>The name.</returns>
+    private static string StyleName(LivePreviewStyleKind kind)
+    {
+        return kind switch
+        {
+            LivePreviewStyleKind.Heading1 => "h1",
+            LivePreviewStyleKind.Heading2 => "h2",
+            LivePreviewStyleKind.Heading3 => "h3",
+            LivePreviewStyleKind.Heading4 => "h4",
+            LivePreviewStyleKind.Heading5 => "h5",
+            LivePreviewStyleKind.Heading6 => "h6",
+            LivePreviewStyleKind.Bold => "bold",
+            LivePreviewStyleKind.Italic => "italic",
+            LivePreviewStyleKind.Strikethrough => "strike",
+            LivePreviewStyleKind.Highlight => "mark",
+            LivePreviewStyleKind.InlineCode => "code",
+            LivePreviewStyleKind.Link => "link",
+            LivePreviewStyleKind.ListNumber => "number",
+            LivePreviewStyleKind.Quote => "quote",
+            _ => "callout",
         };
     }
 

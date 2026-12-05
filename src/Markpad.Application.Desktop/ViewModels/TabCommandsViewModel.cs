@@ -67,15 +67,17 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     #region Public Methods
 
     /// <summary>
-    /// Opens a file in a tab, or selects the tab that already shows it (PRD OPEN-6). Markdown opens in Source mode
-    /// until Live Preview arrives in milestone 6; any other text file opens as plain text (PRD OPEN-7, PLAIN-1).
+    /// Opens a file in a tab, or selects the tab that already shows it (PRD OPEN-6). Markdown opens in Live Preview,
+    /// or in Source mode when it is too long for Live Preview; any other text file opens as plain text (PRD OPEN-7,
+    /// PLAIN-1, QUAL-2).
     /// </summary>
     /// <param name="path">The file.</param>
     /// <returns>A task that completes when the tab is shown or the notice says why not.</returns>
     public async Task OpenDocumentAsync(DocumentPath path)
     {
         string extension = Path.GetExtension(path.Value).ToUpperInvariant();
-        TabMode mode = extension is ".MD" or ".MARKDOWN" or ".MDOWN" or ".MKD" ? TabMode.Source : TabMode.PlainText;
+        bool markdown = extension is ".MD" or ".MARKDOWN" or ".MDOWN" or ".MKD";
+        TabMode mode = markdown ? TabMode.LivePreview : TabMode.PlainText;
         OpenOutcome outcome = await this._workspace.OpenAsync(path, mode).ConfigureAwait(true);
         if (outcome.Tab is TabSnapshot tab)
         {
@@ -159,7 +161,7 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     [RelayCommand]
     private void NewTab()
     {
-        this._bars.Tabs.Select(this._workspace.CreateUntitled(TabMode.Source));
+        this._bars.Tabs.Select(this._workspace.CreateUntitled(TabMode.LivePreview));
     }
 
     /// <summary>
@@ -203,26 +205,32 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
         }
 
         this._workspace.Close(closing.Id);
+        this._parts.Preview.Close(closing.Id);
         await this._parts.Presenter.CloseAsync(closing.Id).ConfigureAwait(true);
         this._bars.Tabs.Remove(closing);
     }
 
     /// <summary>
-    /// Switches the selected Markdown tab between reading and editing, as Ctrl+E does.
+    /// Switches the selected Markdown tab between Live Preview and Read, as Ctrl+E does. A Source tab goes to Read.
     /// </summary>
     /// <returns>A task that completes when the page shows the new mode.</returns>
     [RelayCommand(CanExecute = nameof(IsMarkdownSelected))]
     private async Task ToggleModeAsync()
     {
-        TabSnapshot? snapshot = await this.FlushSelectedAsync().ConfigureAwait(true);
-        if (snapshot is null)
-        {
-            return;
-        }
+        await this.SwitchModeAsync(static mode => mode == TabMode.Read ? TabMode.LivePreview : TabMode.Read)
+            .ConfigureAwait(true);
+    }
 
-        TabMode mode = snapshot.Mode == TabMode.Read ? TabMode.Source : TabMode.Read;
-        this._workspace.UpdateView(snapshot.Id, mode, snapshot.Cursor, snapshot.ScrollTop);
-        await this.ShowAgainAsync(this.Find(snapshot.Id)).ConfigureAwait(true);
+    /// <summary>
+    /// Switches the selected Markdown tab between Live Preview and Source, as Ctrl+Shift+E does. A Read tab goes to
+    /// Source.
+    /// </summary>
+    /// <returns>A task that completes when the page shows the new mode.</returns>
+    [RelayCommand(CanExecute = nameof(IsMarkdownSelected))]
+    private async Task ToggleSourceAsync()
+    {
+        await this.SwitchModeAsync(static mode => mode == TabMode.Source ? TabMode.LivePreview : TabMode.Source)
+            .ConfigureAwait(true);
     }
 
     /// <summary>
@@ -297,6 +305,7 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     private void OnSelectionChanged(object? sender, TabViewModel? tab)
     {
         this.ToggleModeCommand.NotifyCanExecuteChanged();
+        this.ToggleSourceCommand.NotifyCanExecuteChanged();
         this.ExportHtmlCommand.NotifyCanExecuteChanged();
     }
 
@@ -354,6 +363,23 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
             SaveChoice.Save => await this.SaveTabAsync(tab, choosePath: false).ConfigureAwait(true),
             _ => false,
         };
+    }
+
+    /// <summary>
+    /// Switches the selected tab's mode once the page has sent its last edits, and shows it in the new mode.
+    /// </summary>
+    /// <param name="next">Gives the mode to switch to from the tab's mode.</param>
+    /// <returns>A task that completes when the page shows the new mode.</returns>
+    private async Task SwitchModeAsync(Func<TabMode, TabMode> next)
+    {
+        TabSnapshot? snapshot = await this.FlushSelectedAsync().ConfigureAwait(true);
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        this._workspace.UpdateView(snapshot.Id, next(snapshot.Mode), snapshot.Cursor, snapshot.ScrollTop);
+        await this.ShowAgainAsync(this.Find(snapshot.Id)).ConfigureAwait(true);
     }
 
     /// <summary>

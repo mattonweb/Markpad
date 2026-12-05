@@ -51,4 +51,18 @@ internal sealed class OutlineItemViewModel
     public SourceOffset Position => this._heading.Position;
 
     #endregion Properties
+
+    #region Public Methods
+
+    /// <summary>
+    /// Gets whether this item shows a heading.
+    /// </summary>
+    /// <param name="heading">The heading.</param>
+    /// <returns><see langword="true"/> when the heading is the one this item shows, by value.</returns>
+    public bool Shows(OutlineHeading heading)
+    {
+        return this._heading == heading;
+    }
+
+    #endregion Public Methods
 }

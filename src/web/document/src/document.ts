@@ -1,13 +1,15 @@
 // The document page. In Read mode the host sends rendered HTML; the page patches it in, draws its math, code and
-// diagrams, and reports link clicks and what is in view. In Source and plain-text modes the editor shows the tab's
-// text and sends its edits (editor.ts). The page decides nothing about the document: every link that leaves the page
-// goes to the host, which knows what each address resolves to (PRD NAV-3).
+// diagrams, and reports link clicks and what is in view. In Live Preview, Source and plain-text modes the editor shows
+// the tab's text and sends its edits (editor.ts); in Live Preview it also draws the host's maps (preview.ts). The page
+// decides nothing about the document: every link that leaves the page goes to the host, which knows what each address
+// resolves to (PRD NAV-3).
 import morphdom from 'morphdom';
 import type * as Render from '@markpad/render';
 import { blockAt, visibleRange, type BlockBox } from './blocks';
 import type { HostMessage, PageMessage, RenderedMessage, SelectMessage, TabId } from './bridge';
 import { shortcutFor } from './changes';
 import { EditorTabs } from './editor';
+import { formatCommands, type FormatCommand } from './formatting';
 import './document.css';
 
 declare global {
@@ -49,6 +51,11 @@ const editors = new EditorTabs(editorElement, {
   sendChanges: (tabId, baseVersion, version, changes) =>
     send({ type: 'changes', tabId, baseVersion, version, changes }),
   sendViewState: (tabId, cursor, scrollTop) => send({ type: 'viewState', tabId, cursor, scrollTop }),
+  sendVisibleRange: (tabId, from, to) => send({ type: 'visibleRange', tabId, from, to }),
+  sendMapNow: (tabId) => send({ type: 'mapNow', tabId }),
+  sendImage: (tabId, image) => send({ type: 'imageInserted', tabId, ...image }),
+  draw: (element) => void renderReady.then((render) => render.draw(element)),
+  followLink,
 });
 
 /**
@@ -75,12 +82,24 @@ function receive(message: HostMessage): void {
     case 'flush':
       send({ type: 'flushed', tabId: message.tabId, version: editors.flush(message.tabId) ?? -1 });
       break;
+    case 'livePreviewMap':
+      editors.showMap(message);
+      break;
+    case 'command':
+      if ((formatCommands as readonly string[]).includes(message.command)) {
+        editors.format(message.tabId, message.command as FormatCommand);
+      }
+
+      break;
+    case 'insertText':
+      editors.insert(message.tabId, message.text);
+      break;
   }
 }
 
 /**
- * Shows a tab in a mode: the editor for Source and plain text, the rendered view for Read, which the host fills with
- * a `rendered` message.
+ * Shows a tab in a mode: the editor for Live Preview, Source and plain text, the rendered view for Read, which the
+ * host fills with a `rendered` message.
  * @param message The tab and mode.
  */
 function select(message: SelectMessage): void {
@@ -190,6 +209,16 @@ function onLinkClick(event: MouseEvent): void {
   }
 
   send({ type: 'linkActivated', tabId: shownTab, href });
+}
+
+/**
+ * Sends a link Ctrl+clicked in Live Preview to the host, which knows what its address resolves to.
+ * @param href The link's address.
+ */
+function followLink(href: string): void {
+  if (shownTab !== undefined && href.length > 0) {
+    send({ type: 'linkActivated', tabId: shownTab, href });
+  }
 }
 
 /**

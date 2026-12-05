@@ -1,0 +1,5 @@
+[
+  {"from":0,"to":117,"text":"---\ntitle: Spring planting\ntags: [vegetables, raised-beds]\ndraft: false\nowner:\n  name: Sample Gardener\n  plot: 12\n---","widget":"Block","html":"<details class=\"markdown-properties\" open=\"\" data-source-from=\"0\">\n<summary>Properties</summary>\n<table>\n<tbody>\n<tr>\n<th>title</th>\n<td><span class=\"markdown-properties-value\">Spring planting</span></td>\n</tr>\n<tr>\n<th>tags</th>\n<td><span class=\"markdown-properties-value\">vegetables</span><span class=\"markdown-properties-value\">raised-beds</span></td>\n</tr>\n<tr>\n<th>draft</th>\n<td><span class=\"markdown-properties-value\">false</span></td>\n</tr>\n<tr>\n<th>owner</th>\n<td><span class=\"markdown-properties-value\">name: Sample Gardener\n  plot: 12</span></td>\n</tr>\n</tbody>\n</table>\n</details>\n"},
+  {"from":118,"to":135,"text":"# Spring planting","style":"Heading1","address":null},
+  {"from":118,"to":120,"text":"# ","hidden":true}
+]

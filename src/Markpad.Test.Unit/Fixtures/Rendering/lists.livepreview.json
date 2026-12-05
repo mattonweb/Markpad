@@ -1,0 +1,15 @@
+[
+  {"from":0,"to":1,"text":"-","bullet":true},
+  {"from":11,"to":12,"text":"-","bullet":true},
+  {"from":21,"to":22,"text":"-","bullet":true},
+  {"from":32,"to":33,"text":"-","bullet":true},
+  {"from":41,"to":42,"text":"-","bullet":true},
+  {"from":49,"to":51,"text":"3.","style":"ListNumber","address":null},
+  {"from":63,"to":65,"text":"4.","style":"ListNumber","address":null},
+  {"from":79,"to":81,"text":"- ","hidden":true},
+  {"from":81,"to":84,"text":"[x]","task":"checked"},
+  {"from":97,"to":99,"text":"- ","hidden":true},
+  {"from":99,"to":102,"text":"[ ]","task":"unchecked"},
+  {"from":122,"to":124,"text":"- ","hidden":true},
+  {"from":124,"to":127,"text":"[ ]","task":"unchecked"}
+]

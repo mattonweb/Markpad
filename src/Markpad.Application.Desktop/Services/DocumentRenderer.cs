@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
-using Markpad.Application.Desktop.Pages;
 
 /// <summary>
 /// Renders a tab's session text for Read mode, off the user-interface thread. The workspace reads the file, so the
@@ -13,16 +12,6 @@ using Markpad.Application.Desktop.Pages;
 /// </summary>
 internal sealed class DocumentRenderer
 {
-    /// <summary>
-    /// The render options: remote images load, as PRD open question 3 decided, until the setting arrives in
-    /// milestone 8; local images are served under the page's image host.
-    /// </summary>
-    private static readonly RenderOptions Options = new RenderOptions
-    {
-        AllowRemoteImages = true,
-        ImageBaseAddress = PageAddresses.ImageBase,
-    };
-
     /// <summary>
     /// Renders the text.
     /// </summary>
@@ -60,7 +49,7 @@ internal sealed class DocumentRenderer
         CancellationToken cancellationToken = default)
     {
         MarkdownSource source = new MarkdownSource(text.Value);
-        return Task.Run(() => this._renderer.Render(source, location, Options), cancellationToken);
+        return Task.Run(() => this._renderer.Render(source, location, RenderSettings.Options), cancellationToken);
     }
 
     #endregion Public Methods

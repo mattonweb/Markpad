@@ -1,0 +1,146 @@
+// The formatting and table commands' keys and right-click menu, which Live Preview and Source modes share (PRD
+// EDIT-6, LIVE-7, LIVE-8).
+import { type Extension, Prec } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
+import { format, type FormatCommand } from './formatting';
+import { type MenuItem, openMenu } from './menu';
+import { inTable, tableCommand, type TableCommand } from './tables';
+
+/**
+ * Runs a formatting command on an editor.
+ * @param view The editor.
+ * @param command The command.
+ * @returns Whether it changed anything.
+ */
+export function runFormat(view: EditorView, command: FormatCommand): boolean {
+  const spec = format(view.state, command);
+  if (spec !== null) {
+    view.dispatch(view.state.update(spec, { userEvent: 'input.format' }));
+  }
+
+  view.focus();
+  return spec !== null;
+}
+
+/**
+ * Runs a table command on an editor.
+ * @param view The editor.
+ * @param command The command.
+ * @returns Whether the cursor was in a table where the command applies; if not, the key goes to the next binding.
+ */
+function runTable(view: EditorView, command: TableCommand): boolean {
+  const spec = tableCommand(view.state, command);
+  if (spec === null) {
+    return false;
+  }
+
+  view.dispatch(view.state.update(spec, { userEvent: 'input.table' }));
+  view.focus();
+  return true;
+}
+
+/** The formatting shortcuts, in Live Preview and Source modes (PRD EDIT-6). */
+const formatKeymap = keymap.of(
+  (
+    [
+      ['Mod-b', 'bold'],
+      ['Mod-i', 'italic'],
+      ['Mod-`', 'code'],
+      ['Mod-k', 'link'],
+      ['Mod-1', 'heading1'],
+      ['Mod-2', 'heading2'],
+      ['Mod-3', 'heading3'],
+      ['Mod-4', 'heading4'],
+      ['Mod-5', 'heading5'],
+      ['Mod-6', 'heading6'],
+      ['Mod-0', 'paragraph'],
+      ['Mod-Shift-8', 'bulletList'],
+      ['Mod-Shift-7', 'numberedList'],
+      ['Mod-Shift-9', 'taskList'],
+      ['Mod-Shift-q', 'quote'],
+      ['Mod-Alt-c', 'codeBlock'],
+    ] as const
+  ).map(([key, command]) => ({ key, run: (view: EditorView) => runFormat(view, command) })),
+);
+
+/** Tab and Shift+Tab move between a table's cells; anywhere else they indent and outdent (PRD LIVE-8, EDIT-7). */
+const tableKeymap = keymap.of([
+  { key: 'Tab', run: (view) => runTable(view, 'nextCell') },
+  { key: 'Shift-Tab', run: (view) => runTable(view, 'previousCell') },
+]);
+
+/** The formatting menu's items in order, with their labels; a `null` separates groups. */
+const formatItems: readonly ([FormatCommand, string] | null)[] = [
+  ['bold', 'Bold'],
+  ['italic', 'Italic'],
+  ['code', 'Inline code'],
+  null,
+  ['heading1', 'Heading 1'],
+  ['heading2', 'Heading 2'],
+  ['heading3', 'Heading 3'],
+  ['paragraph', 'Paragraph'],
+  null,
+  ['bulletList', 'Bullet list'],
+  ['numberedList', 'Numbered list'],
+  ['taskList', 'Task list'],
+  ['quote', 'Quote'],
+  null,
+  ['link', 'Link'],
+  ['image', 'Image'],
+  ['table', 'Table'],
+  ['codeBlock', 'Code block'],
+];
+
+/** The table menu's items, shown first while the cursor is in a table. */
+const tableItems: readonly [TableCommand, string][] = [
+  ['addRow', 'Add row below'],
+  ['removeRow', 'Remove row'],
+  ['addColumn', 'Add column right'],
+  ['removeColumn', 'Remove column'],
+];
+
+/**
+ * Builds the right-click menu's items for where the cursor is.
+ * @param view The editor.
+ * @returns The items.
+ */
+function menuItems(view: EditorView): MenuItem[] {
+  const items: MenuItem[] = formatItems.map((item) =>
+    item === null ? null : { label: item[1], run: () => void runFormat(view, item[0]) },
+  );
+  if (!inTable(view.state)) {
+    return items;
+  }
+
+  const table = tableItems.map(([command, label]) => ({ label, run: () => void runTable(view, command) }));
+  return [...table, null, ...items];
+}
+
+/**
+ * Moves the cursor to where the user right-clicked, unless the click is inside the selection, so the menu's commands
+ * act on what was clicked.
+ * @param event The right-click.
+ * @param view The editor.
+ */
+function placeCursor(event: MouseEvent, view: EditorView): void {
+  const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
+  const ranges = view.state.selection.ranges;
+  if (position !== null && !ranges.some((range) => range.from <= position && position <= range.to)) {
+    view.dispatch({ selection: { anchor: position } });
+  }
+}
+
+/** The right-click menu, in Live Preview and Source modes (PRD LIVE-7). */
+const formatMenu = EditorView.domEventHandlers({
+  contextmenu: (event, view) => {
+    placeCursor(event, view);
+    openMenu(event, menuItems(view));
+    return true;
+  },
+});
+
+/**
+ * The formatting and table shortcuts and the right-click menu. The shortcuts come before CodeMirror's own keys, whose
+ * Ctrl+I would otherwise select the enclosing syntax and whose Tab would indent.
+ */
+export const formatBindings: Extension = [Prec.high(formatKeymap), Prec.high(tableKeymap), formatMenu];

@@ -59,32 +59,8 @@ internal static class MarkdownPipelineFactory
     private static void WriteAlertTitle(HtmlRenderer renderer, StringSlice kind)
     {
         renderer.Write("<p class=\"markdown-alert-title\">");
-        renderer.WriteEscape(TitleOf(kind.ToString()));
+        renderer.WriteEscape(AlertTitles.Of(kind.ToString()));
         renderer.WriteLine("</p>");
-    }
-
-    /// <summary>
-    /// Gives the title GitHub shows for an alert kind.
-    /// </summary>
-    /// <param name="kind">The alert's kind as written.</param>
-    /// <returns>The title.</returns>
-    private static string TitleOf(string kind)
-    {
-        return kind.ToUpperInvariant() switch
-        {
-            "NOTE" =>
-                "Note",
-            "TIP" =>
-                "Tip",
-            "IMPORTANT" =>
-                "Important",
-            "WARNING" =>
-                "Warning",
-            "CAUTION" =>
-                "Caution",
-            _ =>
-                kind,
-        };
     }
 
     #endregion

@@ -1,0 +1,5 @@
+[
+  {"from":21,"to":34,"text":"$A = \\pi r^2$","widget":"Inline","html":"<span class=\"math\">\\(A = \\pi r^2\\)</span>"},
+  {"from":37,"to":66,"text":"$$\nV = l \\times w \\times d\n$$","widget":"Block","html":"<div class=\"math\">\n\\[\nV = l \\times w \\times d\n\\]</div>\n"},
+  {"from":68,"to":91,"text":"```math\n\\frac{a}{b}\n```","widget":"Block","html":"<pre><code class=\"language-math\">\\frac{a}{b}\n</code></pre>\n"}
+]

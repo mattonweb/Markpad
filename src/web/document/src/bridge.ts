@@ -5,8 +5,8 @@
 /** Identifies a tab: the workspace's tab identifier, as 32 hexadecimal digits. */
 export type TabId = string;
 
-/** How a tab is shown. Live Preview arrives in milestone 6; until then the host sends `source` for it. */
-export type TabMode = 'read' | 'source' | 'plainText';
+/** How a tab is shown. */
+export type TabMode = 'read' | 'livePreview' | 'source' | 'plainText';
 
 /** One change, against the text before its batch: replace `from` to `to` with `insert`. */
 export interface WireChange {
@@ -44,7 +44,8 @@ export type ShortcutCommand =
   | 'closeTab'
   | 'nextTab'
   | 'previousTab'
-  | 'toggleMode';
+  | 'toggleMode'
+  | 'toggleSource';
 
 /** The user pressed an app shortcut while the page had focus. */
 export interface ShortcutMessage {
@@ -76,6 +77,21 @@ export interface ViewStateMessage {
   readonly scrollTop: number;
 }
 
+/** The cursor left a line the newest Live Preview map does not cover yet: map now, without the pause. */
+export interface MapNowMessage {
+  readonly type: 'mapNow';
+  readonly tabId: TabId;
+}
+
+/** An image the user pasted or dropped, for the host to save in the attachment folder (PRD IMG-9). */
+export interface ImageInsertedMessage {
+  readonly type: 'imageInserted';
+  readonly tabId: TabId;
+  readonly name: string | null;
+  readonly contentType: string;
+  readonly data: string;
+}
+
 /** A message the page sends. */
 export type PageMessage =
   | ReadyMessage
@@ -84,7 +100,9 @@ export type PageMessage =
   | ShortcutMessage
   | ChangesMessage
   | FlushedMessage
-  | ViewStateMessage;
+  | ViewStateMessage
+  | MapNowMessage
+  | ImageInsertedMessage;
 
 /** A tab's rendered HTML, to show in place of what the view shows now. */
 export interface RenderedMessage {
@@ -131,6 +149,41 @@ export interface FlushMessage {
   readonly tabId: TabId;
 }
 
+/**
+ * One Live Preview entry, as a short array: a style with its kind and, for a link, its address; hidden syntax; a
+ * bullet; a task's box, checked (1) or not (0); a widget's HTML, inline (0) or a whole block (1).
+ */
+export type PreviewEntry =
+  | readonly ['s', number, number, string, string?]
+  | readonly ['h', number, number]
+  | readonly ['m', number, number]
+  | readonly ['t', number, number, number]
+  | readonly ['w', number, number, string, number];
+
+/** A tab's Live Preview map, made from the text at `version`, covering `from` to `to` (docs/SDD.md section 4.4). */
+export interface LivePreviewMapMessage {
+  readonly type: 'livePreviewMap';
+  readonly tabId: TabId;
+  readonly version: number;
+  readonly from: number;
+  readonly to: number;
+  readonly entries: readonly PreviewEntry[];
+}
+
+/** Runs a formatting command from the host's toolbar on the shown tab (PRD LIVE-7). */
+export interface CommandMessage {
+  readonly type: 'command';
+  readonly tabId: TabId;
+  readonly command: string;
+}
+
+/** Text to insert at a tab's cursor, such as the link to a pasted image. */
+export interface InsertTextMessage {
+  readonly type: 'insertText';
+  readonly tabId: TabId;
+  readonly text: string;
+}
+
 /** A message the host sends. */
 export type HostMessage =
   | RenderedMessage
@@ -138,4 +191,7 @@ export type HostMessage =
   | LoadMessage
   | SelectMessage
   | CloseMessage
-  | FlushMessage;
+  | FlushMessage
+  | LivePreviewMapMessage
+  | CommandMessage
+  | InsertTextMessage;

@@ -86,6 +86,15 @@ internal static class PageMessageReader
                 ReadEdits(message),
             "flushed" =>
                 ReadFlushed(message),
+            "mapNow" =>
+                new MapRequested { Tab = ReadTab(message) },
+            "imageInserted" =>
+                new ImageInserted
+                {
+                    Tab = ReadTab(message),
+                    FileName = message.GetProperty("name").GetString(),
+                    Content = message.GetProperty("data").GetBytesFromBase64(),
+                },
             "viewState" =>
                 new ViewStateReported
                 {
@@ -173,6 +182,7 @@ internal static class PageMessageReader
             "nextTab" => new ShortcutPressed { Command = ShortcutCommand.NextTab },
             "previousTab" => new ShortcutPressed { Command = ShortcutCommand.PreviousTab },
             "toggleMode" => new ShortcutPressed { Command = ShortcutCommand.ToggleMode },
+            "toggleSource" => new ShortcutPressed { Command = ShortcutCommand.ToggleSource },
             _ => null,
         };
     }

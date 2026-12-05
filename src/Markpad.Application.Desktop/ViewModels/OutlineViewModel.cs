@@ -78,6 +78,27 @@ internal sealed class OutlineViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Updates the outline from a newer map of the same document, which Live Preview makes after each pause in
+    /// typing: an unchanged outline is left alone, and a changed one keeps the highlight at the same place in the list.
+    /// </summary>
+    /// <param name="headings">The headings.</param>
+    public void Refresh(OutlineHeading[] headings)
+    {
+        ArgumentNullException.ThrowIfNull(headings);
+        bool same = headings.Length == this.Headings.Count
+            && this.Headings.Zip(headings).All(static pair => pair.First.Shows(pair.Second));
+        if (same)
+        {
+            return;
+        }
+
+        int selected = this._selectedHeading is null ? -1 : this.Headings.IndexOf(this._selectedHeading);
+        this.Show(headings);
+        OutlineItemViewModel? kept = selected >= 0 && selected < this.Headings.Count ? this.Headings[selected] : null;
+        this.SetProperty(ref this._selectedHeading, kept, nameof(this.SelectedHeading));
+    }
+
+    /// <summary>
     /// Highlights the heading the view is at: the last one that starts at or before the first block in view.
     /// </summary>
     /// <param name="from">The first block in view.</param>

@@ -63,6 +63,37 @@ internal sealed class AtomicFileWriter
         }
     }
 
+    /// <summary>
+    /// Writes a new file the same way, but never replaces one: when a file already has the name, before or during
+    /// the write, nothing is written. Other input and output errors reach the caller.
+    /// </summary>
+    /// <param name="path">The file's full path.</param>
+    /// <param name="bytes">The bytes to write.</param>
+    /// <param name="cancellationToken">A token that cancels the write before the file takes its name.</param>
+    /// <returns>
+    /// <see langword="true"/> when the file was written; <see langword="false"/> when the name is taken.
+    /// </returns>
+    public async Task<bool> TryWriteNewAsync(string path, byte[] bytes, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentNullException.ThrowIfNull(bytes);
+        if (this._fileSystem.File.Exists(path) || this._fileSystem.Directory.Exists(path))
+        {
+            return false;
+        }
+
+        string temporary = TemporaryPathFor(path, this._fileSystem.Path);
+        try
+        {
+            await this.WriteTemporaryAsync(temporary, bytes, cancellationToken).ConfigureAwait(false);
+            return this.TryMoveNew(temporary, path);
+        }
+        finally
+        {
+            this.DeleteLeftover(temporary);
+        }
+    }
+
     #endregion
 
     #region Private Methods
@@ -134,6 +165,25 @@ internal sealed class AtomicFileWriter
         catch (UnauthorizedAccessException)
         {
             // As above.
+        }
+    }
+
+    /// <summary>
+    /// Moves the temporary file to a name no file has, without replacing one that took the name meanwhile.
+    /// </summary>
+    /// <param name="temporary">The temporary file.</param>
+    /// <param name="path">The new file's path.</param>
+    /// <returns><see langword="true"/> when it moved; <see langword="false"/> when the name was taken.</returns>
+    private bool TryMoveNew(string temporary, string path)
+    {
+        try
+        {
+            this._fileSystem.File.Move(temporary, path, overwrite: false);
+            return true;
+        }
+        catch (IOException) when (this._fileSystem.File.Exists(path))
+        {
+            return false;
         }
     }
 
