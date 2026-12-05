@@ -1001,6 +1001,63 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   colors by kind, which Read mode has; and the status bar. Pipe tables cost Markdig about 47 ms to parse per 100 KB
   of tables, so a document made mostly of large tables maps more slowly than spike 6's measurements.
 
+### 12.7 Milestone 7 as built
+
+Milestone 7 (2026-12-05) adds the Obsidian syntax: wikilinks, embeds of images and notes, callouts, comments, tags
+and block identifiers. Each one is parsed, written as HTML and mapped for Live Preview, and wikilinks resolve across
+a vault. Highlights were already built with Markdig's emphasis extras. A pasted or dropped image now goes in the
+folder the vault's `.obsidian/app.json` names. In the window, an invented vault showed wikilinks, an unresolved link,
+tags, a hidden comment, callouts in their kinds' colors, a nested callout and two embedded sections, in Live Preview
+and in Read mode. Ctrl+click on `[[#Callouts]]` moved to the heading, a folded `[!faq]-` callout opened on a click,
+and clicking `[[Seed list]]` opened the note in a tab. Saving an image into a vault was checked by unit tests only,
+not in the window. Where it differs from section 4.2 and the sections above:
+
+- **Callouts replace Markdig's alert blocks**, so `UseAlertBlocks` is gone. A quote whose first line starts with
+  `[!kind]` becomes a `CalloutBlock`, a `QuoteBlock`, after parsing, at any depth. The HTML keeps GitHub's classes,
+  `markdown-alert markdown-alert-<kind>` and `markdown-alert-title`, rather than `div.callout`, so GitHub alerts
+  render as before and github-markdown-css styles them. `important` and `caution` stay GitHub's kinds rather than
+  Obsidian's aliases. The other aliases map to Obsidian's 13 kinds, and an unknown kind shows as a note. A callout
+  with no title shows its kind as written, with a capital letter. A foldable callout is `<details>`, open for `+`;
+  Live Preview shows every callout open.
+- **A note embed is a block only when it is alone in its paragraph**; elsewhere `![[Note]]` shows as a link. It is a
+  `<div class="markdown-embed">` holding a link to the note, then the note's text with its links rewritten to read
+  from the shown document's folder. It stops with a visible line (`markdown-embed-stopped`) for a note not found, a
+  cycle, a fourth level, a note over 1 MB, or a heading or block the note does not have. A file that is not Markdown
+  shows as a link. In Live Preview a note embed is a block widget made again on every map, so a change to the
+  embedded note shows at the next map.
+- **An image embed takes a size** as `![[tomato.png|300]]` or `|300x200`; any other label is its alternative text.
+  An image named without a folder that is not beside the document is looked for in the vault (PRD IMG-2), for a
+  Markdown image as well as an embed.
+- **Link resolution runs on the rendering thread**, not a background one. The index is built on first use and
+  rebuilt on a miss only when it is more than 5 seconds old, so a note written since shows within 5 seconds rather
+  than on the next render. Vault roots are cached for 5 seconds, and at most 8 vaults are indexed. A name with a
+  folder is tried beside the document first, then from the vault's root. `.md` is added unless the name ends in `.md`
+  or `.markdown`. A name with a drive, or a character Windows refuses, stays unresolved. An unresolved link keeps the
+  written name as its address, and Ctrl+click on it says it was not found. A link to a note on another drive, which
+  only a junction makes, gets a `file:` address that the sanitizer drops.
+- **Headings and blocks.** `[[Note#Heading]]` addresses the heading by its GitHub anchor, but following it opens the
+  note without scrolling to the heading yet. `[[#Heading]]` in the same document moves to the heading in both modes;
+  Live Preview finds it through the outline, so a footnote or block anchor there gives a notice instead. `^id` gives
+  its block the `id` `^id`; in a list item the item takes it, and in a heading it stays text, so a heading keeps its
+  anchor. A heading holding a tag or a wikilink gets its anchor again after parsing, since Markdig's identifiers leave
+  out inlines they do not know.
+- **A wikilink shows its target as written**, as `Seed list#Tomatoes`, not as Obsidian's `Seed list > Tomatoes`.
+- **An unclosed `%%` hides the rest of the document**, as in Obsidian. A comment inside a paragraph leaves the spaces
+  around it.
+- **Live Preview** styles a wikilink as `wikilink` or `unresolved`, with its address for Ctrl+click, and a tag as a
+  pill. Callouts take their kind's color (`cm-lp-callout-<kind>`) and style their title; one with no title shows its
+  kind as an inline widget over the marker. Widgets now carry their links, so Ctrl+click follows a link in a table
+  cell or an embed. A nested quote hides its own `>` on each line; milestone 6's map hid the outer one twice. A table's
+  widget keeps its links' resolution until the table's text changes.
+- **The vault's attachment folder** comes from `IVaultReader` in `Adapter.Markdown`, so `Orchestrator.Workspace` now
+  references it. A missing setting or `/` means the vault's folder; `./folder` is beside the note; anything else is
+  from the vault's folder. A folder outside the vault, or an `app.json` that cannot be read, means the vault's folder.
+  Outside a vault the folder is `assets`, as before. The image is linked with a relative Markdown link, never a
+  wikilink, whatever the vault's link setting.
+- **Not built yet:** scrolling to a heading in another note, hover previews of links, and what milestones 5 and 6
+  left: the status bar, the side view and reopening a closed tab. No test covers the index visiting a junction's
+  folder once, since the fake file system has no junctions.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
