@@ -9,6 +9,9 @@ using Markpad.Adapter.Documents;
 using Markpad.Adapter.Documents.Configuration;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown;
+using Markpad.Adapter.Settings;
+using Markpad.Adapter.Settings.Configuration;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.Services;
 using Markpad.Application.Desktop.ViewModels;
@@ -43,6 +46,7 @@ internal sealed partial class App : Avalonia.Application
             window.Page.Start(services.GetRequiredService<PageResourceServer>());
             MainWindowViewModel viewModel = new MainWindowViewModel(
                 services.GetRequiredService<IWorkspace>(),
+                services.GetRequiredService<IRecentFiles>(),
                 services.GetRequiredService<DocumentRenderer>(),
                 services.GetRequiredService<DocumentExporter>(),
                 window.Page,
@@ -69,6 +73,7 @@ internal sealed partial class App : Avalonia.Application
         ServiceCollection services = new ServiceCollection();
         services.AddMarkdownAdapter();
         services.AddDocumentsAdapter(CreateDocumentsOptions());
+        services.AddSettingsAdapter(new SettingsOptions { StateFolder = new StateFolder(LocalMarkpadFolder()) });
         services.AddWorkspaceOrchestrator(new WorkspaceOptions { RestoreSession = true });
         services.AddExportOrchestrator();
         services.AddSingleton<DocumentRenderer>();
@@ -86,12 +91,22 @@ internal sealed partial class App : Avalonia.Application
     /// <returns>The options.</returns>
     private static DocumentsOptions CreateDocumentsOptions()
     {
-        string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return new DocumentsOptions
         {
             FallbackCodePage = new CodePage(CultureInfo.CurrentCulture.TextInfo.ANSICodePage),
-            SessionFolder = new FolderPath(Path.Combine(localData, "Markpad", "Session")),
+            SessionFolder = new FolderPath(Path.Combine(LocalMarkpadFolder(), "Session")),
         };
+    }
+
+    /// <summary>
+    /// Gets Markpad's folder in the local, unsynced application-data folder, which holds the session store and the
+    /// app state (PRD SESS-7, docs/SDD.md section 7).
+    /// </summary>
+    /// <returns>The folder's path.</returns>
+    private static string LocalMarkpadFolder()
+    {
+        string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Path.Combine(localData, "Markpad");
     }
 
     #endregion Private Methods

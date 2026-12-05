@@ -29,9 +29,20 @@ internal sealed class MainWindowViewModel : ObservableObject
     private readonly WindowParts _parts;
 
     /// <summary>
+    /// The recent-files list, read at start.
+    /// </summary>
+    private readonly IRecentFiles _recent;
+
+    /// <summary>
     /// The selected tab's render, whose links the page reports, or <see langword="null"/>.
     /// </summary>
     private RenderedDocument? _shown;
+
+    /// <summary>
+    /// Whether the start has restored the session, so an empty window means there is nothing open rather than
+    /// nothing restored yet.
+    /// </summary>
+    private bool _started;
 
     #region Constructors
 
@@ -39,12 +50,14 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="MainWindowViewModel"/> class.
     /// </summary>
     /// <param name="workspace">Holds the tabs and their text.</param>
+    /// <param name="recent">The recent files, which the start screen shows.</param>
     /// <param name="renderer">Renders documents.</param>
     /// <param name="exporter">Exports the selected tab to HTML.</param>
     /// <param name="page">The document page.</param>
     /// <param name="window">The window's dialogs and Windows' handlers.</param>
     public MainWindowViewModel(
         IWorkspace workspace,
+        IRecentFiles recent,
         DocumentRenderer renderer,
         DocumentExporter exporter,
         IDocumentPage page,
@@ -53,6 +66,8 @@ internal sealed class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(page);
         this._workspace = workspace;
+        this._recent = recent;
+        this.Start = new StartViewModel(recent);
         this._parts = new WindowParts
         {
             Window = window,
@@ -68,6 +83,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             new WindowBars { Tabs = this.TabStrip, Notice = this.NoticeBar },
             this.ShowAsync);
         this.TabStrip.SelectionChanged += this.OnSelectionChanged;
+        this.TabStrip.PropertyChanged += (_, e) => this.OnTabStripChanged(e.PropertyName);
         page.MessageReceived += this.OnPageMessage;
         this._workspace.Noticed += this.OnWorkspaceNotice;
     }
@@ -96,6 +112,17 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// </summary>
     public TabCommandsViewModel Commands { get; }
 
+    /// <summary>
+    /// Gets the start screen.
+    /// </summary>
+    public StartViewModel Start { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the window shows the start screen: once the session is restored, whenever no
+    /// tab is open.
+    /// </summary>
+    public bool ShowsStartScreen => this._started && !this.TabStrip.HasTabs;
+
     #endregion Properties
 
     #region Public Methods
@@ -108,6 +135,7 @@ internal sealed class MainWindowViewModel : ObservableObject
     public async Task StartAsync(string[] paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
+        await this._recent.LoadAsync().ConfigureAwait(true);
         TabId? selected = await this._workspace.RestoreAsync().ConfigureAwait(true);
         foreach (TabSnapshot tab in this._workspace.Tabs)
         {
@@ -119,6 +147,9 @@ internal sealed class MainWindowViewModel : ObservableObject
         {
             await this.Commands.OpenPathAsync(path).ConfigureAwait(true);
         }
+
+        this._started = true;
+        this.OnPropertyChanged(nameof(this.ShowsStartScreen));
     }
 
     /// <summary>
@@ -140,6 +171,18 @@ internal sealed class MainWindowViewModel : ObservableObject
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Shows or hides the start screen as the last tab closes or the first one opens.
+    /// </summary>
+    /// <param name="property">The tab strip's property that changed.</param>
+    private void OnTabStripChanged(string? property)
+    {
+        if (property == nameof(TabStripViewModel.HasTabs))
+        {
+            this.OnPropertyChanged(nameof(this.ShowsStartScreen));
+        }
+    }
 
     /// <summary>
     /// Shows a newly selected tab, or clears the window when the last tab closed.
@@ -179,7 +222,13 @@ internal sealed class MainWindowViewModel : ObservableObject
         }
 
         tab.Update(snapshot);
-        this._shown = await this._parts.Presenter.PresentAsync(snapshot).ConfigureAwait(true);
+        RenderedDocument? shown = await this._parts.Presenter.PresentAsync(snapshot).ConfigureAwait(true);
+        if (this.TabStrip.SelectedTab != tab)
+        {
+            return;
+        }
+
+        this._shown = shown;
         this.NoticeBar.Show(Notices.Shown(snapshot, this._shown), snapshot.Disk == DiskState.ChangedOnDisk);
         this.Outline.Show(this._shown?.Outline ?? []);
     }

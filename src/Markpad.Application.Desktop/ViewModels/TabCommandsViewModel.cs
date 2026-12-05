@@ -139,6 +139,21 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Opens a file from the start screen's recent files. A file that is gone is refused, and the workspace takes it
+    /// off the list.
+    /// </summary>
+    /// <param name="file">The file's card.</param>
+    /// <returns>A task that completes when the tab is shown or the notice says why not.</returns>
+    [RelayCommand]
+    private async Task OpenRecentAsync(RecentFileViewModel? file)
+    {
+        if (file is not null)
+        {
+            await this.OpenDocumentAsync(file.Path).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
     /// Opens an empty untitled Markdown tab (PRD TAB-2).
     /// </summary>
     [RelayCommand]

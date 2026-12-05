@@ -29,6 +29,9 @@
           <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0A000000" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#FFF4CE" />
           <SolidColorBrush x:Key="MarkpadTabSelectedBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MarkpadStartBackground" Color="#FAFAFA" />
+          <SolidColorBrush x:Key="MarkpadCardBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MarkpadCardBorder" Color="#E3E3E3" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="MarkpadChromeBackground" Color="#202020" />
@@ -38,6 +41,9 @@
           <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0AFFFFFF" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#433519" />
           <SolidColorBrush x:Key="MarkpadTabSelectedBackground" Color="#2C2C2C" />
+          <SolidColorBrush x:Key="MarkpadStartBackground" Color="#1C1C1C" />
+          <SolidColorBrush x:Key="MarkpadCardBackground" Color="#262626" />
+          <SolidColorBrush x:Key="MarkpadCardBorder" Color="#333333" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
       <SolidColorBrush x:Key="MarkpadCloseHoverBackground" Color="#C42B1C" />
@@ -94,6 +100,9 @@
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="10,5" />
       <Setter Property="Foreground" Value="{DynamicResource MarkpadChromeForeground}" />
+    </Style>
+    <Style Selector="Button.toolbar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="Grid#TitleBar.inactive Button.toolbar">
       <Setter Property="Foreground" Value="{DynamicResource MarkpadChromeInactiveForeground}" />
@@ -226,17 +235,25 @@
                              Margin="0,0,12,0" />
       </DockPanel>
     </Border>
-    <Grid ColumnDefinitions="240,Auto,*">
-      <ListBox Grid.Column="0" ItemsSource="{Binding Outline.Headings}" SelectedItem="{Binding Outline.SelectedHeading}"
-               Background="Transparent" AutomationProperties.Name="Outline">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:OutlineItemViewModel">
-            <TextBlock Text="{Binding Text}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis" />
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-      <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent" />
-      <views:DocumentView x:Name="Page" Grid.Column="2" />
-    </Grid>
+    <!--
+      The start screen replaces the outline and the page while no tab is open. The page is hidden rather than
+      covered, because the WebView is a native window that Avalonia content cannot draw over.
+    -->
+    <Panel>
+      <views:StartView IsVisible="{Binding ShowsStartScreen}" />
+      <Grid ColumnDefinitions="240,Auto,*" IsVisible="{Binding TabStrip.HasTabs}">
+        <ListBox Grid.Column="0" ItemsSource="{Binding Outline.Headings}"
+                 SelectedItem="{Binding Outline.SelectedHeading}"
+                 Background="Transparent" AutomationProperties.Name="Outline">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:OutlineItemViewModel">
+              <TextBlock Text="{Binding Text}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent" />
+        <views:DocumentView x:Name="Page" Grid.Column="2" />
+      </Grid>
+    </Panel>
   </DockPanel>
 </Window>

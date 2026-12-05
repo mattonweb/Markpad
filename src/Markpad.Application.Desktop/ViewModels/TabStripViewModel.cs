@@ -15,6 +15,18 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// </summary>
 internal sealed partial class TabStripViewModel : ObservableObject
 {
+    #region Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TabStripViewModel"/> class.
+    /// </summary>
+    public TabStripViewModel()
+    {
+        this.Tabs.CollectionChanged += (_, _) => this.OnPropertyChanged(nameof(this.HasTabs));
+    }
+
+    #endregion Constructors
+
     #region Events
 
     /// <summary>
@@ -30,6 +42,11 @@ internal sealed partial class TabStripViewModel : ObservableObject
     /// Gets the open tabs, in tab-strip order.
     /// </summary>
     public ObservableCollection<TabViewModel> Tabs { get; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether any tab is open; with none, the window shows the start screen.
+    /// </summary>
+    public bool HasTabs => this.Tabs.Count > 0;
 
     /// <summary>
     /// Gets or sets the selected tab. CommunityToolkit.Mvvm's source generator requires the partial property.

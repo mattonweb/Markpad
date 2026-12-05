@@ -4,6 +4,7 @@ using System;
 using System.IO.Abstractions;
 using Markpad.Adapter.Documents;
 using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Settings;
 using Markpad.Orchestrator.Workspace;
 using Markpad.Orchestrator.Workspace.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,6 +37,7 @@ internal static class WorkspaceTestHost
         services.AddSingleton(fileSystem);
         services.AddSingleton<TimeProvider>(clock);
         services.AddDocumentsAdapter(DocumentsAdapterTestHost.Options);
+        services.AddSettingsAdapter(SettingsTestHost.Options);
         services.AddSingleton<IDocumentWatcher>(watcher);
         services.AddWorkspaceOrchestrator(new WorkspaceOptions { RestoreSession = restoreSession });
         return services.BuildServiceProvider();

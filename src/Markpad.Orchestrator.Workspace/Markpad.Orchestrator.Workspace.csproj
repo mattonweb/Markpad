@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Markpad.Adapter.Documents\Markpad.Adapter.Documents.csproj" />
+    <ProjectReference Include="..\Markpad.Adapter.Settings\Markpad.Adapter.Settings.csproj" />
   </ItemGroup>
 
   <ItemGroup>

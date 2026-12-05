@@ -49,6 +49,11 @@ internal sealed class Workspace : IWorkspace
     private readonly SessionWriter _writer;
 
     /// <summary>
+    /// The recent-files list, which records each file opened or saved.
+    /// </summary>
+    private readonly RecentFiles _recent;
+
+    /// <summary>
     /// The workspace's options.
     /// </summary>
     private readonly WorkspaceOptions _options;
@@ -66,6 +71,7 @@ internal sealed class Workspace : IWorkspace
     /// <param name="book">Holds every tab's session.</param>
     /// <param name="watches">Watches each tab's file.</param>
     /// <param name="writer">Writes the session store.</param>
+    /// <param name="recent">The recent-files list, which records each file opened or saved.</param>
     /// <param name="options">The workspace's options.</param>
     public Workspace(
         IDocumentStore documents,
@@ -74,6 +80,7 @@ internal sealed class Workspace : IWorkspace
         SessionBook book,
         DiskWatches watches,
         SessionWriter writer,
+        RecentFiles recent,
         WorkspaceOptions options)
     {
         ArgumentNullException.ThrowIfNull(documents);
@@ -82,6 +89,7 @@ internal sealed class Workspace : IWorkspace
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(watches);
         ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(recent);
         ArgumentNullException.ThrowIfNull(options);
         this._documents = documents;
         this._applier = applier;
@@ -89,6 +97,7 @@ internal sealed class Workspace : IWorkspace
         this._book = book;
         this._watches = watches;
         this._writer = writer;
+        this._recent = recent;
         this._options = options;
     }
 
@@ -119,9 +128,11 @@ internal sealed class Workspace : IWorkspace
         ReadOutcome read = await this._documents.ReadAsync(path, cancellationToken).ConfigureAwait(false);
         if (read.Document is not LoadedDocument document)
         {
+            this.ForgetIfGone(path, read.Status);
             return new OpenOutcome { Status = Refusal(read.Status), Size = read.Size };
         }
 
+        this._recent.Add(document.RealPath);
         DocumentSession? existing = this._book.FindByPath(document.RealPath);
         if (existing is not null)
         {
@@ -291,7 +302,7 @@ internal sealed class Workspace : IWorkspace
     /// <inheritdoc/>
     public Task FlushAsync(CancellationToken cancellationToken = default)
     {
-        return this._writer.FlushAsync(cancellationToken);
+        return Task.WhenAll(this._writer.FlushAsync(cancellationToken), this._recent.FlushAsync());
     }
 
     #endregion
@@ -399,11 +410,25 @@ internal sealed class Workspace : IWorkspace
         }
 
         this._writer.TextChanged(session.Id);
+        this._recent.Add(path);
         return new TabSaveOutcome
         {
             Status = TabSaveStatus.Saved,
             Tab = after is null ? null : SessionMapper.ToSnapshot(after),
         };
+    }
+
+    /// <summary>
+    /// Takes a file off the recent-files list when opening it found it gone.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <param name="status">How the read went.</param>
+    private void ForgetIfGone(DocumentPath path, ReadStatus status)
+    {
+        if (status == ReadStatus.NotFound)
+        {
+            this._recent.Remove(path);
+        }
     }
 
     /// <summary>

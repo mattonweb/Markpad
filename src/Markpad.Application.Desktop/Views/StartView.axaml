@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Markpad.Application.Desktop.ViewModels"
+             x:Class="Markpad.Application.Desktop.Views.StartView"
+             x:DataType="vm:MainWindowViewModel"
+             Background="{DynamicResource MarkpadStartBackground}">
+  <!--
+    The start screen, shown while no tab is open. It shares the window's view model, so its buttons run the same
+    commands as the title bar and the keyboard shortcuts.
+  -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.glyph">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.start">
+      <Setter Property="Padding" Value="20,9" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Button.start:not(.accent)">
+      <Setter Property="Background" Value="{DynamicResource MarkpadCardBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MarkpadCardBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.recent">
+      <Setter Property="Width" Value="220" />
+      <Setter Property="Height" Value="62" />
+      <Setter Property="Margin" Value="6" />
+      <Setter Property="Padding" Value="16,8" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource MarkpadCardBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MarkpadCardBorder}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel HorizontalAlignment="Center" MaxWidth="720" Margin="24,96,24,24">
+      <TextBlock Text="Open a Markdown file" FontSize="16" HorizontalAlignment="Center" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="0,28,0,0">
+        <Button Classes="start accent" Command="{Binding Commands.OpenFileCommand}"
+                ToolTip.Tip="Open a file (Ctrl+O)" AutomationProperties.Name="Open file">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Classes="glyph" Text="&#xE8B7;" />
+            <TextBlock Text="Open file" FontWeight="SemiBold" />
+          </StackPanel>
+        </Button>
+        <Button Classes="start" Command="{Binding Commands.NewTabCommand}"
+                ToolTip.Tip="New file (Ctrl+N)" AutomationProperties.Name="New file">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Classes="glyph" Text="&#xE710;" />
+            <TextBlock Text="New file" FontWeight="SemiBold" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <StackPanel IsVisible="{Binding Start.HasRecentFiles}" Margin="0,64,0,0">
+        <TextBlock Text="Recent files" HorizontalAlignment="Center" Opacity="0.75" Margin="0,0,0,14" />
+        <ItemsControl ItemsSource="{Binding Start.RecentFiles}" AutomationProperties.Name="Recent files">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel HorizontalAlignment="Center" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RecentFileViewModel">
+              <Button Classes="recent" ToolTip.Tip="{Binding Location}" AutomationProperties.Name="{Binding Name}"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).Commands.OpenRecentCommand}"
+                      CommandParameter="{Binding}">
+                <Grid ColumnDefinitions="Auto,*">
+                  <TextBlock Classes="glyph" Text="&#xE8A5;" FontSize="20" Opacity="0.7" Margin="0,0,14,0" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Location}" FontSize="11" Opacity="0.6"
+                               TextTrimming="LeadingCharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

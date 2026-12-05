@@ -8,12 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 /// <summary>
-/// Registers the workspace orchestrator. The caller registers the documents adapter it works across.
+/// Registers the workspace orchestrator. The caller registers the documents and settings adapters it works across.
 /// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IWorkspace"/> and the services behind it.
+    /// Registers <see cref="IWorkspace"/>, <see cref="IRecentFiles"/> and the services behind them.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="options">The workspace's options.</param>
@@ -29,6 +29,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<SessionBook>();
         services.AddSingleton<DiskWatches>();
         services.AddSingleton<SessionWriter>();
+        services.AddSingleton<RecentFiles>();
+        services.AddSingleton<IRecentFiles>(provider => provider.GetRequiredService<RecentFiles>());
         services.AddSingleton<IWorkspace, Workspace>();
         return services;
     }
