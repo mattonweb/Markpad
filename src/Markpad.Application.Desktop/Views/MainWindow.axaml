@@ -128,20 +128,26 @@
     <Style Selector="ListBox#Tabs ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource MarkpadTabSelectedBackground}" />
     </Style>
-    <Style Selector="Button.tabclose">
+    <Style Selector="Button.tabbutton">
       <Setter Property="Width" Value="24" />
       <Setter Property="Height" Value="24" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="Margin" Value="4,0,0,0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="IsTabStop" Value="False" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.tabclose TextBlock">
+    <Style Selector="Button.tabbutton TextBlock">
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
       <Setter Property="FontSize" Value="8" />
+    </Style>
+    <Style Selector="ListBox#Tabs ListBoxItem Button.tabclose">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ListBox#Tabs ListBoxItem:pointerover Button.tabclose">
+      <Setter Property="Opacity" Value="1" />
     </Style>
   </Window.Styles>
   <!--
@@ -173,10 +179,6 @@
           <MenuFlyout Placement="BottomEdgeAlignedLeft">
             <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding Commands.OpenFileCommand}"
                       ToolTip.Tip="Open a file" />
-            <MenuItem Header="_Save" InputGesture="Ctrl+S" Command="{Binding Commands.SaveCommand}"
-                      ToolTip.Tip="Save the tab" />
-            <MenuItem Header="_Export…" Command="{Binding Commands.ExportHtmlCommand}"
-                      ToolTip.Tip="Export as an HTML web page" />
           </MenuFlyout>
         </Button.Flyout>
       </Button>
@@ -201,7 +203,27 @@
                            VerticalAlignment="Center" />
                 <TextBlock Text="●" Margin="6,0,0,0" FontSize="10" VerticalAlignment="Center"
                            IsVisible="{Binding Modified}" ToolTip.Tip="Unsaved changes" />
-                <Button Classes="tabclose" AutomationProperties.Name="Close tab" ToolTip.Tip="Close (Ctrl+W)"
+                <!-- The document's menu, on the selected tab only, since its commands act on the selected tab. -->
+                <Button Classes="tabbutton" AutomationProperties.Name="Document menu" ToolTip.Tip="Document"
+                        IsVisible="{Binding $parent[ListBoxItem].IsSelected}">
+                  <TextBlock Text="&#xE70D;" />
+                  <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                      <MenuItem Header="_Save" InputGesture="Ctrl+S"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.SaveCommand}" />
+                      <MenuItem Header="Save _as…" InputGesture="Ctrl+Shift+S"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.SaveAsCommand}" />
+                      <MenuItem Header="_Export…" ToolTip.Tip="Export as an HTML web page"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.ExportHtmlCommand}" />
+                      <Separator />
+                      <MenuItem Header="_Close" InputGesture="Ctrl+W"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.CloseTabCommand}"
+                                CommandParameter="{Binding}" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
+                <!-- Shown while the pointer is over the tab; it keeps its space, so tabs do not move. -->
+                <Button Classes="tabbutton tabclose" AutomationProperties.Name="Close tab" ToolTip.Tip="Close (Ctrl+W)"
                         Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.CloseTabCommand}"
                         CommandParameter="{Binding}">
                   <TextBlock Text="&#xE8BB;" />
