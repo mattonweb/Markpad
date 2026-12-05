@@ -1,5 +1,6 @@
 namespace Markpad.Application.Desktop.Bridge;
 
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 
 /// <summary>

@@ -9,6 +9,9 @@ export default defineConfig({
     outDir: '../../Markpad.Application.Desktop/Assets/Web/Document',
     emptyOutDir: true,
     target: 'es2023',
+    // CodeMirror with its Markdown language, which colors HTML, CSS and JavaScript inside Markdown, is about 550 kB.
+    // The page loads it once, from the app itself.
+    chunkSizeWarningLimit: 800,
     rolldownOptions: {
       input: 'document.html',
     },

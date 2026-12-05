@@ -10,13 +10,17 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
     <PackageReference Include="MSTest" Version="4.5.3" />
     <PackageReference Include="TestableIO.System.IO.Abstractions.TestingHelpers" Version="23.1.0" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Markpad.Adapter.Documents\Markpad.Adapter.Documents.csproj" />
     <ProjectReference Include="..\Markpad.Adapter.Markdown\Markpad.Adapter.Markdown.csproj" />
     <ProjectReference Include="..\Markpad.Application.Desktop\Markpad.Application.Desktop.csproj" />
+    <ProjectReference Include="..\Markpad.Orchestrator.Export\Markpad.Orchestrator.Export.csproj" />
+    <ProjectReference Include="..\Markpad.Orchestrator.Workspace\Markpad.Orchestrator.Workspace.csproj" />
   </ItemGroup>
 
   <ItemGroup>

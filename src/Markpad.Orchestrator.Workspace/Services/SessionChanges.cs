@@ -1,0 +1,308 @@
+namespace Markpad.Orchestrator.Workspace.Services;
+
+using System;
+using Markpad.Adapter.Documents.Contracts;
+using Markpad.Orchestrator.Workspace.Contracts;
+using Markpad.Orchestrator.Workspace.Entities;
+
+/// <summary>
+/// The rules that turn one document session into the next: loading, saving, restoring, and the external-change
+/// table in docs/SDD.md section 5.5. Each takes a session and returns a new one, so they hold no state.
+/// </summary>
+internal static class SessionChanges
+{
+    #region Public Methods
+
+    /// <summary>
+    /// Creates the session of an empty untitled tab.
+    /// </summary>
+    /// <param name="id">The tab's identifier.</param>
+    /// <param name="mode">The mode it starts in.</param>
+    /// <param name="order">Its place in the tab strip.</param>
+    /// <returns>The session.</returns>
+    public static DocumentSession Untitled(TabId id, TabMode mode, int order)
+    {
+        return new DocumentSession
+        {
+            Id = id,
+            Text = new DocumentText { Text = SessionText.Empty, LineEndings = LineEndings.None },
+            Version = TextVersion.First,
+            Encoding = CodePage.Utf8,
+            ByteOrderMark = false,
+            Disk = DiskState.Current,
+            ReadOnly = false,
+            HadUnsavedText = false,
+            Mode = mode,
+            Cursor = new TextPosition(0),
+            ScrollTop = new TextPosition(0),
+            Order = order,
+            Selected = false,
+        };
+    }
+
+    /// <summary>
+    /// Creates the session of a tab restored from the store, not loaded until it is selected (PRD SESS-6).
+    /// </summary>
+    /// <param name="state">The tab's entry in the store.</param>
+    /// <param name="order">Its place in the tab strip.</param>
+    /// <param name="selected">Whether it is the selected tab.</param>
+    /// <returns>The session.</returns>
+    public static DocumentSession Restored(TabState state, int order, bool selected)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return Untitled(state.Id, state.Mode, order) with
+        {
+            Path = state.Path,
+            Text = null,
+            Hash = state.Hash,
+            DiskHash = state.Hash,
+            HadUnsavedText = state.Unsaved,
+            Cursor = state.Cursor,
+            ScrollTop = state.ScrollTop,
+            Selected = selected,
+        };
+    }
+
+    /// <summary>
+    /// Gives a session the file's text as read now: the new text, its format, and its hash as both last loaded and
+    /// last seen on disk.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="document">The file as read.</param>
+    /// <returns>The session, loaded.</returns>
+    public static DocumentSession Load(DocumentSession session, LoadedDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(document);
+        DocumentText text = new DocumentText { Text = document.Text, LineEndings = document.Format.LineEndings };
+        return session with
+        {
+            Path = document.RealPath,
+            Text = text,
+            Baseline = text,
+            Version = session.Version.Next(),
+            Encoding = document.Format.Encoding,
+            ByteOrderMark = document.Format.ByteOrderMark,
+            Hash = document.Hash,
+            DiskHash = document.Hash,
+            Disk = DiskState.Current,
+            ReadOnly = document.ReadOnly,
+            HadUnsavedText = false,
+        };
+    }
+
+    /// <summary>
+    /// Records a save: the saved text becomes the text last saved, so typing during the save still counts as a
+    /// change.
+    /// </summary>
+    /// <param name="session">The session as it is now.</param>
+    /// <param name="saved">The text that was written.</param>
+    /// <param name="outcome">The save's outcome, with the hash and real path.</param>
+    /// <returns>The session, saved.</returns>
+    public static DocumentSession Saved(DocumentSession session, DocumentText saved, SaveOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(outcome);
+        return session with
+        {
+            Path = outcome.RealPath,
+            Baseline = saved,
+            Hash = outcome.Hash,
+            DiskHash = outcome.Hash,
+            Disk = DiskState.Current,
+            ReadOnly = false,
+        };
+    }
+
+    /// <summary>
+    /// Loads a restored tab when it is first selected: its unsaved text from the store, compared with its file on
+    /// disk through the external-change table (PRD SESS-5).
+    /// </summary>
+    /// <param name="session">The restored session.</param>
+    /// <param name="unsaved">The tab's unsaved text, or <see langword="null"/> when it has none.</param>
+    /// <param name="disk">The file as read now, or <see langword="null"/> for an untitled tab.</param>
+    /// <returns>The session, loaded.</returns>
+    public static DocumentSession Restore(DocumentSession session, UnsavedText? unsaved, ReadOutcome? disk)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.Text is not null)
+        {
+            return session;
+        }
+
+        DocumentSession onDisk = disk?.Document is LoadedDocument document
+            ? Load(session, document)
+            : session with { Version = session.Version.Next(), Disk = Unavailable(disk) };
+        return unsaved is null ? WithEmptyTextIfNone(onDisk) : WithUnsaved(onDisk, unsaved, session.Hash);
+    }
+
+    /// <summary>
+    /// Gives a session the text an edit produced, as the next version.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="text">The edited text and its line endings.</param>
+    /// <returns>The session, edited.</returns>
+    public static DocumentSession Edited(DocumentSession session, DocumentText text)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session with { Text = text, Version = session.Version.Next() };
+    }
+
+    /// <summary>
+    /// Keeps a session's text after its file changed on disk: the bar's Keep Mine.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <returns>The session, with no bar.</returns>
+    public static DocumentSession KeepMine(DocumentSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Disk == DiskState.ChangedOnDisk ? session with { Disk = DiskState.Current } : session;
+    }
+
+    /// <summary>
+    /// Records a tab's mode, cursor and first line in view.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="mode">The mode.</param>
+    /// <param name="cursor">The cursor's position.</param>
+    /// <param name="scrollTop">The position of the first line in view.</param>
+    /// <returns>The session, with its view.</returns>
+    public static DocumentSession Viewed(
+        DocumentSession session,
+        TabMode mode,
+        TextPosition cursor,
+        TextPosition scrollTop)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session with { Mode = mode, Cursor = cursor, ScrollTop = scrollTop };
+    }
+
+    /// <summary>
+    /// Records a tab's place in the tab strip and whether it is selected.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="order">Its place.</param>
+    /// <param name="selected">The selected tab.</param>
+    /// <returns>The session, arranged.</returns>
+    public static DocumentSession Arranged(DocumentSession session, int order, TabId? selected)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session with { Order = order, Selected = session.Id == selected };
+    }
+
+    /// <summary>
+    /// Applies the external-change table to a change another program made to a tab's file.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="change">The change.</param>
+    /// <returns>The decision.</returns>
+    public static ExternalDecision Decide(DocumentSession session, DiskChange change)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(change);
+        return change.Kind switch
+        {
+            DiskChangeKind.Deleted =>
+                WithDisk(session, DiskState.Missing),
+            DiskChangeKind.TooLarge =>
+                WithDisk(session, DiskState.TooLargeToReload),
+            _ =>
+                DecideContent(session, change.Document),
+        };
+    }
+
+    #endregion
+
+    #region Private Methods
+
+    /// <summary>
+    /// Decides what a change to a file's content means for its tab.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="document">The file as read after the change.</param>
+    /// <returns>The decision.</returns>
+    private static ExternalDecision DecideContent(DocumentSession session, LoadedDocument? document)
+    {
+        bool known = document is null || (document.Hash == session.DiskHash && session.Disk == DiskState.Current);
+        if (session.Text is null || known)
+        {
+            return new ExternalDecision { Session = session };
+        }
+
+        if (document!.Hash == session.Hash)
+        {
+            return WithDisk(session with { DiskHash = document.Hash }, DiskState.Current);
+        }
+
+        return session.Modified
+            ? WithDisk(session with { DiskHash = document.Hash }, DiskState.ChangedOnDisk)
+            : new ExternalDecision { Session = Load(session, document), Notice = NoticeKind.Reloaded };
+    }
+
+    /// <summary>
+    /// Sets a session's disk state, telling the window only when it changed.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="disk">The new disk state.</param>
+    /// <returns>The decision.</returns>
+    private static ExternalDecision WithDisk(DocumentSession session, DiskState disk)
+    {
+        return new ExternalDecision
+        {
+            Session = session with { Disk = disk },
+            Notice = session.Disk == disk ? null : NoticeKind.DiskStateChanged,
+        };
+    }
+
+    /// <summary>
+    /// Gets the disk state of a file that could not be loaded.
+    /// </summary>
+    /// <param name="disk">The read, or <see langword="null"/> for an untitled tab.</param>
+    /// <returns>The disk state.</returns>
+    private static DiskState Unavailable(ReadOutcome? disk)
+    {
+        return disk?.Status switch
+        {
+            null =>
+                DiskState.Current,
+            ReadStatus.TooLarge =>
+                DiskState.TooLargeToReload,
+            _ =>
+                DiskState.Missing,
+        };
+    }
+
+    /// <summary>
+    /// Gives a session that has no text an empty one, as a restored tab whose file has gone has nothing else to show.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <returns>The session, with text.</returns>
+    private static DocumentSession WithEmptyTextIfNone(DocumentSession session)
+    {
+        return session.Text is null
+            ? session with { Text = new DocumentText { Text = SessionText.Empty, LineEndings = LineEndings.None } }
+            : session;
+    }
+
+    /// <summary>
+    /// Puts a tab's unsaved text over its file's: the file's text stays the baseline, and a file that changed since
+    /// the tab's last save shows the bar.
+    /// </summary>
+    /// <param name="session">The session with the file loaded, if it could be.</param>
+    /// <param name="unsaved">The unsaved text.</param>
+    /// <param name="storedHash">The hash the store kept for the file as last loaded or saved.</param>
+    /// <returns>The session, loaded.</returns>
+    private static DocumentSession WithUnsaved(DocumentSession session, UnsavedText unsaved, ContentHash? storedHash)
+    {
+        bool changed = session.Disk == DiskState.Current && session.Hash is not null && session.Hash != storedHash;
+        return session with
+        {
+            Text = new DocumentText { Text = unsaved.Text, LineEndings = unsaved.Format.LineEndings },
+            Encoding = unsaved.Format.Encoding,
+            ByteOrderMark = unsaved.Format.ByteOrderMark,
+            Disk = changed ? DiskState.ChangedOnDisk : session.Disk,
+        };
+    }
+
+    #endregion
+}

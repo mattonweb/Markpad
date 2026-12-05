@@ -1,18 +1,27 @@
 namespace Markpad.Application.Desktop;
 
-using System.Linq;
+using System;
+using System.Globalization;
+using System.IO;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Markpad.Adapter.Documents;
+using Markpad.Adapter.Documents.Configuration;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.Services;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Application.Desktop.Views;
+using Markpad.Orchestrator.Export;
+using Markpad.Orchestrator.Workspace;
+using Markpad.Orchestrator.Workspace.Configuration;
+using Markpad.Orchestrator.Workspace.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
 /// The Avalonia application and Markpad's composition root: it registers the adapters, builds the window and its
-/// view model, and opens the file named on the command line.
+/// view model, and starts the session: the tabs kept at the last quit, then the files named on the command line.
 /// </summary>
 internal sealed partial class App : Avalonia.Application
 {
@@ -33,13 +42,15 @@ internal sealed partial class App : Avalonia.Application
             MainWindow window = new MainWindow();
             window.Page.Start(services.GetRequiredService<PageResourceServer>());
             MainWindowViewModel viewModel = new MainWindowViewModel(
-                services.GetRequiredService<DocumentLoader>(),
+                services.GetRequiredService<IWorkspace>(),
+                services.GetRequiredService<DocumentRenderer>(),
+                services.GetRequiredService<DocumentExporter>(),
                 window.Page,
                 window);
             window.DataContext = viewModel;
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => services.Dispose();
-            OpenFromCommandLine(desktop, viewModel);
+            _ = viewModel.StartAsync(desktop.Args ?? []);
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -57,7 +68,11 @@ internal sealed partial class App : Avalonia.Application
     {
         ServiceCollection services = new ServiceCollection();
         services.AddMarkdownAdapter();
-        services.AddSingleton<DocumentLoader>();
+        services.AddDocumentsAdapter(CreateDocumentsOptions());
+        services.AddWorkspaceOrchestrator(new WorkspaceOptions { RestoreSession = true });
+        services.AddExportOrchestrator();
+        services.AddSingleton<DocumentRenderer>();
+        services.AddSingleton<DocumentExporter>();
         services.AddSingleton<DocumentAssetReader>();
         services.AddSingleton<RenderResources>();
         services.AddSingleton<PageResourceServer>();
@@ -65,19 +80,18 @@ internal sealed partial class App : Avalonia.Application
     }
 
     /// <summary>
-    /// Opens the file named by the first command-line argument, as Explorer passes it.
+    /// Builds the documents adapter's options: the system's ANSI code page for files that are neither UTF-8 nor
+    /// marked (PRD OPEN-8), and the session store in the local, unsynced application-data folder (PRD SESS-7).
     /// </summary>
-    /// <param name="desktop">The app's lifetime, which holds the arguments.</param>
-    /// <param name="viewModel">The window's view model.</param>
-    private static void OpenFromCommandLine(
-        IClassicDesktopStyleApplicationLifetime desktop,
-        MainWindowViewModel viewModel)
+    /// <returns>The options.</returns>
+    private static DocumentsOptions CreateDocumentsOptions()
     {
-        string? path = desktop.Args?.FirstOrDefault();
-        if (path is not null)
+        string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return new DocumentsOptions
         {
-            _ = viewModel.OpenPathAsync(path);
-        }
+            FallbackCodePage = new CodePage(CultureInfo.CurrentCulture.TextInfo.ANSICodePage),
+            SessionFolder = new FolderPath(Path.Combine(localData, "Markpad", "Session")),
+        };
     }
 
     #endregion Private Methods

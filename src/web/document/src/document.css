@@ -14,3 +14,21 @@ body {
 .markdown-body .markpad-empty {
   color: var(--fgColor-muted, #59636e);
 }
+
+/* The editor fills the window and scrolls itself; the rendered view is hidden while it shows. */
+#editor {
+  height: 100vh;
+}
+
+#editor .cm-editor {
+  height: 100%;
+}
+
+#editor .cm-scroller {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 14px;
+}
+
+[hidden] {
+  display: none !important;
+}

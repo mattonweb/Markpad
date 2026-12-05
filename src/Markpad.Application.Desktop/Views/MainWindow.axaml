@@ -5,7 +5,7 @@
         xmlns:views="using:Markpad.Application.Desktop.Views"
         x:Class="Markpad.Application.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="{Binding Title}"
+        Title="{Binding TabStrip.SelectedTab.Name, StringFormat='{}{0} - Markpad', FallbackValue=Markpad, TargetNullValue=Markpad}"
         Width="1200" Height="850" MinWidth="480" MinHeight="320"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource MarkpadChromeBackground}"
@@ -13,7 +13,7 @@
         ExtendClientAreaTitleBarHeightHint="40"
         chrome:WindowDrawnDecorations.TitleBarDecorations="None">
   <!--
-    The window draws its own title bar: the toolbar, the document's name and the caption buttons share one strip.
+    The window draws its own title bar: the toolbar, the tab strip and the caption buttons share one strip.
     ElementRole tells Windows which parts are the title bar and which are the minimize, maximize and close buttons,
     so dragging, double-clicking, Snap and the Windows 11 snap layouts behave as they do on a standard title bar.
     Windows passes a click on a caption button to the button, so each one acts in its Click handler.
@@ -28,6 +28,7 @@
           <SolidColorBrush x:Key="MarkpadCaptionHoverBackground" Color="#0F000000" />
           <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0A000000" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#FFF4CE" />
+          <SolidColorBrush x:Key="MarkpadTabSelectedBackground" Color="#FFFFFF" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="MarkpadChromeBackground" Color="#202020" />
@@ -36,6 +37,7 @@
           <SolidColorBrush x:Key="MarkpadCaptionHoverBackground" Color="#0FFFFFFF" />
           <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0AFFFFFF" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#433519" />
+          <SolidColorBrush x:Key="MarkpadTabSelectedBackground" Color="#2C2C2C" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
       <SolidColorBrush x:Key="MarkpadCloseHoverBackground" Color="#C42B1C" />
@@ -96,21 +98,106 @@
     <Style Selector="Grid#TitleBar.inactive Button.toolbar">
       <Setter Property="Foreground" Value="{DynamicResource MarkpadChromeInactiveForeground}" />
     </Style>
+    <Style Selector="ListBox#Tabs">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="ListBox#Tabs ListBoxItem">
+      <Setter Property="Padding" Value="12,0,4,0" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="CornerRadius" Value="6,6,0,0" />
+      <Setter Property="ToolTip.Tip" Value="{Binding ToolTip}" x:DataType="vm:TabViewModel" />
+    </Style>
+    <Style Selector="ListBox#Tabs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource MarkpadTabSelectedBackground}" />
+    </Style>
+    <Style Selector="ListBox#Tabs ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource MarkpadTabSelectedBackground}" />
+    </Style>
+    <Style Selector="Button.tabclose">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.tabclose TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+      <Setter Property="FontSize" Value="8" />
+    </Style>
   </Window.Styles>
+  <!--
+    Each shortcut is bound here for when the window has the keyboard focus. When the page has it, the page forwards
+    the same keys to the view model (bridge.ts and changes.ts), so both routes run the same commands.
+  -->
   <Window.KeyBindings>
-    <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenFileCommand}" />
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding Commands.OpenFileCommand}" />
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding Commands.NewTabCommand}" />
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding Commands.SaveCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding Commands.SaveAsCommand}" />
+    <KeyBinding Gesture="Ctrl+W" Command="{Binding Commands.CloseTabCommand}" />
+    <KeyBinding Gesture="Ctrl+E" Command="{Binding Commands.ToggleModeCommand}" />
+    <KeyBinding Gesture="Ctrl+Tab" Command="{Binding TabStrip.NextTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding TabStrip.PreviousTabCommand}" />
   </Window.KeyBindings>
   <DockPanel>
-    <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40" ColumnDefinitions="Auto,*,Auto"
+    <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40" ColumnDefinitions="Auto,*,Auto,Auto"
           Background="{DynamicResource MarkpadChromeBackground}"
           Classes.inactive="{Binding !$parent[Window].IsActive}"
           chrome:WindowDecorationProperties.ElementRole="TitleBar">
-      <Button Grid.Column="0" Classes="toolbar" Margin="6,0,0,0" VerticalAlignment="Center" Content="_Open…"
-              Command="{Binding OpenFileCommand}" ToolTip.Tip="Open a Markdown file (Ctrl+O)"
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
+        <Button Classes="toolbar" Content="_Open…" Command="{Binding Commands.OpenFileCommand}"
+                ToolTip.Tip="Open a file (Ctrl+O)" chrome:WindowDecorationProperties.ElementRole="User" />
+        <Button Classes="toolbar" Content="_Save" Command="{Binding Commands.SaveCommand}"
+                ToolTip.Tip="Save the tab (Ctrl+S)" chrome:WindowDecorationProperties.ElementRole="User" />
+        <Button Classes="toolbar" Content="_Export…" Command="{Binding Commands.ExportHtmlCommand}"
+                ToolTip.Tip="Export as an HTML web page" chrome:WindowDecorationProperties.ElementRole="User" />
+      </StackPanel>
+      <!--
+        The tab strip and the New tab button take only the width they need, so the rest of the column stays title bar
+        that drags the window.
+      -->
+      <DockPanel Grid.Column="1" LastChildFill="False" Margin="8,0,0,0">
+        <ListBox x:Name="Tabs" DockPanel.Dock="Left" ItemsSource="{Binding TabStrip.Tabs}"
+                 SelectedItem="{Binding TabStrip.SelectedTab}" AutomationProperties.Name="Tabs"
+                 ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                 chrome:WindowDecorationProperties.ElementRole="User">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:TabViewModel">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" MaxWidth="200" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="●" Margin="6,0,0,0" FontSize="10" VerticalAlignment="Center"
+                           IsVisible="{Binding Modified}" ToolTip.Tip="Unsaved changes" />
+                <Button Classes="tabclose" AutomationProperties.Name="Close tab" ToolTip.Tip="Close (Ctrl+W)"
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.CloseTabCommand}"
+                        CommandParameter="{Binding}">
+                  <TextBlock Text="&#xE8BB;" />
+                </Button>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Button DockPanel.Dock="Left" Classes="toolbar" VerticalAlignment="Center" Margin="4,0,0,0"
+                Command="{Binding Commands.NewTabCommand}" AutomationProperties.Name="New tab"
+                ToolTip.Tip="New tab (Ctrl+N)" chrome:WindowDecorationProperties.ElementRole="User">
+          <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
+        </Button>
+      </DockPanel>
+      <Button Grid.Column="2" Classes="toolbar" VerticalAlignment="Center" Margin="0,0,8,0"
+              Content="{Binding TabStrip.SelectedTab.ModeLabel, FallbackValue=Read}"
+              Command="{Binding Commands.ToggleModeCommand}" ToolTip.Tip="Switch between reading and editing (Ctrl+E)"
               chrome:WindowDecorationProperties.ElementRole="User" />
-      <TextBlock Grid.Column="1" Text="{Binding DocumentName}" Margin="12,0" VerticalAlignment="Center"
-                 TextTrimming="CharacterEllipsis" />
-      <StackPanel Grid.Column="2" Orientation="Horizontal">
+      <StackPanel Grid.Column="3" Orientation="Horizontal">
         <Button x:Name="MinimizeButton" Classes="caption" AutomationProperties.Name="Minimize" Click="OnMinimizeClick"
                 chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
           <TextBlock Text="&#xE921;" />
@@ -125,15 +212,22 @@
         </Button>
       </StackPanel>
     </Grid>
-    <Border DockPanel.Dock="Top" Padding="12,6" IsVisible="{Binding HasNotice}"
+    <Border DockPanel.Dock="Top" Padding="12,6" IsVisible="{Binding NoticeBar.IsVisible}"
             Background="{DynamicResource MarkpadNoticeBackground}">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissNoticeCommand}" />
-        <SelectableTextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button Content="Reload" Command="{Binding Commands.ReloadCommand}"
+                  IsVisible="{Binding NoticeBar.OffersReload}" />
+          <Button Content="Keep Mine" Command="{Binding Commands.KeepMineCommand}"
+                  IsVisible="{Binding NoticeBar.OffersReload}" />
+          <Button Content="Dismiss" Command="{Binding NoticeBar.DismissCommand}" />
+        </StackPanel>
+        <SelectableTextBlock Text="{Binding NoticeBar.Message}" TextWrapping="Wrap" VerticalAlignment="Center"
+                             Margin="0,0,12,0" />
       </DockPanel>
     </Border>
     <Grid ColumnDefinitions="240,Auto,*">
-      <ListBox Grid.Column="0" ItemsSource="{Binding Outline}" SelectedItem="{Binding SelectedHeading}"
+      <ListBox Grid.Column="0" ItemsSource="{Binding Outline.Headings}" SelectedItem="{Binding Outline.SelectedHeading}"
                Background="Transparent" AutomationProperties.Name="Outline">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:OutlineItemViewModel">

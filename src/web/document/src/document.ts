@@ -1,10 +1,13 @@
-// The document page, Read mode only (milestone 2). The host sends rendered HTML; the page patches it in, draws its
-// math, code and diagrams, and reports link clicks and what is in view. It decides nothing about the document: every
-// link that leaves the page goes to the host, which knows what each address resolves to (PRD NAV-3).
+// The document page. In Read mode the host sends rendered HTML; the page patches it in, draws its math, code and
+// diagrams, and reports link clicks and what is in view. In Source and plain-text modes the editor shows the tab's
+// text and sends its edits (editor.ts). The page decides nothing about the document: every link that leaves the page
+// goes to the host, which knows what each address resolves to (PRD NAV-3).
 import morphdom from 'morphdom';
 import type * as Render from '@markpad/render';
 import { blockAt, visibleRange, type BlockBox } from './blocks';
-import type { HostMessage, PageMessage, RenderedMessage, TabId } from './bridge';
+import type { HostMessage, PageMessage, RenderedMessage, SelectMessage, TabId } from './bridge';
+import { shortcutFor } from './changes';
+import { EditorTabs } from './editor';
 import './document.css';
 
 declare global {
@@ -22,6 +25,8 @@ const settleMilliseconds = 120;
 
 const view = document.getElementById('read') as HTMLElement;
 
+const editorElement = document.getElementById('editor') as HTMLElement;
+
 /** Where the host serves the render package from, out of Markpad.Adapter.Markdown. Loaded at run time, not bundled. */
 const renderAddress = '/render/render.js';
 
@@ -29,6 +34,7 @@ const renderAddress = '/render/render.js';
 const renderReady = import(/* @vite-ignore */ renderAddress) as Promise<typeof Render>;
 
 let shownTab: TabId | undefined;
+let readMode = true;
 let settleTimer: number | undefined;
 
 /**
@@ -38,6 +44,12 @@ let settleTimer: number | undefined;
 function send(message: PageMessage): void {
   window.invokeCSharpAction?.(JSON.stringify(message));
 }
+
+const editors = new EditorTabs(editorElement, {
+  sendChanges: (tabId, baseVersion, version, changes) =>
+    send({ type: 'changes', tabId, baseVersion, version, changes }),
+  sendViewState: (tabId, cursor, scrollTop) => send({ type: 'viewState', tabId, cursor, scrollTop }),
+});
 
 /**
  * Handles a message from the host.
@@ -51,7 +63,43 @@ function receive(message: HostMessage): void {
     case 'reveal':
       reveal(message.position);
       break;
+    case 'load':
+      editors.load(message);
+      break;
+    case 'select':
+      select(message);
+      break;
+    case 'close':
+      editors.close(message.tabId);
+      break;
+    case 'flush':
+      send({ type: 'flushed', tabId: message.tabId, version: editors.flush(message.tabId) ?? -1 });
+      break;
   }
+}
+
+/**
+ * Shows a tab in a mode: the editor for Source and plain text, the rendered view for Read, which the host fills with
+ * a `rendered` message.
+ * @param message The tab and mode.
+ */
+function select(message: SelectMessage): void {
+  readMode = message.mode === 'read';
+  view.hidden = !readMode;
+  editorElement.hidden = readMode;
+  if (message.mode === 'read') {
+    editors.hide();
+    if (shownTab !== message.tabId) {
+      view.replaceChildren();
+      window.scrollTo(0, 0);
+    }
+
+    shownTab = message.tabId;
+    return;
+  }
+
+  shownTab = message.tabId;
+  editors.select(message.tabId, message.mode);
 }
 
 /**
@@ -61,11 +109,10 @@ function receive(message: HostMessage): void {
  */
 async function show(message: RenderedMessage): Promise<void> {
   const render = await renderReady;
-  if (shownTab !== message.tabId) {
-    window.scrollTo(0, 0);
+  if (shownTab !== message.tabId || !readMode) {
+    return;
   }
 
-  shownTab = message.tabId;
   morphdom(view, '<main>' + message.body + '</main>', {
     childrenOnly: true,
     onBeforeElUpdated: (from, to) => keepDrawing(render, from, to),
@@ -106,6 +153,11 @@ function keepDrawing(render: typeof Render, from: HTMLElement, to: HTMLElement):
  * @param position The source offset.
  */
 function reveal(position: number): void {
+  if (!readMode) {
+    editors.reveal(position);
+    return;
+  }
+
   const blocks = [...view.querySelectorAll<HTMLElement>('[data-source-from]')];
   const index = blockAt(blocks.map(sourceOffset), position);
   blocks[index]?.scrollIntoView({ block: 'start' });
@@ -145,9 +197,11 @@ function onLinkClick(event: MouseEvent): void {
  * @param event The key press.
  */
 function onKeyDown(event: KeyboardEvent): void {
-  if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'o') {
+  const command = shortcutFor(event);
+  if (command !== undefined) {
     event.preventDefault();
-    send({ type: 'shortcut', command: 'open' });
+    event.stopPropagation();
+    send({ type: 'shortcut', command });
   }
 }
 
@@ -159,7 +213,7 @@ function onScroll(): void {
 
 /** Sends the source offsets of the blocks in view, which the host uses to highlight the outline (PRD NAV-1). */
 function reportVisibleRange(): void {
-  if (shownTab === undefined) {
+  if (shownTab === undefined || !readMode) {
     return;
   }
 
@@ -198,7 +252,7 @@ async function onThemeChanged(): Promise<void> {
 window.markpad = { receive };
 view.addEventListener('click', onLinkClick);
 view.addEventListener('auxclick', onLinkClick);
-document.addEventListener('keydown', onKeyDown);
+document.addEventListener('keydown', onKeyDown, { capture: true });
 window.addEventListener('scroll', onScroll, { passive: true });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void onThemeChanged());
 void renderReady.then(() => send({ type: 'ready' }));

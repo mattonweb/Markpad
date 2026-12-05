@@ -1,7 +1,10 @@
 namespace Markpad.Test.Unit.Application.Desktop.Bridge;
 
+using System;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
+using Markpad.Orchestrator.Workspace.Contracts;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
@@ -10,6 +13,16 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 [TestClass]
 public sealed class PageMessageReaderTests
 {
+    /// <summary>
+    /// The tab every message here is for, as the page writes it: 32 hexadecimal digits.
+    /// </summary>
+    private const string TabHex = "4f1c2b7e9a0d4c3e8b5f6a7d8e9f0a1b";
+
+    /// <summary>
+    /// The same tab, as the host reads it.
+    /// </summary>
+    private static readonly TabId Tab = new TabId(new Guid(TabHex));
+
     #region Public Methods
 
     /// <summary>
@@ -37,14 +50,14 @@ public sealed class PageMessageReaderTests
     public void Read_LinkActivated_ReadsTabAndAddress()
     {
         // Arrange (Given)
-        string body = "{\"type\":\"linkActivated\",\"tabId\":1,\"href\":\"guide.md\"}";
+        string body = "{\"type\":\"linkActivated\",\"tabId\":\"" + TabHex + "\",\"href\":\"guide.md\"}";
 
         // Act (When)
         PageMessage? message = PageMessageReader.Read(body);
 
         // Assert (Then)
         Assert.AreEqual(
-            new LinkActivated { Tab = new TabId(1), Address = new LinkAddress("guide.md") },
+            new LinkActivated { Tab = Tab, Address = new LinkAddress("guide.md") },
             message,
             "The link click should carry its tab and address.");
     }
@@ -56,35 +69,122 @@ public sealed class PageMessageReaderTests
     public void Read_VisibleRange_ReadsOffsets()
     {
         // Arrange (Given)
-        string body = "{\"type\":\"visibleRange\",\"tabId\":1,\"from\":40,\"to\":120}";
+        string body = "{\"type\":\"visibleRange\",\"tabId\":\"" + TabHex + "\",\"from\":40,\"to\":120}";
 
         // Act (When)
         PageMessage? message = PageMessageReader.Read(body);
 
         // Assert (Then)
         Assert.AreEqual(
-            new VisibleRange { Tab = new TabId(1), From = new SourceOffset(40), To = new SourceOffset(120) },
+            new VisibleRange { Tab = Tab, From = new SourceOffset(40), To = new SourceOffset(120) },
             message,
             "The range should carry its tab and offsets.");
     }
 
     /// <summary>
-    /// Unit test to verify that Ctrl+O pressed in the page is read as the Open command.
+    /// Unit test to verify that each shortcut the page forwards is read as its command.
     /// </summary>
+    /// <param name="name">The command's name, as the page writes it.</param>
+    /// <param name="expected">The command's name in the host.</param>
     [TestMethod]
-    public void Read_ShortcutOpen_IsOpen()
+    [DataRow("open", "Open")]
+    [DataRow("save", "Save")]
+    [DataRow("saveAs", "SaveAs")]
+    [DataRow("newTab", "NewTab")]
+    [DataRow("closeTab", "CloseTab")]
+    [DataRow("nextTab", "NextTab")]
+    [DataRow("previousTab", "PreviousTab")]
+    [DataRow("toggleMode", "ToggleMode")]
+    public void Read_Shortcut_IsItsCommand(string name, string expected)
     {
         // Arrange (Given)
-        string body = "{\"type\":\"shortcut\",\"command\":\"open\"}";
+        string body = "{\"type\":\"shortcut\",\"command\":\"" + name + "\"}";
 
         // Act (When)
         PageMessage? message = PageMessageReader.Read(body);
 
         // Assert (Then)
         Assert.AreEqual(
-            new ShortcutPressed { Command = ShortcutCommand.Open },
+            new ShortcutPressed { Command = Enum.Parse<ShortcutCommand>(expected) },
             message,
-            "The shortcut should be Open.");
+            $"'{name}' should be {expected}.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a batch of edits is read with its base version and each change in order.
+    /// </summary>
+    [TestMethod]
+    public void Read_Changes_ReadsBaseVersionAndChanges()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"changes\",\"tabId\":\"" + TabHex + "\",\"baseVersion\":3,\"version\":4,"
+            + "\"changes\":[{\"from\":0,\"to\":0,\"insert\":\"# \"},{\"from\":10,\"to\":14,\"insert\":\"\"}]}";
+
+        // Act (When)
+        EditsSent? edits = PageMessageReader.Read(body) as EditsSent;
+
+        // Assert (Then)
+        Assert.IsNotNull(
+            edits,
+            "The message should be a batch of edits.");
+        Assert.AreEqual(
+            new TextVersion(3),
+            edits.BaseVersion,
+            "The base version should be 3.");
+        Assert.HasCount(
+            2,
+            edits.Changes.Changes,
+            "Both changes should be read.");
+        Assert.AreEqual(
+            new TextChange { From = new TextPosition(10), To = new TextPosition(14), Inserted = SessionText.Empty },
+            edits.Changes.Changes[1],
+            "The second change should delete four characters.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that the page's answer to a flush is read with its version, or none when the page held no
+    /// edits for the tab.
+    /// </summary>
+    /// <param name="version">The version the page wrote.</param>
+    /// <param name="expected">The version read, or -1 for none.</param>
+    [TestMethod]
+    [DataRow(6, 6)]
+    [DataRow(-1, -1)]
+    public void Read_Flushed_ReadsVersion(int version, int expected)
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"flushed\",\"tabId\":\"" + TabHex + "\",\"version\":" + version + "}";
+
+        // Act (When)
+        Flushed? flushed = PageMessageReader.Read(body) as Flushed;
+
+        // Assert (Then)
+        Assert.IsNotNull(
+            flushed,
+            "The message should be a flush answer.");
+        Assert.AreEqual(
+            expected,
+            flushed.Version?.Value ?? -1,
+            $"The version should be {expected}.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a tab's view state is read with its cursor and scroll position.
+    /// </summary>
+    [TestMethod]
+    public void Read_ViewState_ReadsCursorAndScrollTop()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"viewState\",\"tabId\":\"" + TabHex + "\",\"cursor\":52,\"scrollTop\":40}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new ViewStateReported { Tab = Tab, Cursor = new TextPosition(52), ScrollTop = new TextPosition(40) },
+            message,
+            "The view state should carry its tab, cursor and scroll position.");
     }
 
     /// <summary>
@@ -97,13 +197,18 @@ public sealed class PageMessageReaderTests
     [DataRow("[]")]
     [DataRow("{}")]
     [DataRow("{\"type\":\"unknown\"}")]
-    [DataRow("{\"type\":\"linkActivated\",\"tabId\":1}")]
-    [DataRow("{\"type\":\"linkActivated\",\"tabId\":1,\"href\":null}")]
-    [DataRow("{\"type\":\"linkActivated\",\"tabId\":0,\"href\":\"guide.md\"}")]
+    [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"" + TabHex + "\"}")]
+    [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"" + TabHex + "\",\"href\":null}")]
+    [DataRow("{\"type\":\"linkActivated\",\"tabId\":1,\"href\":\"guide.md\"}")]
     [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"1\",\"href\":\"guide.md\"}")]
-    [DataRow("{\"type\":\"visibleRange\",\"tabId\":1,\"from\":-1,\"to\":3}")]
-    [DataRow("{\"type\":\"visibleRange\",\"tabId\":1,\"from\":1.5,\"to\":3}")]
-    [DataRow("{\"type\":\"shortcut\",\"command\":\"save\"}")]
+    [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"00000000000000000000000000000000\",\"href\":\"guide.md\"}")]
+    [DataRow("{\"type\":\"visibleRange\",\"tabId\":\"" + TabHex + "\",\"from\":-1,\"to\":3}")]
+    [DataRow("{\"type\":\"visibleRange\",\"tabId\":\"" + TabHex + "\",\"from\":1.5,\"to\":3}")]
+    [DataRow("{\"type\":\"shortcut\",\"command\":\"reload\"}")]
+    [DataRow("{\"type\":\"changes\",\"tabId\":\"" + TabHex + "\",\"baseVersion\":3,\"version\":5,\"changes\":[]}")]
+    [DataRow("{\"type\":\"changes\",\"tabId\":\"" + TabHex + "\",\"baseVersion\":3,\"version\":4,"
+        + "\"changes\":[{\"from\":4,\"to\":2,\"insert\":\"\"}]}")]
+    [DataRow("{\"type\":\"viewState\",\"tabId\":\"" + TabHex + "\",\"cursor\":-3,\"scrollTop\":0}")]
     public void Read_Malformed_ReturnsNull(string body)
     {
         // Arrange (Given)

@@ -1,0 +1,114 @@
+namespace Markpad.Orchestrator.Workspace.Entities;
+
+using Markpad.Adapter.Documents.Contracts;
+using Markpad.Orchestrator.Workspace.Contracts;
+
+/// <summary>
+/// One tab's document session: the authoritative text, its version, the text last loaded or saved, and what the
+/// workspace knows of the file on disk (docs/SDD.md section 5.3). Each change makes a new value.
+/// </summary>
+internal sealed record DocumentSession
+{
+    /// <summary>
+    /// Gets the tab's identifier.
+    /// </summary>
+    required public TabId Id { get; init; }
+
+    /// <summary>
+    /// Gets the file's real path, or <see langword="null"/> for an untitled tab.
+    /// </summary>
+    public DocumentPath? Path { get; init; }
+
+    /// <summary>
+    /// Gets the text and its line endings, or <see langword="null"/> while a restored tab is not loaded.
+    /// </summary>
+    public DocumentText? Text { get; init; }
+
+    /// <summary>
+    /// Gets the text and line endings last loaded or saved, or <see langword="null"/> for a tab never saved.
+    /// </summary>
+    public DocumentText? Baseline { get; init; }
+
+    /// <summary>
+    /// Gets the version of <see cref="Text"/>.
+    /// </summary>
+    required public TextVersion Version { get; init; }
+
+    /// <summary>
+    /// Gets the file's encoding and byte-order mark, which a save keeps.
+    /// </summary>
+    required public CodePage Encoding { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the file starts with a byte-order mark.
+    /// </summary>
+    required public bool ByteOrderMark { get; init; }
+
+    /// <summary>
+    /// Gets the hash of the file as last loaded or saved, or <see langword="null"/> for a tab never saved.
+    /// </summary>
+    public ContentHash? Hash { get; init; }
+
+    /// <summary>
+    /// Gets the hash of the file as last seen on disk, which a change must differ from to be acted on.
+    /// </summary>
+    public ContentHash? DiskHash { get; init; }
+
+    /// <summary>
+    /// Gets how the file on disk relates to the text.
+    /// </summary>
+    required public DiskState Disk { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the file opened read-only.
+    /// </summary>
+    required public bool ReadOnly { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a restored tab's store says it had unsaved text.
+    /// </summary>
+    required public bool HadUnsavedText { get; init; }
+
+    /// <summary>
+    /// Gets how the tab shows its document.
+    /// </summary>
+    required public TabMode Mode { get; init; }
+
+    /// <summary>
+    /// Gets the cursor's position.
+    /// </summary>
+    required public TextPosition Cursor { get; init; }
+
+    /// <summary>
+    /// Gets the position of the first line in view.
+    /// </summary>
+    required public TextPosition ScrollTop { get; init; }
+
+    /// <summary>
+    /// Gets the tab's place in the tab strip.
+    /// </summary>
+    required public int Order { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the tab is the selected one.
+    /// </summary>
+    required public bool Selected { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the text differs from the text last loaded or saved. An untitled tab is
+    /// modified once it has any text. Strings compare their lengths before their characters.
+    /// </summary>
+    public bool Modified => this.Text is not null && (this.Baseline is null
+        ? this.Text.Text.Value.Length > 0
+        : this.Text.Text != this.Baseline.Text || !this.Text.LineEndings.Equals(this.Baseline.LineEndings));
+
+    /// <summary>
+    /// Gets the format a save writes.
+    /// </summary>
+    public TextFormat Format => new TextFormat
+    {
+        Encoding = this.Encoding,
+        ByteOrderMark = this.ByteOrderMark,
+        LineEndings = this.Text?.LineEndings ?? LineEndings.None,
+    };
+}

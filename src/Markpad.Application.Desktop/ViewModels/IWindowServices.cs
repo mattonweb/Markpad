@@ -2,6 +2,7 @@ namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
 using System.Threading.Tasks;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 
 /// <summary>
@@ -15,6 +16,29 @@ internal interface IWindowServices
     /// </summary>
     /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
     Task<DocumentLocation?> PickDocumentAsync();
+
+    /// <summary>
+    /// Asks the user where to export a document as HTML, and in which form (PRD EXP-1).
+    /// </summary>
+    /// <param name="suggestedName">The file name the dialog suggests.</param>
+    /// <param name="folder">The folder the dialog starts in, or <see langword="null"/> for its own choice.</param>
+    /// <returns>The target, or <see langword="null"/> when the user cancels.</returns>
+    Task<ExportTarget?> PickExportTargetAsync(string suggestedName, string? folder);
+
+    /// <summary>
+    /// Asks the user where to save a tab (PRD SAVE-1).
+    /// </summary>
+    /// <param name="suggestedName">The file name the dialog suggests.</param>
+    /// <param name="folder">The folder the dialog starts in, or <see langword="null"/> for its own choice.</param>
+    /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
+    Task<DocumentPath?> PickSaveTargetAsync(string suggestedName, string? folder);
+
+    /// <summary>
+    /// Asks whether to save a tab's changes before it closes (PRD SESS-4).
+    /// </summary>
+    /// <param name="name">The tab's name.</param>
+    /// <returns>The user's answer.</returns>
+    Task<SaveChoice> AskSaveChangesAsync(string name);
 
     /// <summary>
     /// Shows a link's target and asks the user whether to open it outside Markpad (PRD NAV-3).

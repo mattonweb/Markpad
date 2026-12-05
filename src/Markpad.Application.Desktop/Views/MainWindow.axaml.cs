@@ -10,8 +10,11 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.ViewModels;
+using Markpad.Orchestrator.Export.Contracts;
 
 /// <summary>
 /// The main window: a toolbar, the notice bar, the outline, and the document page. It provides the dialogs and the
@@ -42,6 +45,28 @@ internal sealed partial class MainWindow : Window, IWindowServices
     {
         Patterns = ["*.md", "*.markdown"],
     };
+
+    /// <summary>
+    /// The Export dialog's first file type: one self-contained HTML file.
+    /// </summary>
+    private static readonly FilePickerFileType SingleFilePage = new FilePickerFileType("Web page, single file")
+    {
+        Patterns = ["*.html"],
+    };
+
+    /// <summary>
+    /// The Export dialog's second file type: an HTML file with a folder of images and scripts beside it.
+    /// </summary>
+    private static readonly FilePickerFileType FolderPage = new FilePickerFileType("Web page, with a folder")
+    {
+        Patterns = ["*.html"],
+    };
+
+    /// <summary>
+    /// The view model's quit, which keeps every tab for the next start; <see langword="null"/> until the user closes
+    /// the window. The window closes once it completes.
+    /// </summary>
+    private Task? _quit;
 
     #region Constructors
 
@@ -75,6 +100,56 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     /// <inheritdoc/>
+    public async Task<ExportTarget?> PickExportTargetAsync(string suggestedName, string? folder)
+    {
+        FilePickerSaveOptions options = new FilePickerSaveOptions
+        {
+            Title = "Export as HTML",
+            SuggestedFileName = suggestedName,
+            SuggestedStartLocation = folder is null
+                ? null
+                : await this.StorageProvider.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
+            DefaultExtension = "html",
+            FileTypeChoices = [SingleFilePage, FolderPage],
+            ShowOverwritePrompt = true,
+        };
+        SaveFilePickerResult result = await this.StorageProvider
+            .SaveFilePickerWithResultAsync(options)
+            .ConfigureAwait(true);
+        string? path = result.File?.TryGetLocalPath();
+        ExportForm form = result.SelectedFileType?.Name == FolderPage.Name
+            ? ExportForm.FileAndFolder
+            : ExportForm.SingleFile;
+        return path is null ? null : new ExportTarget { Path = new DocumentPath(path), Form = form };
+    }
+
+    /// <inheritdoc/>
+    public async Task<DocumentPath?> PickSaveTargetAsync(string suggestedName, string? folder)
+    {
+        FilePickerSaveOptions options = new FilePickerSaveOptions
+        {
+            Title = "Save As",
+            SuggestedFileName = suggestedName,
+            SuggestedStartLocation = folder is null
+                ? null
+                : await this.StorageProvider.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
+            DefaultExtension = "md",
+            FileTypeChoices = [MarkdownFiles, FilePickerFileTypes.TextPlain, FilePickerFileTypes.All],
+            ShowOverwritePrompt = true,
+        };
+        IStorageFile? file = await this.StorageProvider.SaveFilePickerAsync(options).ConfigureAwait(true);
+        string? path = file?.TryGetLocalPath();
+        return path is null ? null : new DocumentPath(path);
+    }
+
+    /// <inheritdoc/>
+    public async Task<SaveChoice> AskSaveChangesAsync(string name)
+    {
+        SaveChangesWindow dialog = new SaveChangesWindow(name);
+        return await dialog.ShowDialog<SaveChoice>(this).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
     public async Task<bool> ConfirmOpenAsync(string target)
     {
         ConfirmLinkWindow dialog = new ConfirmLinkWindow(target);
@@ -98,6 +173,23 @@ internal sealed partial class MainWindow : Window, IWindowServices
     #region Protected Methods
 
     /// <inheritdoc/>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnClosing(e);
+        if (this._quit is { IsCompleted: true } || this.DataContext is not MainWindowViewModel viewModel)
+        {
+            return;
+        }
+
+        e.Cancel = true;
+        if (this._quit is null)
+        {
+            this._quit = this.QuitAsync(viewModel);
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -112,6 +204,23 @@ internal sealed partial class MainWindow : Window, IWindowServices
     #endregion Protected Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Waits for the view model to keep every tab, then closes the window for good (PRD SAVE-4).
+    /// </summary>
+    /// <param name="viewModel">The window's view model.</param>
+    /// <returns>A task that completes when the tabs are kept.</returns>
+    private async Task QuitAsync(MainWindowViewModel viewModel)
+    {
+        try
+        {
+            await viewModel.QuitAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            Dispatcher.UIThread.Post(() => this.Close());
+        }
+    }
 
     /// <summary>
     /// Shrinks the window's starting size to fit the screen it opens on. The size in the markup suits a large

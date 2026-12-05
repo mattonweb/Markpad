@@ -5,10 +5,12 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.ViewModels;
+using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// Hosts the WebView that shows the document page, and translates between bridge messages and the view model
@@ -28,9 +30,9 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     private TaskCompletionSource _ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
-    /// The last rendered HTML sent, sent again if the page has to load again.
+    /// Whether the page is loading again after its process ended, so its next readiness is a restart.
     /// </summary>
-    private string? _lastShown;
+    private bool _restarting;
 
     #region Constructors
 
@@ -76,15 +78,37 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// <inheritdoc/>
     public async Task ShowAsync(TabId tab, DocumentVersion version, HtmlFragment body)
     {
-        string script = HostMessageWriter.Rendered(tab, version, body);
-        this._lastShown = script;
-        await this.RunWhenReadyAsync(script).ConfigureAwait(true);
+        await this.RunWhenReadyAsync(HostMessageWriter.Rendered(tab, version, body)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
     public async Task RevealAsync(TabId tab, SourceOffset position)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.Reveal(tab, position)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task LoadAsync(TabSnapshot tab, PageMode mode)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.Load(tab, mode)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task SelectAsync(TabId tab, PageMode mode)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.Select(tab, mode)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task CloseAsync(TabId tab)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.Close(tab)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task FlushAsync(TabId tab)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.Flush(tab)).ConfigureAwait(true);
     }
 
     #endregion Public Methods
@@ -144,7 +168,8 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <summary>
-    /// Reads a message from the page: readiness is handled here, everything else goes to the view model.
+    /// Reads a message from the page: readiness is handled here, and reported as a restart when the page loaded again;
+    /// everything else goes to the view model.
     /// </summary>
     /// <param name="sender">The WebView.</param>
     /// <param name="e">The message.</param>
@@ -154,7 +179,8 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         if (message is PageReady)
         {
             this._ready.TrySetResult();
-            return;
+            message = this._restarting ? new PageRestarted() : null;
+            this._restarting = false;
         }
 
         if (message is not null)
@@ -164,18 +190,16 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <summary>
-    /// Loads the page again after its process ends, and shows the last document again once it is ready.
+    /// Loads the page again after its process ends. Once it is ready the view model sends the selected tab again; the
+    /// workspace holds every tab's text, so at most the last 50 ms of typing is lost (docs/SDD.md section 5.3).
     /// </summary>
     /// <param name="sender">The WebView.</param>
     /// <param name="e">Why the process ended.</param>
     private void OnProcessTerminated(object? sender, WebViewProcessTerminatedEventArgs e)
     {
         this._ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        this._restarting = true;
         this.Web.Navigate(PageAddresses.DocumentPage);
-        if (this._lastShown is not null)
-        {
-            _ = this.RunWhenReadyAsync(this._lastShown);
-        }
     }
 
     /// <summary>

@@ -1,0 +1,151 @@
+namespace Markpad.Application.Desktop.ViewModels;
+
+using System;
+using System.Collections.Immutable;
+using System.Collections.ObjectModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Markpad.Adapter.Documents.Contracts;
+using Markpad.Orchestrator.Workspace.Contracts;
+
+/// <summary>
+/// The tab strip: the open tabs in order and the selected one (PRD TAB-1, TAB-2). Selecting a tab raises
+/// <see cref="SelectionChanged"/>, which the window's view model answers by showing it.
+/// </summary>
+internal sealed partial class TabStripViewModel : ObservableObject
+{
+    #region Events
+
+    /// <summary>
+    /// Raised when another tab is selected, or none is when the last tab closes.
+    /// </summary>
+    public event EventHandler<TabViewModel?>? SelectionChanged;
+
+    #endregion Events
+
+    #region Properties
+
+    /// <summary>
+    /// Gets the open tabs, in tab-strip order.
+    /// </summary>
+    public ObservableCollection<TabViewModel> Tabs { get; } = [];
+
+    /// <summary>
+    /// Gets or sets the selected tab. CommunityToolkit.Mvvm's source generator requires the partial property.
+    /// </summary>
+    [ObservableProperty]
+    public partial TabViewModel? SelectedTab { get; set; }
+
+    /// <summary>
+    /// Gets the tab identifiers in tab-strip order, for the session store.
+    /// </summary>
+    public ImmutableArray<TabId> Order => this.Tabs.Select(tab => tab.Id).ToImmutableArray();
+
+    #endregion Properties
+
+    #region Public Methods
+
+    /// <summary>
+    /// Finds a tab in the strip.
+    /// </summary>
+    /// <param name="tab">The tab's identifier.</param>
+    /// <returns>The tab, or <see langword="null"/> when it is not open.</returns>
+    public TabViewModel? Find(TabId tab)
+    {
+        return this.Tabs.FirstOrDefault(item => item.Id == tab);
+    }
+
+    /// <summary>
+    /// Adds a tab at the end of the strip if it is not there yet, and selects it.
+    /// </summary>
+    /// <param name="tab">The workspace's snapshot of the tab.</param>
+    public void Select(TabSnapshot tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        TabViewModel? item = this.Find(tab.Id);
+        if (item is null)
+        {
+            item = new TabViewModel(tab);
+            this.Tabs.Add(item);
+        }
+
+        this.SelectedTab = item;
+    }
+
+    /// <summary>
+    /// Shows a tab's latest snapshot, if it is open.
+    /// </summary>
+    /// <param name="tab">The snapshot.</param>
+    /// <returns>The tab, or <see langword="null"/> when it is not open.</returns>
+    public TabViewModel? Update(TabSnapshot tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        TabViewModel? item = this.Find(tab.Id);
+        item?.Update(tab);
+        return item;
+    }
+
+    /// <summary>
+    /// Removes a closed tab. When it was selected, the tab after it is selected, or the one before at the end.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    public void Remove(TabViewModel tab)
+    {
+        int index = this.Tabs.IndexOf(tab);
+        bool wasSelected = this.SelectedTab == tab;
+        this.Tabs.Remove(tab);
+        if (wasSelected)
+        {
+            this.SelectedTab = this.Tabs.Count == 0 ? null : this.Tabs[Math.Min(index, this.Tabs.Count - 1)];
+        }
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Raises <see cref="SelectionChanged"/>. CommunityToolkit.Mvvm's source generator requires the partial method.
+    /// </summary>
+    /// <param name="value">The selected tab.</param>
+    partial void OnSelectedTabChanged(TabViewModel? value)
+    {
+        this.SelectionChanged?.Invoke(this, value);
+    }
+
+    /// <summary>
+    /// Selects the next tab, wrapping round to the first (PRD TAB-2).
+    /// </summary>
+    [RelayCommand]
+    private void NextTab()
+    {
+        this.Step(1);
+    }
+
+    /// <summary>
+    /// Selects the previous tab, wrapping round to the last (PRD TAB-2).
+    /// </summary>
+    [RelayCommand]
+    private void PreviousTab()
+    {
+        this.Step(-1);
+    }
+
+    /// <summary>
+    /// Moves the selection along the strip.
+    /// </summary>
+    /// <param name="step">One forward, or one back.</param>
+    private void Step(int step)
+    {
+        if (this.Tabs.Count == 0)
+        {
+            return;
+        }
+
+        int index = this.SelectedTab is null ? 0 : this.Tabs.IndexOf(this.SelectedTab);
+        this.SelectedTab = this.Tabs[(index + step + this.Tabs.Count) % this.Tabs.Count];
+    }
+
+    #endregion Private Methods
+}

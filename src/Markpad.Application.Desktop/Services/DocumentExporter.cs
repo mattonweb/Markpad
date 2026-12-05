@@ -1,0 +1,86 @@
+namespace Markpad.Application.Desktop.Services;
+
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Markpad.Adapter.Documents.Contracts;
+using Markpad.Application.Desktop.ViewModels;
+using Markpad.Orchestrator.Export.Contracts;
+using Markpad.Orchestrator.Workspace.Contracts;
+
+/// <summary>
+/// Exports the shown tab to HTML off the user-interface thread, and says how it went for the notice bar.
+/// </summary>
+internal sealed class DocumentExporter
+{
+    /// <summary>
+    /// Exports documents.
+    /// </summary>
+    private readonly IHtmlExporter _exporter;
+
+    #region Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DocumentExporter"/> class.
+    /// </summary>
+    /// <param name="exporter">Exports documents.</param>
+    public DocumentExporter(IHtmlExporter exporter)
+    {
+        ArgumentNullException.ThrowIfNull(exporter);
+        this._exporter = exporter;
+    }
+
+    #endregion Constructors
+
+    #region Public Methods
+
+    /// <summary>
+    /// Exports a tab's text. Remote images stay links, as on screen, until the setting arrives in milestone 8.
+    /// </summary>
+    /// <param name="tab">The tab, loaded.</param>
+    /// <param name="target">Where to export it, and in which form.</param>
+    /// <returns>The notice that says how the export went.</returns>
+    public async Task<string> ExportAsync(TabSnapshot tab, ExportTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        ArgumentNullException.ThrowIfNull(target);
+        ExportRequest request = new ExportRequest
+        {
+            Text = tab.Text ?? SessionText.Empty,
+            Source = tab.Path,
+            Target = target.Path,
+            Form = target.Form,
+            AllowRemoteImages = true,
+        };
+        ExportOutcome outcome = await Task.Run(() => this._exporter.ExportAsync(request)).ConfigureAwait(true);
+        return NoticeFor(outcome, Path.GetFileName(target.Path.Value));
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Says how an export went.
+    /// </summary>
+    /// <param name="outcome">The export's outcome.</param>
+    /// <param name="name">The HTML file's name.</param>
+    /// <returns>The notice.</returns>
+    private static string NoticeFor(ExportOutcome outcome, string name)
+    {
+        string missing = outcome.ImagesMissing switch
+        {
+            0 => string.Empty,
+            1 => " One image was not found, so the export shows a note in its place.",
+            _ => $" {outcome.ImagesMissing} images were not found, so the export shows a note in their place.",
+        };
+        return outcome.Status switch
+        {
+            ExportStatus.Exported => $"Exported {name}." + missing,
+            ExportStatus.SameAsSource => $"Markpad did not export to {name}: that is the document's own file.",
+            _ => $"Markpad could not export {name}: Windows refused to write it.",
+        };
+    }
+
+    #endregion Private Methods
+}

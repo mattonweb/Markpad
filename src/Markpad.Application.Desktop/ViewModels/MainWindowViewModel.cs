@@ -1,78 +1,75 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
-using System.Collections.ObjectModel;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.Services;
+using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// The main window's state in Read mode: the document shown, its outline, and the notice bar. It routes page
-/// messages to commands and decides nothing about the document: what a link is comes from the renderer.
+/// The main window's state: the tab strip, the selected tab's outline, the notice bar, and the commands. The
+/// workspace holds every tab's text; this routes page messages to it and decides nothing about a document.
 /// </summary>
-internal sealed partial class MainWindowViewModel : ObservableObject
+internal sealed class MainWindowViewModel : ObservableObject
 {
     /// <summary>
-    /// The app's name, which the window title ends with.
+    /// Holds the tabs and their text.
     /// </summary>
-    private const string AppName = "Markpad";
+    private readonly IWorkspace _workspace;
 
     /// <summary>
-    /// The one tab Read mode has. Tabs arrive in milestone 5.
+    /// The window's services, the page, and what acts on them.
     /// </summary>
-    private static readonly TabId Tab = new TabId(1);
+    private readonly WindowParts _parts;
 
     /// <summary>
-    /// Reads and renders documents.
+    /// The selected tab's render, whose links the page reports, or <see langword="null"/>.
     /// </summary>
-    private readonly DocumentLoader _loader;
-
-    /// <summary>
-    /// The document page.
-    /// </summary>
-    private readonly IDocumentPage _page;
-
-    /// <summary>
-    /// The window's dialogs and Windows' handlers.
-    /// </summary>
-    private readonly IWindowServices _window;
-
-    /// <summary>
-    /// The document shown, or <see langword="null"/> before the first opens.
-    /// </summary>
-    private ShownDocument? _shown;
-
-    /// <summary>
-    /// The outline heading highlighted, the one the view is at or the one the user chose.
-    /// </summary>
-    private OutlineItemViewModel? _selectedHeading;
+    private RenderedDocument? _shown;
 
     #region Constructors
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindowViewModel"/> class.
     /// </summary>
-    /// <param name="loader">Reads and renders documents.</param>
+    /// <param name="workspace">Holds the tabs and their text.</param>
+    /// <param name="renderer">Renders documents.</param>
+    /// <param name="exporter">Exports the selected tab to HTML.</param>
     /// <param name="page">The document page.</param>
     /// <param name="window">The window's dialogs and Windows' handlers.</param>
-    public MainWindowViewModel(DocumentLoader loader, IDocumentPage page, IWindowServices window)
+    public MainWindowViewModel(
+        IWorkspace workspace,
+        DocumentRenderer renderer,
+        DocumentExporter exporter,
+        IDocumentPage page,
+        IWindowServices window)
     {
-        ArgumentNullException.ThrowIfNull(loader);
+        ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(page);
-        ArgumentNullException.ThrowIfNull(window);
-        this._loader = loader;
-        this._page = page;
-        this._window = window;
-        this.Title = AppName;
-        this.DocumentName = string.Empty;
-        this.Notice = string.Empty;
-        this.Outline = [];
-        this._page.MessageReceived += this.OnPageMessage;
+        this._workspace = workspace;
+        this._parts = new WindowParts
+        {
+            Window = window,
+            Presenter = new TabPresenter(page, renderer),
+            Saver = new TabSaver(workspace, window),
+            Links = new LinkFollower(window, this.OpenLinkedFileAsync),
+            Exporter = exporter,
+        };
+        this.Outline = new OutlineViewModel(this.Reveal);
+        this.Commands = new TabCommandsViewModel(
+            workspace,
+            this._parts,
+            new WindowBars { Tabs = this.TabStrip, Notice = this.NoticeBar },
+            this.ShowAsync);
+        this.TabStrip.SelectionChanged += this.OnSelectionChanged;
+        page.MessageReceived += this.OnPageMessage;
+        this._workspace.Noticed += this.OnWorkspaceNotice;
     }
 
     #endregion Constructors
@@ -80,95 +77,64 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     #region Properties
 
     /// <summary>
-    /// Gets the window title: the file's name, then the app's. CommunityToolkit.Mvvm's source generator requires the
-    /// partial property.
+    /// Gets the tab strip.
     /// </summary>
-    [ObservableProperty]
-    public partial string Title { get; private set; }
+    public TabStripViewModel TabStrip { get; } = new TabStripViewModel();
 
     /// <summary>
-    /// Gets the shown file's name, for the window's own title bar, or an empty string when no document is open.
+    /// Gets the notice bar.
     /// </summary>
-    [ObservableProperty]
-    public partial string DocumentName { get; private set; }
+    public NoticeBarViewModel NoticeBar { get; } = new NoticeBarViewModel();
 
     /// <summary>
-    /// Gets the notice bar's message, or an empty string when there is none.
+    /// Gets the selected tab's outline.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNotice))]
-    public partial string Notice { get; private set; }
+    public OutlineViewModel Outline { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the notice bar shows.
+    /// Gets the commands that act on files and tabs.
     /// </summary>
-    public bool HasNotice => this.Notice.Length > 0;
-
-    /// <summary>
-    /// Gets the document's headings (PRD NAV-1).
-    /// </summary>
-    public ObservableCollection<OutlineItemViewModel> Outline { get; }
-
-    /// <summary>
-    /// Gets or sets the highlighted heading. The view sets it when the user chooses a heading, which scrolls the page
-    /// to it; the page's scrolling moves it without scrolling back.
-    /// </summary>
-    public OutlineItemViewModel? SelectedHeading
-    {
-        get => this._selectedHeading;
-        set
-        {
-            if (this.SetProperty(ref this._selectedHeading, value) && value is not null)
-            {
-                _ = this._page.RevealAsync(Tab, value.Position);
-            }
-        }
-    }
+    public TabCommandsViewModel Commands { get; }
 
     #endregion Properties
 
     #region Public Methods
 
     /// <summary>
-    /// Opens a file named on the command line, which may be relative to the current folder.
+    /// Restores the tabs kept at the last quit, then opens the files named on the command line (PRD SESS-1).
     /// </summary>
-    /// <param name="path">The path.</param>
-    /// <returns>A task that completes when the document is shown or the notice says why not.</returns>
-    public async Task OpenPathAsync(string path)
+    /// <param name="paths">The command line's paths, full or relative to the current folder.</param>
+    /// <returns>A task that completes when the selected tab is shown.</returns>
+    public async Task StartAsync(string[] paths)
     {
-        ArgumentNullException.ThrowIfNull(path);
-        DocumentLocation? location = ToLocation(path);
-        if (location is null)
+        ArgumentNullException.ThrowIfNull(paths);
+        TabId? selected = await this._workspace.RestoreAsync().ConfigureAwait(true);
+        foreach (TabSnapshot tab in this._workspace.Tabs)
         {
-            this.Notice = $"Markpad cannot open '{path}': it is not a file path.";
-            return;
+            this.TabStrip.Tabs.Add(new TabViewModel(tab));
         }
 
-        await this.OpenDocumentAsync(location.Value).ConfigureAwait(true);
+        this.TabStrip.SelectedTab = selected is TabId id ? this.TabStrip.Find(id) : this.TabStrip.Tabs.LastOrDefault();
+        foreach (string path in paths)
+        {
+            await this.Commands.OpenPathAsync(path).ConfigureAwait(true);
+        }
     }
 
     /// <summary>
-    /// Opens a document in place of the one shown.
+    /// Keeps every tab for the next start: the selected tab's last edits, the tab order, and the session store's
+    /// pending writes. Quitting never asks about unsaved work (PRD SESS-1, SAVE-4).
     /// </summary>
-    /// <param name="location">The file.</param>
-    /// <returns>A task that completes when the document is shown or the notice says why not.</returns>
-    public async Task OpenDocumentAsync(DocumentLocation location)
+    /// <returns>A task that completes when everything is written.</returns>
+    public async Task QuitAsync()
     {
-        RenderedDocument? document = await this.LoadAsync(location).ConfigureAwait(true);
-        if (document is null)
+        if (this.TabStrip.SelectedTab is { } tab)
         {
-            return;
+            await this._parts.Presenter.FlushAsync(tab.Id).ConfigureAwait(true);
         }
 
-        DocumentVersion version = this._shown is null ? new DocumentVersion(0) : this._shown.Version.Next();
-        this._shown = new ShownDocument { Location = location, Document = document, Version = version };
-        this.DocumentName = Path.GetFileName(location.Value);
-        this.Title = this.DocumentName + " - " + AppName;
-        this.Notice = document.Outcome == RenderOutcome.NestedTooDeeply
-            ? "This document nests too deeply to show. Markpad shows nothing rather than risk running out of memory."
-            : string.Empty;
-        this.ShowOutline(document.Outline);
-        await this._page.ShowAsync(Tab, version, document.Body).ConfigureAwait(true);
+        this._workspace.Arrange(this.TabStrip.Order, this.TabStrip.SelectedTab?.Id);
+        await this._workspace.FlushAsync().ConfigureAwait(true);
     }
 
     #endregion Public Methods
@@ -176,75 +142,98 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     #region Private Methods
 
     /// <summary>
-    /// Reads a path as a full file path.
+    /// Shows a newly selected tab, or clears the window when the last tab closed.
     /// </summary>
-    /// <param name="path">The path, full or relative to the current folder.</param>
-    /// <returns>The location, or <see langword="null"/> when the text is not a path.</returns>
-    private static DocumentLocation? ToLocation(string path)
+    /// <param name="sender">The tab strip.</param>
+    /// <param name="tab">The selected tab.</param>
+    private void OnSelectionChanged(object? sender, TabViewModel? tab)
     {
-        try
+        this._workspace.Arrange(this.TabStrip.Order, tab?.Id);
+        if (tab is not null)
         {
-            return new DocumentLocation(Path.GetFullPath(path));
+            _ = this.ShowAsync(tab);
+            return;
         }
-        catch (ArgumentException)
+
+        this._shown = null;
+        this.NoticeBar.Show(string.Empty);
+        this.Outline.Show([]);
+    }
+
+    /// <summary>
+    /// Shows a tab: loads a restored tab's text the first time, then hands it to the page.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>A task that completes when the page has it.</returns>
+    private async Task ShowAsync(TabViewModel tab)
+    {
+        TabSnapshot? snapshot = this.Find(tab.Id);
+        if (snapshot is not null && snapshot.Text is null)
         {
-            return null;
+            snapshot = await this._workspace.LoadAsync(tab.Id).ConfigureAwait(true);
         }
-        catch (NotSupportedException)
+
+        if (snapshot is null || this.TabStrip.SelectedTab != tab)
         {
-            return null;
+            return;
         }
-        catch (PathTooLongException)
+
+        tab.Update(snapshot);
+        this._shown = await this._parts.Presenter.PresentAsync(snapshot).ConfigureAwait(true);
+        this.NoticeBar.Show(Notices.Shown(snapshot, this._shown), snapshot.Disk == DiskState.ChangedOnDisk);
+        this.Outline.Show(this._shown?.Outline ?? []);
+    }
+
+    /// <summary>
+    /// Opens a Markdown file a link in the page points to, in a tab of its own (PRD NAV-3).
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <returns>A task that completes when the tab is shown or the notice says why not.</returns>
+    private async Task OpenLinkedFileAsync(FilePath path)
+    {
+        await this.Commands.OpenDocumentAsync(new DocumentPath(path.Value)).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Finds a tab's latest snapshot.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>The snapshot, or <see langword="null"/> once the tab is closed.</returns>
+    private TabSnapshot? Find(TabId tab)
+    {
+        return this._workspace.Tabs.FirstOrDefault(snapshot => snapshot.Id == tab);
+    }
+
+    /// <summary>
+    /// Scrolls the selected tab to an outline heading the user chose.
+    /// </summary>
+    /// <param name="position">The heading's offset.</param>
+    private void Reveal(SourceOffset position)
+    {
+        if (this.TabStrip.SelectedTab is { } tab)
         {
-            return null;
+            _ = this._parts.Presenter.RevealAsync(tab.Id, position);
         }
     }
 
     /// <summary>
-    /// Reads and renders a document, putting the reason in the notice bar when it cannot be read.
+    /// Applies a batch of the page's edits. A batch made against the wrong version gives the page the workspace's
+    /// text again (docs/SDD.md section 5.3).
     /// </summary>
-    /// <param name="location">The file.</param>
-    /// <returns>The rendered document, or <see langword="null"/> when it cannot be read.</returns>
-    private async Task<RenderedDocument?> LoadAsync(DocumentLocation location)
+    /// <param name="edits">The edits.</param>
+    private void ApplyEdits(EditsSent edits)
     {
-        try
+        EditOutcome outcome = this._workspace.Edit(edits.Tab, edits.BaseVersion, edits.Changes);
+        if (outcome.Status == EditStatus.Resync && outcome.Tab is { } replaced)
         {
-            return await this._loader.LoadAsync(location).ConfigureAwait(true);
+            _ = this.Commands.ShowReplacedAsync(replaced);
+            return;
         }
-        catch (IOException exception)
-        {
-            this.Notice = $"Markpad cannot open {location.Value}: {exception.Message}";
-            return null;
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            this.Notice = $"Markpad cannot open {location.Value}: {exception.Message}";
-            return null;
-        }
-    }
 
-    /// <summary>
-    /// Replaces the outline with a document's headings.
-    /// </summary>
-    /// <param name="headings">The headings.</param>
-    private void ShowOutline(OutlineHeading[] headings)
-    {
-        this.SetProperty(ref this._selectedHeading, null, nameof(this.SelectedHeading));
-        this.Outline.Clear();
-        foreach (OutlineHeading heading in headings)
+        if (outcome.Tab is { } tab)
         {
-            this.Outline.Add(new OutlineItemViewModel(heading));
+            this.TabStrip.Update(tab);
         }
-    }
-
-    /// <summary>
-    /// Highlights the heading the view is at: the last one that starts at or before the first block in view.
-    /// </summary>
-    /// <param name="from">The first block in view.</param>
-    private void FollowView(SourceOffset from)
-    {
-        OutlineItemViewModel? heading = this.Outline.LastOrDefault(item => item.Position.Value <= from.Value);
-        this.SetProperty(ref this._selectedHeading, heading, nameof(this.SelectedHeading));
     }
 
     /// <summary>
@@ -256,90 +245,108 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     {
         switch (message)
         {
+            case EditsSent edits:
+                this.ApplyEdits(edits);
+                break;
+            case Flushed flushed:
+                this._parts.Presenter.OnFlushed(flushed.Tab);
+                break;
+            case ViewStateReported view when this.Find(view.Tab) is { } tab:
+                this._workspace.UpdateView(view.Tab, tab.Mode, view.Cursor, view.ScrollTop);
+                break;
             case LinkActivated link:
                 _ = this.FollowLinkAsync(link.Address);
                 break;
             case VisibleRange range:
-                this.FollowView(range.From);
+                this.Outline.FollowView(range.From);
                 break;
-            case ShortcutPressed shortcut when shortcut.Command == ShortcutCommand.Open:
-                this.OpenFileCommand.Execute(null);
+            case ShortcutPressed shortcut:
+                this.RunShortcut(shortcut.Command);
+                break;
+            case PageRestarted:
+                this.OnPageRestarted();
                 break;
         }
     }
 
     /// <summary>
-    /// Does what a clicked link calls for, as the renderer resolved it (PRD NAV-3): a Markdown file opens here; a web
-    /// address or another file opens outside Markpad once the user confirms it; a link to nothing says so.
+    /// Runs an app command the page forwarded, because the page had the keyboard focus when it was pressed.
     /// </summary>
-    /// <param name="address">The link's address, as the page reported it.</param>
+    /// <param name="command">The command.</param>
+    private void RunShortcut(ShortcutCommand command)
+    {
+        IRelayCommand action = command switch
+        {
+            ShortcutCommand.Save => this.Commands.SaveCommand,
+            ShortcutCommand.SaveAs => this.Commands.SaveAsCommand,
+            ShortcutCommand.NewTab => this.Commands.NewTabCommand,
+            ShortcutCommand.CloseTab => this.Commands.CloseTabCommand,
+            ShortcutCommand.NextTab => this.TabStrip.NextTabCommand,
+            ShortcutCommand.PreviousTab => this.TabStrip.PreviousTabCommand,
+            ShortcutCommand.ToggleMode => this.Commands.ToggleModeCommand,
+            _ => this.Commands.OpenFileCommand,
+        };
+        if (action.CanExecute(null))
+        {
+            action.Execute(null);
+        }
+    }
+
+    /// <summary>
+    /// Shows the selected tab again after the page loaded again and lost every tab.
+    /// </summary>
+    private void OnPageRestarted()
+    {
+        this._parts.Presenter.Forget();
+        if (this.TabStrip.SelectedTab is { } tab)
+        {
+            _ = this.ShowAsync(tab);
+        }
+    }
+
+    /// <summary>
+    /// Follows a link the page reported, as the selected tab's render resolved it.
+    /// </summary>
+    /// <param name="address">The link's address.</param>
     /// <returns>A task that completes when the link has been followed or refused.</returns>
     private async Task FollowLinkAsync(LinkAddress address)
     {
-        DocumentLink[] links = this._shown is null ? [] : this._shown.Document.Links;
-        DocumentLink? link = links.FirstOrDefault(candidate => candidate.Address == address);
-        switch (link?.Kind)
+        string notice = await this._parts.Links.FollowAsync(this._shown?.Links ?? [], address).ConfigureAwait(true);
+        if (notice.Length > 0)
         {
-            case LinkKind.Document when link.Path is { } path:
-                await this.OpenDocumentAsync(new DocumentLocation(path.Value)).ConfigureAwait(true);
-                break;
-            case LinkKind.Web when link.WebAddress is { } webAddress:
-                await this
-                    .LaunchAsync(webAddress.AbsoluteUri, () => this._window.LaunchAsync(webAddress))
-                    .ConfigureAwait(true);
-                break;
-            case LinkKind.File when link.Path is { } path:
-                await this.LaunchAsync(path.Value, () => this._window.LaunchAsync(path)).ConfigureAwait(true);
-                break;
-            case LinkKind.Unresolved:
-                this.Notice = $"The link's target was not found: {address.Value}";
-                break;
-            case null:
-                this.Notice = $"Markpad cannot follow the link '{address.Value}'.";
-                break;
+            this.NoticeBar.Show(notice);
         }
     }
 
     /// <summary>
-    /// Opens a target outside Markpad once the user confirms it, and says so when Windows refuses it.
+    /// Hands a change the workspace made to a tab's file to the user-interface thread.
     /// </summary>
-    /// <param name="target">The target, as the user sees it.</param>
-    /// <param name="launch">Hands the target to Windows.</param>
-    /// <returns>A task that completes when the target has been opened or refused.</returns>
-    private async Task LaunchAsync(string target, Func<Task<bool>> launch)
+    /// <param name="sender">The workspace.</param>
+    /// <param name="e">The change.</param>
+    private void OnWorkspaceNotice(object? sender, TabNoticeEventArgs e)
     {
-        if (!await this._window.ConfirmOpenAsync(target).ConfigureAwait(true))
+        Dispatcher.UIThread.Post(() => _ = this.ApplyNoticeAsync(e));
+    }
+
+    /// <summary>
+    /// Shows a change the workspace made to a tab after its file changed on disk: the new text after a silent reload,
+    /// or the bar (PRD SAVE-5).
+    /// </summary>
+    /// <param name="e">The change.</param>
+    /// <returns>A task that completes when the window shows it.</returns>
+    private async Task ApplyNoticeAsync(TabNoticeEventArgs e)
+    {
+        if (e.Kind == NoticeKind.Reloaded)
         {
+            await this.Commands.ShowReplacedAsync(e.Tab).ConfigureAwait(true);
             return;
         }
 
-        if (!await launch().ConfigureAwait(true))
+        TabViewModel? item = this.TabStrip.Update(e.Tab);
+        if (item is not null && item == this.TabStrip.SelectedTab)
         {
-            this.Notice = $"Windows could not open {target}.";
+            this.NoticeBar.ShowDisk(e.Tab);
         }
-    }
-
-    /// <summary>
-    /// Asks for a Markdown file and opens it.
-    /// </summary>
-    /// <returns>A task that completes when the document is shown, or the user cancels.</returns>
-    [RelayCommand]
-    private async Task OpenFileAsync()
-    {
-        DocumentLocation? location = await this._window.PickDocumentAsync().ConfigureAwait(true);
-        if (location is not null)
-        {
-            await this.OpenDocumentAsync(location.Value).ConfigureAwait(true);
-        }
-    }
-
-    /// <summary>
-    /// Hides the notice bar.
-    /// </summary>
-    [RelayCommand]
-    private void DismissNotice()
-    {
-        this.Notice = string.Empty;
     }
 
     #endregion Private Methods

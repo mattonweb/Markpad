@@ -2,8 +2,12 @@ namespace Markpad.Application.Desktop.Bridge;
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// Reads the JSON messages the page sends. The page shows document content, so a message is checked field by field
@@ -78,9 +82,78 @@ internal static class PageMessageReader
                 },
             "shortcut" =>
                 ReadShortcut(message),
+            "changes" =>
+                ReadEdits(message),
+            "flushed" =>
+                ReadFlushed(message),
+            "viewState" =>
+                new ViewStateReported
+                {
+                    Tab = ReadTab(message),
+                    Cursor = new TextPosition(message.GetProperty("cursor").GetInt32()),
+                    ScrollTop = new TextPosition(message.GetProperty("scrollTop").GetInt32()),
+                },
             _ =>
                 null,
         };
+    }
+
+    /// <summary>
+    /// Reads a batch of edits. A batch must move the version on by exactly one.
+    /// </summary>
+    /// <param name="message">The message's root object.</param>
+    /// <returns>The message, or <see langword="null"/> when its versions do not follow.</returns>
+    private static EditsSent? ReadEdits(JsonElement message)
+    {
+        int baseVersion = message.GetProperty("baseVersion").GetInt32();
+        if (message.GetProperty("version").GetInt32() != baseVersion + 1)
+        {
+            return null;
+        }
+
+        ImmutableArray<TextChange> changes = message.GetProperty("changes").EnumerateArray()
+            .Select(ReadChange)
+            .ToImmutableArray();
+        return new EditsSent
+        {
+            Tab = ReadTab(message),
+            BaseVersion = new TextVersion(baseVersion),
+            Changes = new ChangeSet { Changes = changes },
+        };
+    }
+
+    /// <summary>
+    /// Reads one change of a batch. A change that ends before it starts is malformed.
+    /// </summary>
+    /// <param name="change">The change's object.</param>
+    /// <returns>The change.</returns>
+    /// <exception cref="FormatException">The change ends before it starts.</exception>
+    private static TextChange ReadChange(JsonElement change)
+    {
+        int from = change.GetProperty("from").GetInt32();
+        int to = change.GetProperty("to").GetInt32();
+        if (to < from)
+        {
+            throw new FormatException("A change ends before it starts.");
+        }
+
+        return new TextChange
+        {
+            From = new TextPosition(from),
+            To = new TextPosition(to),
+            Inserted = new SessionText(ReadString(change, "insert")),
+        };
+    }
+
+    /// <summary>
+    /// Reads the answer to a flush. A negative version means the page does not hold the tab.
+    /// </summary>
+    /// <param name="message">The message's root object.</param>
+    /// <returns>The message.</returns>
+    private static Flushed ReadFlushed(JsonElement message)
+    {
+        int version = message.GetProperty("version").GetInt32();
+        return new Flushed { Tab = ReadTab(message), Version = version < 0 ? null : new TextVersion(version) };
     }
 
     /// <summary>
@@ -92,10 +165,15 @@ internal static class PageMessageReader
     {
         return ReadString(message, "command") switch
         {
-            "open" =>
-                new ShortcutPressed { Command = ShortcutCommand.Open },
-            _ =>
-                null,
+            "open" => new ShortcutPressed { Command = ShortcutCommand.Open },
+            "save" => new ShortcutPressed { Command = ShortcutCommand.Save },
+            "saveAs" => new ShortcutPressed { Command = ShortcutCommand.SaveAs },
+            "newTab" => new ShortcutPressed { Command = ShortcutCommand.NewTab },
+            "closeTab" => new ShortcutPressed { Command = ShortcutCommand.CloseTab },
+            "nextTab" => new ShortcutPressed { Command = ShortcutCommand.NextTab },
+            "previousTab" => new ShortcutPressed { Command = ShortcutCommand.PreviousTab },
+            "toggleMode" => new ShortcutPressed { Command = ShortcutCommand.ToggleMode },
+            _ => null,
         };
     }
 
@@ -104,9 +182,10 @@ internal static class PageMessageReader
     /// </summary>
     /// <param name="message">The message's root object.</param>
     /// <returns>The tab.</returns>
+    /// <exception cref="FormatException">The identifier is not 32 hexadecimal digits.</exception>
     private static TabId ReadTab(JsonElement message)
     {
-        return new TabId(message.GetProperty("tabId").GetInt32());
+        return new TabId(Guid.ParseExact(ReadString(message, "tabId"), "N"));
     }
 
     /// <summary>
