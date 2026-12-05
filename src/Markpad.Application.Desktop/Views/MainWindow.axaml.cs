@@ -76,6 +76,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     public MainWindow()
     {
         this.InitializeComponent();
+        TabDragging.Attach(this.Tabs);
         this.FitToScreen();
     }
 

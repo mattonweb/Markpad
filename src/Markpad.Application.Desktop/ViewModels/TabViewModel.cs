@@ -1,6 +1,7 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
+using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Markpad.Adapter.Documents.Contracts;
@@ -8,28 +9,30 @@ using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// One tab in the tab strip: its name, a dot when it has unsaved changes, and its full path as a tooltip (PRD TAB-1).
-/// The workspace's snapshot is the tab's state; this only shows it.
+/// The workspace's snapshot is the tab's state; this only shows it. An untitled tab is told apart by its number:
+/// Untitled, Untitled 2 and on.
 /// </summary>
 internal sealed partial class TabViewModel : ObservableObject
 {
-    /// <summary>
-    /// What an untitled tab is called.
-    /// </summary>
-    private const string UntitledName = "Untitled";
-
     #region Constructors
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TabViewModel"/> class.
     /// </summary>
     /// <param name="tab">The workspace's snapshot of the tab.</param>
-    public TabViewModel(TabSnapshot tab)
+    /// <param name="untitledNumber">The number the tab shows while it is untitled, from 1.</param>
+    public TabViewModel(TabSnapshot tab, int untitledNumber)
     {
         ArgumentNullException.ThrowIfNull(tab);
+        ArgumentOutOfRangeException.ThrowIfLessThan(untitledNumber, 1);
         this.Id = tab.Id;
+        this.UntitledNumber = untitledNumber;
+        this.UntitledName = untitledNumber == 1
+            ? "Untitled"
+            : "Untitled " + untitledNumber.ToString(CultureInfo.CurrentCulture);
         this.Snapshot = tab;
-        this.Name = NameOf(tab);
-        this.ToolTip = tab.Path?.Value ?? UntitledName;
+        this.Name = this.NameOf(tab);
+        this.ToolTip = tab.Path?.Value ?? this.UntitledName;
     }
 
     #endregion Constructors
@@ -40,6 +43,16 @@ internal sealed partial class TabViewModel : ObservableObject
     /// Gets the tab's identifier.
     /// </summary>
     public TabId Id { get; }
+
+    /// <summary>
+    /// Gets the number the tab shows while it is untitled.
+    /// </summary>
+    public int UntitledNumber { get; }
+
+    /// <summary>
+    /// Gets what the tab is called while it is untitled, which Save As and Export suggest as a file name.
+    /// </summary>
+    public string UntitledName { get; }
 
     /// <summary>
     /// Gets the workspace's latest snapshot of the tab.
@@ -53,13 +66,13 @@ internal sealed partial class TabViewModel : ObservableObject
     public partial TabSnapshot Snapshot { get; private set; }
 
     /// <summary>
-    /// Gets the tab's name: its file's name, or Untitled.
+    /// Gets the tab's name: its file's name, or its untitled name.
     /// </summary>
     [ObservableProperty]
     public partial string Name { get; private set; }
 
     /// <summary>
-    /// Gets the tab's full path, or Untitled.
+    /// Gets the tab's full path, or its untitled name.
     /// </summary>
     [ObservableProperty]
     public partial string ToolTip { get; private set; }
@@ -102,8 +115,8 @@ internal sealed partial class TabViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(tab);
         this.Snapshot = tab;
-        this.Name = NameOf(tab);
-        this.ToolTip = tab.Path?.Value ?? UntitledName;
+        this.Name = this.NameOf(tab);
+        this.ToolTip = tab.Path?.Value ?? this.UntitledName;
     }
 
     #endregion Public Methods
@@ -114,10 +127,10 @@ internal sealed partial class TabViewModel : ObservableObject
     /// Gets a tab's name.
     /// </summary>
     /// <param name="tab">The tab.</param>
-    /// <returns>Its file's name, or Untitled.</returns>
-    private static string NameOf(TabSnapshot tab)
+    /// <returns>Its file's name, or its untitled name.</returns>
+    private string NameOf(TabSnapshot tab)
     {
-        return tab.Path is DocumentPath path ? Path.GetFileName(path.Value) : UntitledName;
+        return tab.Path is DocumentPath path ? Path.GetFileName(path.Value) : this.UntitledName;
     }
 
     #endregion Private Methods

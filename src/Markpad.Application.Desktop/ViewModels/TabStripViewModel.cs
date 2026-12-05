@@ -1,6 +1,7 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -11,10 +12,17 @@ using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// The tab strip: the open tabs in order and the selected one (PRD TAB-1, TAB-2). Selecting a tab raises
-/// <see cref="SelectionChanged"/>, which the window's view model answers by showing it.
+/// <see cref="SelectionChanged"/>, which the window's view model answers by showing it. Dragging a tab moves it and
+/// raises <see cref="Reordered"/>.
 /// </summary>
 internal sealed partial class TabStripViewModel : ObservableObject
 {
+    /// <summary>
+    /// Whether a tab is being moved, during which the list may drop and restore the selection without it counting
+    /// as a change.
+    /// </summary>
+    private bool _moving;
+
     #region Constructors
 
     /// <summary>
@@ -33,6 +41,11 @@ internal sealed partial class TabStripViewModel : ObservableObject
     /// Raised when another tab is selected, or none is when the last tab closes.
     /// </summary>
     public event EventHandler<TabViewModel?>? SelectionChanged;
+
+    /// <summary>
+    /// Raised when a tab has moved to another place in the strip.
+    /// </summary>
+    public event EventHandler? Reordered;
 
     #endregion Events
 
@@ -74,20 +87,56 @@ internal sealed partial class TabStripViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Adds a tab at the end of the strip. While it is untitled it shows the lowest number no other untitled tab
+    /// shows, so the first is Untitled, the next Untitled 2, and a closed tab's number is used again.
+    /// </summary>
+    /// <param name="tab">The workspace's snapshot of the tab.</param>
+    /// <returns>The tab.</returns>
+    public TabViewModel Add(TabSnapshot tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        TabViewModel item = new TabViewModel(tab, this.FreeUntitledNumber());
+        this.Tabs.Add(item);
+        return item;
+    }
+
+    /// <summary>
     /// Adds a tab at the end of the strip if it is not there yet, and selects it.
     /// </summary>
     /// <param name="tab">The workspace's snapshot of the tab.</param>
     public void Select(TabSnapshot tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
-        TabViewModel? item = this.Find(tab.Id);
-        if (item is null)
+        this.SelectedTab = this.Find(tab.Id) ?? this.Add(tab);
+    }
+
+    /// <summary>
+    /// Moves a tab to another place in the strip, keeping the selection as it was.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="index">Its new place, clamped to the strip.</param>
+    public void Move(TabViewModel tab, int index)
+    {
+        int from = this.Tabs.IndexOf(tab);
+        int to = Math.Clamp(index, 0, this.Tabs.Count - 1);
+        if (from < 0 || from == to)
         {
-            item = new TabViewModel(tab);
-            this.Tabs.Add(item);
+            return;
         }
 
-        this.SelectedTab = item;
+        TabViewModel? selected = this.SelectedTab;
+        this._moving = true;
+        try
+        {
+            this.Tabs.Move(from, to);
+            this.SelectedTab = selected;
+        }
+        finally
+        {
+            this._moving = false;
+        }
+
+        this.Reordered?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -123,12 +172,34 @@ internal sealed partial class TabStripViewModel : ObservableObject
     #region Private Methods
 
     /// <summary>
+    /// Finds the lowest number no untitled tab shows.
+    /// </summary>
+    /// <returns>The number, from 1.</returns>
+    private int FreeUntitledNumber()
+    {
+        HashSet<int> taken = this.Tabs
+            .Where(static tab => tab.Snapshot.Path is null)
+            .Select(static tab => tab.UntitledNumber)
+            .ToHashSet();
+        int number = 1;
+        while (taken.Contains(number))
+        {
+            number++;
+        }
+
+        return number;
+    }
+
+    /// <summary>
     /// Raises <see cref="SelectionChanged"/>. CommunityToolkit.Mvvm's source generator requires the partial method.
     /// </summary>
     /// <param name="value">The selected tab.</param>
     partial void OnSelectedTabChanged(TabViewModel? value)
     {
-        this.SelectionChanged?.Invoke(this, value);
+        if (!this._moving)
+        {
+            this.SelectionChanged?.Invoke(this, value);
+        }
     }
 
     /// <summary>

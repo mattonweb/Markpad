@@ -84,6 +84,8 @@ internal sealed class MainWindowViewModel : ObservableObject
             new WindowBars { Tabs = this.TabStrip, Notice = this.NoticeBar },
             this.ShowAsync);
         this.TabStrip.SelectionChanged += this.OnSelectionChanged;
+        this.TabStrip.Reordered += (_, _) =>
+            this._workspace.Arrange(this.TabStrip.Order, this.TabStrip.SelectedTab?.Id);
         this.TabStrip.PropertyChanged += (_, e) => this.OnTabStripChanged(e.PropertyName);
         page.MessageReceived += this.OnPageMessage;
         this._workspace.Noticed += this.OnWorkspaceNotice;
@@ -145,7 +147,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         TabId? selected = await this._workspace.RestoreAsync().ConfigureAwait(true);
         foreach (TabSnapshot tab in this._workspace.Tabs)
         {
-            this.TabStrip.Tabs.Add(new TabViewModel(tab));
+            this.TabStrip.Add(tab);
         }
 
         this.TabStrip.SelectedTab = selected is TabId id ? this.TabStrip.Find(id) : this.TabStrip.Tabs.LastOrDefault();

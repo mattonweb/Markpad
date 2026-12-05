@@ -44,18 +44,19 @@ internal sealed class TabSaver
     /// Saves a tab to its file, or asks where when it has none or its file is gone.
     /// </summary>
     /// <param name="tab">The tab, with the page's last edits applied.</param>
+    /// <param name="untitledName">What the tab is called while untitled, suggested as the file's name.</param>
     /// <returns>How the save went, or <see langword="null"/> when the user cancelled.</returns>
-    public async Task<TabSaveOutcome?> SaveAsync(TabSnapshot tab)
+    public async Task<TabSaveOutcome?> SaveAsync(TabSnapshot tab, string untitledName)
     {
         ArgumentNullException.ThrowIfNull(tab);
         if (tab.Path is null || tab.Disk == DiskState.Missing)
         {
-            return await this.SaveAsAsync(tab).ConfigureAwait(true);
+            return await this.SaveAsAsync(tab, untitledName).ConfigureAwait(true);
         }
 
         TabSaveOutcome outcome = await this._workspace.SaveAsync(tab.Id).ConfigureAwait(true);
         return outcome.Status == TabSaveStatus.NeedsPath
-            ? await this.SaveAsAsync(tab).ConfigureAwait(true)
+            ? await this.SaveAsAsync(tab, untitledName).ConfigureAwait(true)
             : outcome;
     }
 
@@ -63,12 +64,13 @@ internal sealed class TabSaver
     /// Asks where to save a tab, and saves it there.
     /// </summary>
     /// <param name="tab">The tab, with the page's last edits applied.</param>
+    /// <param name="untitledName">What the tab is called while untitled, suggested as the file's name.</param>
     /// <returns>How the save went, or <see langword="null"/> when the user cancelled.</returns>
-    public async Task<TabSaveOutcome?> SaveAsAsync(TabSnapshot tab)
+    public async Task<TabSaveOutcome?> SaveAsAsync(TabSnapshot tab, string untitledName)
     {
         ArgumentNullException.ThrowIfNull(tab);
         string extension = tab.Mode == TabMode.PlainText ? ".txt" : ".md";
-        string name = tab.Path is DocumentPath path ? Path.GetFileName(path.Value) : "Untitled" + extension;
+        string name = tab.Path is DocumentPath path ? Path.GetFileName(path.Value) : untitledName + extension;
         string? folder = tab.Path is DocumentPath current ? Path.GetDirectoryName(current.Value) : null;
         DocumentPath? target = await this._window.PickSaveTargetAsync(name, folder).ConfigureAwait(true);
         return target is DocumentPath chosen

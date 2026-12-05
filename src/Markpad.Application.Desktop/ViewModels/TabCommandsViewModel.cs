@@ -247,7 +247,8 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
         }
 
         string? source = snapshot.Path?.Value;
-        string name = Path.GetFileNameWithoutExtension(source ?? "Untitled") + ".html";
+        string untitled = this._bars.Tabs.SelectedTab?.UntitledName ?? "Untitled";
+        string name = Path.GetFileNameWithoutExtension(source ?? untitled) + ".html";
         ExportTarget? target = await this._parts.Window
             .PickExportTargetAsync(name, Path.GetDirectoryName(source))
             .ConfigureAwait(true);
@@ -325,8 +326,8 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
         }
 
         TabSaveOutcome? outcome = choosePath
-            ? await this._parts.Saver.SaveAsAsync(snapshot).ConfigureAwait(true)
-            : await this._parts.Saver.SaveAsync(snapshot).ConfigureAwait(true);
+            ? await this._parts.Saver.SaveAsAsync(snapshot, tab.UntitledName).ConfigureAwait(true)
+            : await this._parts.Saver.SaveAsync(snapshot, tab.UntitledName).ConfigureAwait(true);
         TabSnapshot shown = outcome?.Tab ?? snapshot;
         if (shown.Path == snapshot.Path)
         {

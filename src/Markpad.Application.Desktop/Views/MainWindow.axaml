@@ -143,6 +143,9 @@
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
       <Setter Property="FontSize" Value="8" />
     </Style>
+    <Style Selector="Button.tabmenu TextBlock">
+      <Setter Property="FontSize" Value="11" />
+    </Style>
     <Style Selector="ListBox#Tabs ListBoxItem Button.tabclose">
       <Setter Property="Opacity" Value="0" />
     </Style>
@@ -204,7 +207,7 @@
                 <TextBlock Text="●" Margin="6,0,0,0" FontSize="10" VerticalAlignment="Center"
                            IsVisible="{Binding Modified}" ToolTip.Tip="Unsaved changes" />
                 <!-- The document's menu, on the selected tab only, since its commands act on the selected tab. -->
-                <Button Classes="tabbutton" AutomationProperties.Name="Document menu" ToolTip.Tip="Document"
+                <Button Classes="tabbutton tabmenu" AutomationProperties.Name="Document menu" ToolTip.Tip="Document"
                         IsVisible="{Binding $parent[ListBoxItem].IsSelected}">
                   <TextBlock Text="&#xE70D;" />
                   <Button.Flyout>
