@@ -515,6 +515,7 @@ malformed or of a type the host does not take.
 | Host to page | `reveal` | source offset to scroll to (an outline heading) |
 | Host to page | `livePreviewMap` | version, entries (section 4.4) |
 | Page to host | `visibleRange` | from, to |
+| Page to host | `mapNow` | which tab: the cursor left a line the newest map does not cover (section 4.4) |
 | Host to page | `flush` / page to host `flushed` | version (before every save) |
 | Host to page | `command` | command name (formatting, mode) |
 | Host to page | `insertText` | text, at the cursor |
@@ -522,7 +523,7 @@ malformed or of a type the host does not take.
 | Page to host | `selection` | line, column, selected word count (status bar) |
 | Page to host | `linkActivated` | href or wikilink target |
 | Page to host | `imageRequested` / host to page `imageDelivered` | token; content type and bytes in chunks (route B only) |
-| Page to host | `imageInserted` | bytes and type, or a dropped file path |
+| Page to host | `imageInserted` | a dropped file's name, or none when pasted; the bytes as base64 |
 | Page to host | `diagramFailed` | source position, message |
 
 ## 5. Documents
@@ -954,6 +955,51 @@ off the list. Where it differs from the sections above:
 - **The start screen shows only when no tab is open.** Session restore still brings back the last run's tabs, so a
   start with tabs to restore shows them, not the start screen. The page is hidden behind it rather than covered,
   because the WebView is a native window.
+
+### 12.6 Milestone 6 as built
+
+Milestone 6 (2026-12-05) adds Live Preview, the formatting toolbar and right-click menu, table editing, and pasting
+images. A Markdown file and a new tab open in Live Preview; Ctrl+E switches between Live Preview and Read, and the
+Source button or Ctrl+Shift+E switches to Source. In the window, an invented note showed every entry kind; a bold
+word rendered as the cursor left its line; a checkbox click toggled `[ ]`; Ctrl+click on a link opened the linked
+note; Tab moved between a table's cells and realigned it; and a pasted image was saved in `assets` and shown. Where it
+differs from the sections above:
+
+- **The map's entries are short arrays** in the `livePreviewMap` message: a style with its kind (and a link's
+  address), hidden syntax, a list bullet, a task box, and a widget with its HTML. A widget is a block only when it
+  covers whole lines; an image or math inside a paragraph is an inline widget. The page draws quotes and callouts as
+  line styles.
+- **`mapNow` is a message of its own**, sent after the waiting batch, rather than a mark on `changes`.
+- **The editor reports its visible range** 120 ms after scrolling settles. Until it has, the host maps the first 4,000
+  characters. A map made from an older version than the one the host last sent is dropped.
+- **Above 1,000,000 characters, a Live Preview tab shows as Source** with a notice (PRD QUAL-2). The limit counts
+  characters of session text, not bytes on disk. Read mode still renders such a file, and the status bar the PRD
+  names does not exist yet.
+- **The toolbar is the window's**, an Avalonia bar above the page, and runs the page's commands through `command`
+  messages. Its buttons take the focus when clicked so that focusing the WebView afterwards gives the editor the
+  keyboard again. The right-click menu is the page's own; cut, copy and paste are not in it, and their keys work.
+- **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
+  outdent anywhere outside a table (PRD EDIT-7).
+- **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without
+  tables. A pipe inside a code span or escaped with a backslash does not split a cell, as in Markdig. Realigning
+  rewrites only the table's lines whose text changes, and pads short rows rather than dropping cells. Widths count
+  characters, so wide characters such as CJK or emoji misalign the pipes. Adding and removing rows and columns is in
+  the right-click menu only. A block's source shows in a fixed-width font while the cursor is in it.
+- **The page sends a pasted or dropped image's bytes**, not a dropped file's path. A pasted image is encoded as PNG
+  in the page; a dropped image keeps its format. A paste that also holds text, as a copy from a spreadsheet does,
+  pastes the text.
+- **Attachments live in `IAttachments`**, in `Orchestrator.Workspace` beside the workspace rather than in it, and
+  `IAttachmentWriter.WriteAsync` takes the bytes as an array and returns the path written, or nothing when Windows
+  refused. The folder is always `assets` beside the document until the setting arrives in milestone 8 and the vault's
+  in milestone 7. A pasted image is named `Pasted image` and the local time; a dropped one keeps its name, with each
+  character Windows refuses made a hyphen; a taken name gets a number, as `plan 2.png`. An untitled tab refuses
+  images with a notice, as do images over 50 MB and files that are not PNG, JPEG, GIF, WebP, SVG, BMP or AVIF.
+- **The window takes its document services as one record**, `DocumentServices`, so its constructor stays within the
+  analyzers' limit of seven parameters.
+- **Not built yet:** following a link inside a widget, such as a table cell; anchor links in Live Preview; callout
+  colors by kind, which Read mode has; and the status bar. Dropping an image was not tried by hand. Pipe tables
+  cost Markdig about 47 ms to parse per 100 KB of tables, so a document made mostly of large tables maps more slowly
+  than spike 6's measurements.
 
 ## 13. Dependencies
 
