@@ -2,6 +2,17 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-05 (unattended session, Matt away): milestone 5 added editing, tabs and session restore.** The page
+  edits with CodeMirror, the window has a tab strip, and quitting keeps every tab for the next start. No project was
+  added. `docs/SDD.md` section 12.4 records what differs from the design and what is not built yet. The stack table
+  below records the CodeMirror pins.
+- **2026-12-05 (unattended session, Matt away): milestone 4 created the export project.**
+  `Markpad.Orchestrator.Export` exists, and the window's Export button writes HTML as one file or with a folder.
+  `docs/SDD.md` section 12.3 records what differs from the design. No new package was added.
+- **2026-12-05 (unattended session, Matt away): milestone 3 created the documents projects.**
+  `Markpad.Adapter.Documents`, `Markpad.Orchestrator.Workspace` and `Markpad.Test.Integration` exist, and the window
+  opens files through the workspace. `docs/SDD.md` section 12.2 records what differs from the design. The stack and
+  layout sections below record the new projects and pins.
 - **2026-12-04 (attended session with Matt): milestone 2 created the application.** `Markpad.Application.Desktop`
   and the npm workspace `src/web` exist. `dotnet build` now needs Node (see Stack). The stack and layout sections
   below record the new projects and pins.
@@ -68,17 +79,20 @@ tree, decline it and say why.
 | Markdig | 1.6.0 | `Markpad.Adapter.Markdown` |
 | HtmlSanitizer | 11.0.75 | `Markpad.Adapter.Markdown` |
 | YamlDotNet | 18.1.0 | `Markpad.Adapter.Markdown` |
-| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | `Markpad.Adapter.Markdown` |
-| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | `Markpad.Adapter.Markdown` |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | Both adapters, both orchestrators |
+| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Both adapters |
 | TestableIO.System.IO.Abstractions.TestingHelpers | 23.1.0 | `Markpad.Test.Unit` |
-| Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Application.Desktop`, `Markpad.Test.Unit` |
-| MSTest | 4.5.3 | `Markpad.Test.Unit` |
+| Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Application.Desktop`, both test projects |
+| Microsoft.Extensions.TimeProvider.Testing | 10.11.1 | `Markpad.Test.Unit` (`FakeTimeProvider`) |
+| MSTest | 4.5.3 | Both test projects |
 | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent | 12.2.1 | `Markpad.Application.Desktop` |
 | Avalonia.Controls.WebView | 12.1.2 | `Markpad.Application.Desktop` |
 | Microsoft.Web.WebView2 | 1.0.4370.26 | `Markpad.Application.Desktop` (route A, without its WPF and WinForms parts) |
 | CommunityToolkit.Mvvm | 8.4.2 | `Markpad.Application.Desktop` |
 | github-markdown-css, highlight.js, katex, mermaid | 5.9.0, 11.12.0, 0.19.1, 12.4.1 | `src/web/render` |
 | morphdom | 2.7.8 | `src/web/document` |
+| codemirror, @codemirror/state, view, language, lang-markdown, commands, search | 6.0.2, 6.7.6, 6.44.2, 6.13.1, 6.5.3, 6.11.2, 6.7.3 | `src/web/document` |
+| @lezer/markdown | 1.8.3 | `src/web/document` |
 | typescript, vite, vitest | 7.0.2, 8.4.1, 5.1.2 | `src/web` (build and test only) |
 
 ## Layout
@@ -91,8 +105,13 @@ docs/
 src/
   Markpad.slnx                      the one solution file
   Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge (exe: Markpad.exe)
+  Markpad.Orchestrator.Export/      HTML export, as one file or a file beside a folder, with no user interface
+  Markpad.Orchestrator.Workspace/   the open tabs: text, versions, saving, changes on disk, the session store's timing
+  Markpad.Adapter.Documents/        text files: size and text checks, encodings, line endings, atomic save, watcher,
+                                    session store
   Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties
   Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
+  Markpad.Test.Integration/         tests in a real temporary folder: atomic save, junctions, the watcher, the store
   web/                              npm workspace: render/ (math, diagrams, highlighting) and document/ (the page)
     WebBuild.targets                builds a web package and embeds it in the project that imports it
   .editorconfig                     house copy, see below
