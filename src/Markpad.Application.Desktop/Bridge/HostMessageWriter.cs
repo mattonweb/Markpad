@@ -87,6 +87,33 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
+    /// Writes a tab's headings, which the editor offers while a link to one of them is typed: each heading's text, for
+    /// a wikilink, and the anchor Markdig gives it, for a Markdown link.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="headings">The whole document's headings.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string Headings(TabId tab, OutlineHeading[] headings)
+    {
+        ArgumentNullException.ThrowIfNull(headings);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "headings");
+            writer.WriteString("tabId", tab.ToString());
+            writer.WriteStartArray("headings");
+            foreach (OutlineHeading heading in headings)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("text", heading.Text.Value);
+                writer.WriteString("anchor", heading.Anchor.Value);
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        });
+    }
+
+    /// <summary>
     /// Writes a request to scroll a tab to the block holding a source offset.
     /// </summary>
     /// <param name="tab">The tab.</param>

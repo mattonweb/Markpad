@@ -203,7 +203,7 @@ internal sealed class LivePreviewPresenter
     }
 
     /// <summary>
-    /// Maps the selected tab's newest text near its view and hands the map to the page.
+    /// Maps the selected tab's newest text near its view and hands the map, and the headings it found, to the page.
     /// </summary>
     /// <param name="tab">The tab.</param>
     /// <returns>A task that completes when the page has the map, or at once when there is nothing to map.</returns>
@@ -232,6 +232,7 @@ internal sealed class LivePreviewPresenter
 
         this._sent = new SentMap { Tab = tab, Version = snapshot.Version, Covered = map.Covered };
         await this._page.ShowMapAsync(tab, snapshot.Version, map).ConfigureAwait(true);
+        await this._page.ShowHeadingsAsync(tab, map.Outline).ConfigureAwait(true);
         this._mapped(tab, map);
     }
 

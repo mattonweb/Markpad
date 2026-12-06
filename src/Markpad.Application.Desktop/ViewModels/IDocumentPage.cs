@@ -37,6 +37,15 @@ internal interface IDocumentPage
     Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map);
 
     /// <summary>
+    /// Hands the page a tab's headings, which the editor offers while a link to one is typed. Waits until the page is
+    /// ready.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="headings">The whole document's headings.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task ShowHeadingsAsync(TabId tab, OutlineHeading[] headings);
+
+    /// <summary>
     /// Scrolls to the block holding a source offset.
     /// </summary>
     /// <param name="tab">The tab.</param>

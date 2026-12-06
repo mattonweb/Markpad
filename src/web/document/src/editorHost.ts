@@ -1,6 +1,7 @@
 // What the editor asks of the host, which the page provides by sending messages (docs/SDD.md section 4.5).
 import type { TabId, WireChange } from './bridge';
 import type { ActiveFormat } from './formatting';
+import type { Heading } from './headings';
 import type { PageImage } from './images';
 import type { PreviewHost } from './preview';
 import type { TextStatus } from './status';
@@ -33,4 +34,7 @@ export interface EditorHost extends PreviewHost {
 
   /** Sends the cursor's line and column and the word counts, for the status bar. */
   sendStatus(tabId: TabId, status: TextStatus): void;
+
+  /** Gets a tab's headings, as the host last sent them, for completing links to them. */
+  headingsOf(tabId: TabId): readonly Heading[];
 }

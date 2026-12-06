@@ -211,6 +211,7 @@ Source.
 | EDIT-8 | Should | In source mode, the rendered view beside it scrolls to follow the source, and the reverse. Switching modes keeps the same part of the document in view. |
 | EDIT-9 | Should | Status bar: line and column, word count (of the selection when there is one), encoding, line endings. |
 | EDIT-10 | Could | A command to change the encoding or line endings, which marks the document modified. |
+| EDIT-11 | Should | Typing a link to a heading suggests the document's headings, in document order, narrowed by what is typed: after `](#` in a Markdown link, the anchor the rendered page gives the heading; after `[[#` in a wikilink, the heading's text. |
 
 ### 6.6 Plain text
 

@@ -1054,6 +1054,15 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   folder off the window's thread, keeping hidden entries (PRD OPEN-12) and leaving out the files Windows marks as
   system files, such as `desktop.ini`; a folder Windows will not list says so. Every file is listed, and one Markpad
   cannot open gets the notice it gets from File > Open.
+- **Links to headings are suggested** (added 2026-12-06, PRD EDIT-11) in Live Preview and Source mode, through
+  `@codemirror/autocomplete`, already installed with CodeMirror and now pinned. After `](#` each heading shows with
+  its anchor beside it, and choosing one inserts the anchor; after `[[#` each heading's text shows once, and choosing
+  one inserts the text. The host sends a tab's headings in a `headings` message, with Markdig's anchors, so a link
+  the editor completes is one the rendered page follows: Live Preview's after each typing pause, from its map, and
+  Source mode's only when the tab is shown, so a heading typed in Source mode is not suggested until the tab is
+  shown again. What is typed narrows the list by text or anchor, anywhere in either and without regard to case, and
+  the list keeps document order. These are the editor's only suggestions, so lang-markdown's HTML tag completion
+  stays off. A link to a heading in another file, as `other.md#` or `[[Note#`, is not completed.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
 - **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without

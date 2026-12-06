@@ -18,6 +18,7 @@ import type {
 import { shortcutFor } from './changes';
 import { EditorTabs } from './editor';
 import { formatCommands, type FormatCommand } from './formatting';
+import { TabHeadings } from './headings';
 import { preparePrint } from './print';
 import './document.css';
 
@@ -58,6 +59,7 @@ function send(message: PageMessage): void {
   window.invokeCSharpAction?.(JSON.stringify(message));
 }
 
+const headings = new TabHeadings();
 const editors = new EditorTabs(editorElement, {
   sendChanges: (tabId, baseVersion, version, changes) =>
     send({ type: 'changes', tabId, baseVersion, version, changes }),
@@ -69,6 +71,7 @@ const editors = new EditorTabs(editorElement, {
   sendBlock: (tabId, heading, formats) => send({ type: 'block', tabId, heading, formats }),
   sendStatus: (tabId, status) => send({ type: 'selection', tabId, ...status }),
   sendPaste: (tabId, html, text) => send({ type: 'paste', tabId, html, text }),
+  headingsOf: (tabId) => headings.of(tabId),
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
 });
@@ -96,12 +99,16 @@ function receive(message: HostMessage): void {
       break;
     case 'close':
       editors.close(message.tabId);
+      headings.forget(message.tabId);
       break;
     case 'flush':
       send({ type: 'flushed', tabId: message.tabId, version: editors.flush(message.tabId) ?? -1 });
       break;
     case 'livePreviewMap':
       editors.showMap(message);
+      break;
+    case 'headings':
+      headings.remember(message);
       break;
     case 'command':
       if ((formatCommands as readonly string[]).includes(message.command)) {

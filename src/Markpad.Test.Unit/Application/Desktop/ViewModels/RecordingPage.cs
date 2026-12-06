@@ -52,6 +52,9 @@ internal sealed class RecordingPage : IDocumentPage
     public Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map) => Task.CompletedTask;
 
     /// <inheritdoc/>
+    public Task ShowHeadingsAsync(TabId tab, OutlineHeading[] headings) => Task.CompletedTask;
+
+    /// <inheritdoc/>
     public Task RevealAsync(TabId tab, SourceOffset position) => Task.CompletedTask;
 
     /// <inheritdoc/>

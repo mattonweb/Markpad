@@ -125,6 +125,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <inheritdoc/>
+    public async Task ShowHeadingsAsync(TabId tab, OutlineHeading[] headings)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.Headings(tab, headings)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
     public async Task RevealAsync(TabId tab, SourceOffset position)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.Reveal(tab, position)).ConfigureAwait(true);

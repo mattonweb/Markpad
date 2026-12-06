@@ -106,7 +106,7 @@ internal sealed class TabPresenter
 
     /// <summary>
     /// Shows a loaded tab: hands the page its text if the page does not hold it, selects it, and renders it. Read mode
-    /// shows the render; Source mode uses it for the outline.
+    /// shows the render; Source mode uses it for the outline, and hands its headings to the page for link completion.
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <returns>
@@ -136,8 +136,10 @@ internal sealed class TabPresenter
         {
             this._rendered = this._rendered.Next();
             await this._page.ShowAsync(tab.Id, this._rendered, document.Body).ConfigureAwait(true);
+            return document;
         }
 
+        await this._page.ShowHeadingsAsync(tab.Id, document.Outline).ConfigureAwait(true);
         return document;
     }
 

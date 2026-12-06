@@ -13,6 +13,7 @@ import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
 import type { EditorHost } from './editorHost';
 import { activeFormats, headingLevelAt, type FormatCommand } from './formatting';
+import { headingCompletion } from './headings';
 import { ChangeHistory } from './history';
 import { imageInput } from './images';
 import { linkBox } from './links';
@@ -81,6 +82,7 @@ export class EditorTabs {
     imageInput((image) => this.forShown((tabId) => this.host.sendImage(tabId, image))),
     pasteInput((html, text) => this.forShown((tabId) => this.host.sendPaste(tabId, html, text))),
     linkBox((href) => this.host.followLink(href)),
+    headingCompletion(() => (this.current === undefined ? [] : this.host.headingsOf(this.current))),
   ];
   private preferences = defaultPreferences;
 

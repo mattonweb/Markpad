@@ -216,6 +216,13 @@ export interface LivePreviewMapMessage {
   readonly entries: readonly PreviewEntry[];
 }
 
+/** A tab's headings, with the anchors Markdig gives them, which the editor offers while a link to one is typed. */
+export interface HeadingsMessage {
+  readonly type: 'headings';
+  readonly tabId: TabId;
+  readonly headings: readonly { readonly text: string; readonly anchor: string }[];
+}
+
 /** Runs a formatting command from the host's toolbar on the shown tab (PRD LIVE-7). */
 export interface CommandMessage {
   readonly type: 'command';
@@ -265,6 +272,7 @@ export type HostMessage =
   | CloseMessage
   | FlushMessage
   | LivePreviewMapMessage
+  | HeadingsMessage
   | CommandMessage
   | InsertTextMessage
   | PrintMessage;
