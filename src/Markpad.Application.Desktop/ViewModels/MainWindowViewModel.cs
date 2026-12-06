@@ -68,7 +68,10 @@ internal sealed class MainWindowViewModel : ObservableObject
         this._workspace = workspace;
         this._recent = recent;
         this.Start = new StartViewModel(recent);
-        this.Outline = new OutlineViewModel(this.Reveal);
+        this.Outline = new OutlineViewModel(
+            this.Reveal,
+            heading => documents.HeadingLinks.Write(this.TabStrip.SelectedLocation, heading),
+            window.CopyTextAsync);
         this.StatusBar = new StatusBarViewModel(this.TabStrip);
         TabPresenter presenter = new TabPresenter(page, documents.Renderer, documents.Settings);
         this._parts = new WindowParts

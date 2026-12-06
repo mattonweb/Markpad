@@ -7,8 +7,8 @@ using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// The services that turn a tab's text into something else: a rendered page, a Live Preview map, an export, or a
-/// saved image and its link, or Markdown from pasted HTML; and the folder listing the document bar's folders open.
-/// The window takes them together.
+/// saved image and its link, or Markdown from pasted HTML; the folder listing the document bar's folders open; and a
+/// link to a heading. The window takes them together.
 /// </summary>
 internal sealed record DocumentServices
 {
@@ -46,4 +46,9 @@ internal sealed record DocumentServices
     /// Gets what lists a folder for the folder list the document bar's folders open.
     /// </summary>
     required public IFolderReader Folders { get; init; }
+
+    /// <summary>
+    /// Gets what writes a link to a heading, which the outline copies.
+    /// </summary>
+    required public IHeadingLinkWriter HeadingLinks { get; init; }
 }

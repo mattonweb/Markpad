@@ -3,18 +3,31 @@ namespace Markpad.Application.Desktop.ViewModels;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Markpad.Adapter.Markdown.Contracts;
 
 /// <summary>
-/// The selected tab's outline: its headings, with the one the view is at highlighted (PRD NAV-1).
+/// The selected tab's outline: its headings, with the one the view is at highlighted (PRD NAV-1), and a link to
+/// each to copy (PRD NAV-7).
 /// </summary>
-internal sealed class OutlineViewModel : ObservableObject
+internal sealed partial class OutlineViewModel : ObservableObject
 {
     /// <summary>
     /// Scrolls the selected tab to a heading the user chose.
     /// </summary>
     private readonly Action<SourceOffset> _reveal;
+
+    /// <summary>
+    /// Writes a link to one of the selected tab's headings, or none when it has no link.
+    /// </summary>
+    private readonly Func<OutlineHeading, string?> _linkTo;
+
+    /// <summary>
+    /// Puts text on the clipboard.
+    /// </summary>
+    private readonly Func<string, Task> _copy;
 
     /// <summary>
     /// The heading highlighted, the one the view is at or the one the user chose.
@@ -27,10 +40,16 @@ internal sealed class OutlineViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="OutlineViewModel"/> class.
     /// </summary>
     /// <param name="reveal">Scrolls the selected tab to a heading the user chose.</param>
-    public OutlineViewModel(Action<SourceOffset> reveal)
+    /// <param name="linkTo">Writes a link to one of the selected tab's headings, or none when it has no link.</param>
+    /// <param name="copy">Puts text on the clipboard.</param>
+    public OutlineViewModel(Action<SourceOffset> reveal, Func<OutlineHeading, string?> linkTo, Func<string, Task> copy)
     {
         ArgumentNullException.ThrowIfNull(reveal);
+        ArgumentNullException.ThrowIfNull(linkTo);
+        ArgumentNullException.ThrowIfNull(copy);
         this._reveal = reveal;
+        this._linkTo = linkTo;
+        this._copy = copy;
     }
 
     #endregion Constructors
@@ -73,7 +92,7 @@ internal sealed class OutlineViewModel : ObservableObject
         this.Headings.Clear();
         foreach (OutlineHeading heading in headings)
         {
-            this.Headings.Add(new OutlineItemViewModel(heading));
+            this.Headings.Add(new OutlineItemViewModel(heading, this.CopyLinkCommand));
         }
     }
 
@@ -125,4 +144,32 @@ internal sealed class OutlineViewModel : ObservableObject
     }
 
     #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Copies a link to a heading, in the document's own link style, from the heading's right-click menu (PRD NAV-7).
+    /// </summary>
+    /// <param name="item">The heading.</param>
+    /// <returns>A task that completes when the clipboard holds the link.</returns>
+    [RelayCommand(CanExecute = nameof(CanCopyLink))]
+    private async Task CopyLinkAsync(OutlineItemViewModel? item)
+    {
+        if (item is not null && this._linkTo(item.Heading) is { } link)
+        {
+            await this._copy(link).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Tells whether a heading has a link to copy, which a heading with no anchor lacks outside a vault.
+    /// </summary>
+    /// <param name="item">The heading.</param>
+    /// <returns>Whether it has.</returns>
+    private bool CanCopyLink(OutlineItemViewModel? item)
+    {
+        return item is not null && this._linkTo(item.Heading) is not null;
+    }
+
+    #endregion Private Methods
 }

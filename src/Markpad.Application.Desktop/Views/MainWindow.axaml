@@ -388,7 +388,14 @@
                  Background="Transparent" AutomationProperties.Name="Outline">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:OutlineItemViewModel">
-              <TextBlock Text="{Binding Text}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Text}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis">
+                <TextBlock.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Copy _link to heading" Command="{Binding CopyLinkCommand}"
+                              CommandParameter="{Binding}" />
+                  </ContextMenu>
+                </TextBlock.ContextMenu>
+              </TextBlock>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>

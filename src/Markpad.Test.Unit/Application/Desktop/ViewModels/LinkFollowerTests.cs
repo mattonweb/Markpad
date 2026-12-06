@@ -136,6 +136,9 @@ public sealed class LinkFollowerTests
         public Task<bool> LaunchAsync(FilePath path) => throw new NotSupportedException();
 
         /// <inheritdoc/>
+        public Task CopyTextAsync(string text) => throw new NotSupportedException();
+
+        /// <inheritdoc/>
         public void Close() => throw new NotSupportedException();
     }
 

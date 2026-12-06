@@ -1063,6 +1063,16 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   shown again. What is typed narrows the list by text or anchor, anywhere in either and without regard to case, and
   the list keeps document order. These are the editor's only suggestions, so lang-markdown's HTML tag completion
   stays off. A link to a heading in another file, as `other.md#` or `[[Note#`, is not completed.
+- **Copy link to heading** (added 2026-12-06, PRD NAV-7) is the outline's right-click menu. `IHeadingLinkWriter` in
+  `Markpad.Adapter.Markdown` writes the link, since it knows vaults and Markdig's anchors: in a vault,
+  `[[Note#Heading]]`, naming a `.md` note without its extension and leaving out the characters a wikilink cannot
+  hold (`#`, `|`, `[`, `]`, `^`), which GitHub's anchors drop too, so the link still reaches the heading; elsewhere,
+  `[Heading](note.md#anchor)`, with the text's Markdown characters escaped and the file name's spaces, parentheses,
+  `#` and `%` percent-encoded. Either names the file alone, so it works from a document in the same folder, or
+  anywhere in the vault; a tab never saved gets `[Heading](#anchor)`. Markdig gives a heading of punctuation alone
+  the anchor `section`, so every heading it renders has a link; the menu item is disabled only for a heading with no
+  anchor, outside a vault. Right-clicking a heading also selects it, which moves the page and the cursor to it, as a
+  click does.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
 - **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without

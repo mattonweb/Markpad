@@ -208,6 +208,7 @@ internal sealed partial class App : Avalonia.Application
                 Converter = services.GetRequiredService<IHtmlConverter>(),
                 Settings = services.GetRequiredService<ISettingsStore>(),
                 Folders = services.GetRequiredService<IFolderReader>(),
+                HeadingLinks = services.GetRequiredService<IHeadingLinkWriter>(),
             },
             window.Page,
             window,

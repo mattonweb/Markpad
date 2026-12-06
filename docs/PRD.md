@@ -268,6 +268,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 | NAV-4 | Should | Zoom the rendered view (Ctrl+plus, Ctrl+minus, Ctrl+0), remembered across sessions. |
 | NAV-5 | Should | Click a Mermaid diagram to open it in a zoom-and-pan viewer. |
 | NAV-6 | Should | The folder the file is in, in the document bar, is a link: clicking it shows that folder's folders and files in place of the page, folders first, each by name. A folder opens its list; a file opens in a tab, or selects the tab that shows it. The bar shows the listed folder after the folder it is in, which is a link that goes up. Clicking a tab, or Escape, shows the page again. |
+| NAV-7 | Should | Right-clicking a heading in the outline offers Copy link to heading, which copies a link to it in the document's own link style: a wikilink, `[[Note#Heading]]`, in an Obsidian vault, and otherwise a Markdown link to the file and the heading's anchor. |
 
 ### 6.10 Export and print
 

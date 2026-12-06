@@ -6,8 +6,8 @@ using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 
 /// <summary>
-/// What the window's view model asks of the window itself: dialogs, handing an address to Windows, and closing. The
-/// window implements it.
+/// What the window's view model asks of the window itself: dialogs, handing an address to Windows, the clipboard, and
+/// closing. The window implements it.
 /// </summary>
 internal interface IWindowServices
 {
@@ -84,6 +84,13 @@ internal interface IWindowServices
     /// <param name="path">The file.</param>
     /// <returns>Whether Windows accepted it.</returns>
     Task<bool> LaunchAsync(FilePath path);
+
+    /// <summary>
+    /// Puts text on the clipboard, in place of what it held.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>A task that completes when the clipboard holds it.</returns>
+    Task CopyTextAsync(string text);
 
     /// <summary>
     /// Closes the window as its Close button does, which quits Markpad: unsaved tabs are kept or asked about, and the

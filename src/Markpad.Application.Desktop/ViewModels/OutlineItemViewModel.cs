@@ -1,6 +1,7 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
+using System.Windows.Input;
 using Avalonia;
 using Markpad.Adapter.Markdown.Contracts;
 
@@ -25,10 +26,13 @@ internal sealed class OutlineItemViewModel
     /// Initializes a new instance of the <see cref="OutlineItemViewModel"/> class.
     /// </summary>
     /// <param name="heading">The heading.</param>
-    public OutlineItemViewModel(OutlineHeading heading)
+    /// <param name="copyLink">The outline's command that copies a link to a heading, given the heading's item.</param>
+    public OutlineItemViewModel(OutlineHeading heading, ICommand copyLink)
     {
         ArgumentNullException.ThrowIfNull(heading);
+        ArgumentNullException.ThrowIfNull(copyLink);
         this._heading = heading;
+        this.CopyLinkCommand = copyLink;
     }
 
     #endregion Constructors
@@ -49,6 +53,17 @@ internal sealed class OutlineItemViewModel
     /// Gets where the heading starts in the source.
     /// </summary>
     public SourceOffset Position => this._heading.Position;
+
+    /// <summary>
+    /// Gets the heading, which Copy link to heading links to.
+    /// </summary>
+    public OutlineHeading Heading => this._heading;
+
+    /// <summary>
+    /// Gets the outline's command that copies a link to a heading, which the heading's right-click menu runs with this
+    /// item, since the menu sees only the item.
+    /// </summary>
+    public ICommand CopyLinkCommand { get; }
 
     #endregion Properties
 

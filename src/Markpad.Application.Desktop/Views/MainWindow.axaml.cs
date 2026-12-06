@@ -8,6 +8,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
@@ -286,6 +287,15 @@ internal sealed partial class MainWindow : Window, IWindowServices
     public async Task<bool> LaunchAsync(FilePath path)
     {
         return await this.Launcher.LaunchFileInfoAsync(new FileInfo(path.Value)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task CopyTextAsync(string text)
+    {
+        if (this.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(text).ConfigureAwait(true);
+        }
     }
 
     #endregion Public Methods

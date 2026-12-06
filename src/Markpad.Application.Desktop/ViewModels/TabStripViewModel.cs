@@ -8,6 +8,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
@@ -71,6 +72,12 @@ internal sealed partial class TabStripViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial TabViewModel? SelectedTab { get; set; }
+
+    /// <summary>
+    /// Gets the selected tab's file, or <see langword="null"/> for an untitled tab or none.
+    /// </summary>
+    public DocumentLocation? SelectedLocation =>
+        this.SelectedTab?.Snapshot.Path is { } path ? new DocumentLocation(path.Value) : null;
 
     /// <summary>
     /// Gets the tab identifiers in tab-strip order, for the session store.
