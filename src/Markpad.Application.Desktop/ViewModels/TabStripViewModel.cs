@@ -13,7 +13,8 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// <summary>
 /// The tab strip: the open tabs in order and the selected one (PRD TAB-1, TAB-2). Selecting a tab raises
 /// <see cref="SelectionChanged"/>, which the window's view model answers by showing it. Dragging a tab moves it and
-/// raises <see cref="Reordered"/>.
+/// raises <see cref="Reordered"/>. Whenever a tab opens, closes or takes another file, every tab's breadcrumb is
+/// written again, since a tab shows more folders while another has a file of the same name.
 /// </summary>
 internal sealed partial class TabStripViewModel : ObservableObject
 {
@@ -30,7 +31,11 @@ internal sealed partial class TabStripViewModel : ObservableObject
     /// </summary>
     public TabStripViewModel()
     {
-        this.Tabs.CollectionChanged += (_, _) => this.OnPropertyChanged(nameof(this.HasTabs));
+        this.Tabs.CollectionChanged += (_, _) =>
+        {
+            this.OnPropertyChanged(nameof(this.HasTabs));
+            this.ShowBreadcrumbs();
+        };
     }
 
     #endregion Constructors
@@ -148,7 +153,13 @@ internal sealed partial class TabStripViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(tab);
         TabViewModel? item = this.Find(tab.Id);
+        DocumentPath? before = item?.Snapshot.Path;
         item?.Update(tab);
+        if (item is not null && before != tab.Path)
+        {
+            this.ShowBreadcrumbs();
+        }
+
         return item;
     }
 
@@ -188,6 +199,18 @@ internal sealed partial class TabStripViewModel : ObservableObject
         }
 
         return number;
+    }
+
+    /// <summary>
+    /// Writes every tab's breadcrumb again.
+    /// </summary>
+    private void ShowBreadcrumbs()
+    {
+        ImmutableArray<string> crumbs = Breadcrumbs.Write(this.Tabs.Select(static tab => tab.Snapshot.Path).ToList());
+        foreach ((TabViewModel tab, string crumb) in this.Tabs.Zip(crumbs))
+        {
+            tab.ShowBreadcrumb(crumb);
+        }
     }
 
     /// <summary>

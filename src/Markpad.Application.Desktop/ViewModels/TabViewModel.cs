@@ -81,6 +81,13 @@ internal sealed partial class TabViewModel : ObservableObject
     public partial string ToolTip { get; private set; }
 
     /// <summary>
+    /// Gets the folders the document bar shows before the title, as <c>skills / review / </c>, or an empty string for
+    /// an untitled tab. The tab strip works them out, since how many show depends on the other tabs.
+    /// </summary>
+    [ObservableProperty]
+    public partial string Breadcrumb { get; private set; } = string.Empty;
+
+    /// <summary>
     /// Gets a value indicating whether the tab has unsaved changes.
     /// </summary>
     public bool Modified => this.Snapshot.Modified;
@@ -132,6 +139,16 @@ internal sealed partial class TabViewModel : ObservableObject
         this.Snapshot = tab;
         this.Name = this.NameOf(tab);
         this.ToolTip = tab.Path?.Value ?? this.UntitledName;
+    }
+
+    /// <summary>
+    /// Shows the folders the document bar shows before the title.
+    /// </summary>
+    /// <param name="breadcrumb">The folders, as <see cref="Breadcrumbs"/> writes them.</param>
+    public void ShowBreadcrumb(string breadcrumb)
+    {
+        ArgumentNullException.ThrowIfNull(breadcrumb);
+        this.Breadcrumb = breadcrumb;
     }
 
     #endregion Public Methods

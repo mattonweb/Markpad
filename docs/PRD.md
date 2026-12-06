@@ -229,7 +229,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 
 | Id | Priority | Requirement |
 |---|---|---|
-| TAB-1 | Must | One window holds every open document as a tab. A tab shows the file name, or the first words of an untitled tab's text, with a dot when it has unsaved changes and the full path as a tooltip. |
+| TAB-1 | Must | One window holds every open document as a tab. A tab shows the file name, or the first words of an untitled tab's text, with a dot when it has unsaved changes and the full path as a tooltip. The tab keeps its width; the document bar shows the folder the file is in before its title, and as many folders above as tell it apart from another open tab's file of the same name. |
 | TAB-2 | Must | Ctrl+N opens a new untitled tab in the mode set by the `newTabMode` setting (`markdown`, the default, or `plain`). Ctrl+W closes a tab, Ctrl+Tab and Ctrl+Shift+Tab move between tabs, middle-click closes, and dragging reorders. |
 | TAB-3 | Should | Ctrl+Shift+T reopens the last closed tab, including its unsaved text. |
 | TAB-4 | Could | Dragging a tab out of the window opens it in a second window. |

@@ -402,8 +402,13 @@
                 </Button.Flyout>
               </Button>
             </StackPanel>
-            <TextBlock Text="{Binding TabStrip.SelectedTab.Title}" ToolTip.Tip="{Binding TabStrip.SelectedTab.ToolTip}"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <!-- The title after its folders, as Obsidian shows a note's path, faint so the title reads first. -->
+            <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding TabStrip.SelectedTab.ToolTip}">
+              <TextBlock Text="{Binding TabStrip.SelectedTab.Breadcrumb}" Opacity="0.6" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="1" Text="{Binding TabStrip.SelectedTab.Title}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+            </Grid>
           </DockPanel>
           <!--
             The formatting toolbar, while the selected tab is in Live Preview or Source mode (PRD LIVE-7). As in
