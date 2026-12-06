@@ -62,9 +62,17 @@ If PowerShell refuses to run `npm` because scripts are disabled, use `npm.cmd` i
 
 Download `MarkpadApp-win-Setup.exe` from the newest release on this repository's Releases page. It installs Markpad
 for the current user, with no administrator rights, into `%LOCALAPPDATA%\MarkpadApp`, adds it to the Start menu,
-and registers it in Open with and Default apps. The installer is not signed yet, so Windows SmartScreen warns before
-it runs. Uninstalling from Installed apps removes the program and the registration, and keeps your tabs and
-settings.
+and registers it in Open with and Default apps. Uninstalling from Installed apps removes the program and the
+registration, and keeps your tabs and settings.
+
+The installer is not code-signed yet, so Windows treats it as coming from an unknown publisher:
+
+- Your browser may say the file is not commonly downloaded. Choose to keep it.
+- Windows SmartScreen says "Windows protected your PC". Choose More info, then Run anyway.
+- If Smart App Control is on, Windows blocks the installer with no way past, and Markpad cannot be installed on that
+  machine until releases are signed.
+
+Updates do not show these warnings, because Markpad downloads them itself.
 
 An installed Markpad looks for a newer release shortly after it starts and once a day, downloads it, and offers to
 restart into it; if you carry on, it installs when you quit. Check for updates in the window menu looks straight

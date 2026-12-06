@@ -8,8 +8,10 @@
   packs Windows and Linux with `vpk` (pinned in `dotnet-tools.json`), tags the commit and publishes the Windows
   release; the Linux package stays a run artifact. `Markpad.Adapter.Updates` exists, and an installed Markpad updates
   itself from the GitHub releases. The package id is `MarkpadApp`, so uninstalling never deletes
-  `%LOCALAPPDATA%\Markpad`. `docs/CHECKLIST.md` is the manual checklist. Neither the workflows nor the checklist has
-  run. `docs/SDD.md` section 12.10 records what differs and what is not built yet.
+  `%LOCALAPPDATA%\Markpad`. `docs/CHECKLIST.md` is the manual checklist. The first release,
+  `2026.1206.1`, is published and installs; releases stay unsigned for now (Matt's choice), so Windows warns before
+  the installer runs. The update path and the rest of the checklist have not run. `docs/SDD.md` section 12.10
+  records what differs and what is not built yet.
 - **2026-12-05: milestone 9 added printing and PDF.** The document menu has Print…
   (Ctrl+P) and Export as PDF…, both of the tab as Read mode renders it, always in light colors. The document's
   commands moved from the tab's chevron to an Obsidian-style bar above the document, with a read/edit button and a ⋮

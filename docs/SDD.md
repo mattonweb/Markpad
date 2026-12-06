@@ -1220,9 +1220,18 @@ Where it differs from section 6 and the plan:
 - **Every start of a build that was not installed by Velopack** creates an empty
   `%LOCALAPPDATA%\velopack\velopack.log`, Velopack's own; it is harmless and Markpad writes nothing else there.
   The portable zip runs no hooks, so a portable copy registers only from the window menu.
-- **Not built yet:** signing the installer, so SmartScreen warns before it runs (`docs/CHECKLIST.md` says to expect
-  it); an icon for the program, the shortcut and the installer; release notes; a Linux route for the page, and so a
-  published Linux release; and macOS. The workflows and the checklist have not run.
+- **Releases are not signed, by Matt's choice (2026-12-05).** The browser and SmartScreen warn before the installer
+  runs, and Smart App Control blocks it outright; `README.md` tells users what to expect and `docs/CHECKLIST.md`
+  checks for it. Updates install without a warning. When signing comes, the pinned `vpk` already takes
+  `--azureTrustedSignFile` for Azure Artifact Signing (formerly Trusted Signing), which signs the app, `Update.exe`
+  and `Setup.exe` inside the existing pack step, with the workflow signing in to Azure through OpenID Connect and
+  no secret in the repository. SignPath Foundation's free signing for open source was the alternative considered;
+  it names SignPath as the publisher and signs outside the run, which fits `vpk pack` poorly.
+- **Not built yet:** an icon for the program, the shortcut and the installer; release notes; a Linux route for the
+  page, and so a published Linux release; and macOS.
+- **The workflows have run:** the first release, `2026.1206.1`, was published on 2026-12-06 (UTC) and installed. Its
+  first attempt failed in the version job, which now copes with a day that has no tag yet. The update path and the
+  rest of the checklist have not run.
 
 ## 13. Dependencies
 
