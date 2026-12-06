@@ -143,8 +143,18 @@
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
       <Setter Property="FontSize" Value="8" />
     </Style>
-    <Style Selector="Button.tabmenu TextBlock">
-      <Setter Property="FontSize" Value="11" />
+    <Style Selector="Button.docbar">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.docbar TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+      <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="ListBox#Tabs ListBoxItem Button.tabclose">
       <Setter Property="Opacity" Value="0" />
@@ -171,7 +181,7 @@
     <KeyBinding Gesture="Ctrl+P" Command="{Binding Printing.PrintCommand}" />
   </Window.KeyBindings>
   <DockPanel>
-    <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40" ColumnDefinitions="Auto,*,Auto,Auto"
+    <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40" ColumnDefinitions="Auto,*,Auto"
           Background="{DynamicResource MarkpadChromeBackground}"
           Classes.inactive="{Binding !$parent[Window].IsActive}"
           chrome:WindowDecorationProperties.ElementRole="TitleBar">
@@ -220,29 +230,6 @@
                            VerticalAlignment="Center" />
                 <TextBlock Text="●" Margin="6,0,0,0" FontSize="10" VerticalAlignment="Center"
                            IsVisible="{Binding Modified}" ToolTip.Tip="Unsaved changes" />
-                <!-- The document's menu, on the selected tab only, since its commands act on the selected tab. -->
-                <Button Classes="tabbutton tabmenu" AutomationProperties.Name="Document menu" ToolTip.Tip="Document"
-                        IsVisible="{Binding $parent[ListBoxItem].IsSelected}">
-                  <TextBlock Text="&#xE70D;" />
-                  <Button.Flyout>
-                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                      <MenuItem Header="_Save" InputGesture="Ctrl+S"
-                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.SaveCommand}" />
-                      <MenuItem Header="Save _as…" InputGesture="Ctrl+Shift+S"
-                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.SaveAsCommand}" />
-                      <MenuItem Header="_Export…" ToolTip.Tip="Export as an HTML web page"
-                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.ExportHtmlCommand}" />
-                      <MenuItem Header="Export as P_DF…"
-                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Printing.ExportPdfCommand}" />
-                      <MenuItem Header="_Print…" InputGesture="Ctrl+P"
-                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Printing.PrintCommand}" />
-                      <Separator />
-                      <MenuItem Header="_Close" InputGesture="Ctrl+W"
-                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.CloseTabCommand}"
-                                CommandParameter="{Binding}" />
-                    </MenuFlyout>
-                  </Button.Flyout>
-                </Button>
                 <!-- Shown while the pointer is over the tab; it keeps its space, so tabs do not move. -->
                 <Button Classes="tabbutton tabclose" AutomationProperties.Name="Close tab" ToolTip.Tip="Close (Ctrl+W)"
                         Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.CloseTabCommand}"
@@ -259,16 +246,7 @@
           <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
         </Button>
       </DockPanel>
-      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-        <Button Classes="toolbar" Content="{Binding TabStrip.SelectedTab.SourceLabel, FallbackValue=Source}"
-                Command="{Binding Commands.ToggleSourceCommand}"
-                ToolTip.Tip="Switch between Live Preview and the Markdown source (Ctrl+Shift+E)"
-                chrome:WindowDecorationProperties.ElementRole="User" />
-        <Button Classes="toolbar" Content="{Binding TabStrip.SelectedTab.ModeLabel, FallbackValue=Read}"
-                Command="{Binding Commands.ToggleModeCommand}" ToolTip.Tip="Switch between reading and editing (Ctrl+E)"
-                chrome:WindowDecorationProperties.ElementRole="User" />
-      </StackPanel>
-      <StackPanel Grid.Column="3" Orientation="Horizontal">
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
         <Button x:Name="MinimizeButton" Classes="caption" AutomationProperties.Name="Minimize" Click="OnMinimizeClick"
                 chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
           <TextBlock Text="&#xE921;" />
@@ -315,6 +293,42 @@
         </ListBox>
         <GridSplitter x:Name="OutlineSplitter" Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent" />
         <DockPanel Grid.Column="2">
+          <!--
+            The document bar, as Obsidian has: the tab's title, the button that switches between reading and editing,
+            and the document's menu, whose commands act on the selected tab.
+          -->
+          <DockPanel DockPanel.Dock="Top" Height="36" Margin="16,0,8,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+              <Button Classes="docbar" Command="{Binding Commands.ToggleModeCommand}"
+                      IsVisible="{Binding TabStrip.SelectedTab.IsMarkdown, FallbackValue=False}"
+                      ToolTip.Tip="{Binding TabStrip.SelectedTab.ModeTip}"
+                      AutomationProperties.Name="{Binding TabStrip.SelectedTab.ModeTip}">
+                <TextBlock Text="{Binding TabStrip.SelectedTab.ModeGlyph}" />
+              </Button>
+              <Button Classes="docbar" AutomationProperties.Name="More options" ToolTip.Tip="More options">
+                <TextBlock Text="&#xE712;" RenderTransform="rotate(90deg)" />
+                <Button.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                    <MenuItem Header="_Save" InputGesture="Ctrl+S" Command="{Binding Commands.SaveCommand}" />
+                    <MenuItem Header="Save _as…" InputGesture="Ctrl+Shift+S"
+                              Command="{Binding Commands.SaveAsCommand}" />
+                    <Separator IsVisible="{Binding TabStrip.SelectedTab.IsMarkdown, FallbackValue=False}" />
+                    <MenuItem Header="{Binding TabStrip.SelectedTab.SourceLabel}" InputGesture="Ctrl+Shift+E"
+                              Command="{Binding Commands.ToggleSourceCommand}"
+                              IsVisible="{Binding TabStrip.SelectedTab.IsMarkdown, FallbackValue=False}" />
+                    <Separator />
+                    <MenuItem Header="Export as _HTML…" Command="{Binding Commands.ExportHtmlCommand}" />
+                    <MenuItem Header="Export as P_DF…" Command="{Binding Printing.ExportPdfCommand}" />
+                    <MenuItem Header="_Print…" InputGesture="Ctrl+P" Command="{Binding Printing.PrintCommand}" />
+                    <Separator />
+                    <MenuItem Header="_Close" InputGesture="Ctrl+W" Command="{Binding Commands.CloseTabCommand}" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+            </StackPanel>
+            <TextBlock Text="{Binding TabStrip.SelectedTab.Title}" ToolTip.Tip="{Binding TabStrip.SelectedTab.ToolTip}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
           <!-- The formatting toolbar, while the selected tab is in Live Preview or Source mode (PRD LIVE-7). -->
           <WrapPanel DockPanel.Dock="Top" Margin="8,2" AutomationProperties.Name="Formatting"
                      IsVisible="{Binding TabStrip.SelectedTab.IsEditable, FallbackValue=False}">

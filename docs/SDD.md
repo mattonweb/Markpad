@@ -1114,14 +1114,14 @@ and 8:
 
 ### 12.9 Milestone 9 (PDF) as built
 
-The first half of milestone 9 (2026-12-05) adds Print… (Ctrl+P) and Export as PDF… to the document menu on the
-selected tab (PRD EXP-4). The installer and the clean-machine checklist are the second half. In the window, an
-invented sample with an image, a table, a callout, math, highlighted code, a Mermaid diagram and task boxes was
-exported as PDF from Live Preview and came out as one Letter page with all of them, white paper, and the title, date
-and page number in the margins. Ctrl+P pressed in the page opened the print dialog with the same preview, and was
-cancelled. The window's theme setting could not be changed without writing the user's settings, so dark-theme printing
-was checked by printing a page with `render.css` from Edge with dark mode forced: the screen was dark and the print
-light. Where it differs from section 4.5:
+The first half of milestone 9 (2026-12-05) adds Print… (Ctrl+P) and Export as PDF… to the document menu (PRD
+EXP-4), which moves to a document bar above the document. The installer and the clean-machine checklist are the
+second half. In the window, an invented sample with an image, a table, a callout, math, highlighted code, a Mermaid
+diagram and task boxes was exported as PDF from Live Preview and came out as one Letter page with all of them, white
+paper, and the title, date and page number in the margins. Ctrl+P pressed in the page opened the print dialog with
+the same preview, and was cancelled. The window's theme setting could not be changed without writing the user's
+settings, so dark-theme printing was checked by printing a page with `render.css` from Edge with dark mode forced: the
+screen was dark and the print light. Where it differs from section 4.5:
 
 - **Both print the document as Read mode renders it, whatever mode its tab is in.** `PrintViewModel` flushes the
   tab, renders its text with `DocumentRenderer`, and sends the page a `print` message with the title (the file name
@@ -1142,6 +1142,12 @@ light. Where it differs from section 4.5:
   margins print in the WebView's own background, which is the window's grey.
 - **Ctrl+P goes to the host** from the page as from the window: the browser's own print would print the print copy
   before the host has filled it.
+- **The document's commands moved to a document bar**, as Obsidian has, above the formatting toolbar: the tab's
+  title on the left (a Markdown file's name without its extension), and on the right a button that switches between
+  reading and editing (a book while editing, a pencil while reading; Ctrl+E) and a ⋮ menu with Save, Save as, Source
+  mode, Export as HTML, Export as PDF, Print and Close. The chevron on the selected tab and the Source and Read
+  buttons in the title bar are gone. A plain-text tab's bar has no read/edit button and no Source mode. Obsidian's
+  back and forward buttons are not there, since Markpad keeps no navigation history yet.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5), a choice of paper or margins for the PDF, and opening
   the PDF after writing it. A print dialog that is open while the tab changes keeps the preview it has.
 

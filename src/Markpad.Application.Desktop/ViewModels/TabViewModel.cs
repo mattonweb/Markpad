@@ -59,16 +59,19 @@ internal sealed partial class TabViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Modified))]
-    [NotifyPropertyChangedFor(nameof(ModeLabel))]
+    [NotifyPropertyChangedFor(nameof(ModeGlyph))]
+    [NotifyPropertyChangedFor(nameof(ModeTip))]
     [NotifyPropertyChangedFor(nameof(SourceLabel))]
     [NotifyPropertyChangedFor(nameof(IsEditable))]
     [NotifyPropertyChangedFor(nameof(IsMarkdown))]
+    [NotifyPropertyChangedFor(nameof(Title))]
     public partial TabSnapshot Snapshot { get; private set; }
 
     /// <summary>
     /// Gets the tab's name: its file's name, or its untitled name.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title))]
     public partial string Name { get; private set; }
 
     /// <summary>
@@ -83,14 +86,26 @@ internal sealed partial class TabViewModel : ObservableObject
     public bool Modified => this.Snapshot.Modified;
 
     /// <summary>
-    /// Gets the label of the button that switches the tab between reading and editing.
+    /// Gets the title the document bar shows: a Markdown file's name without its extension, as Obsidian shows a
+    /// note, or a plain-text file's whole name.
     /// </summary>
-    public string ModeLabel => this.Snapshot.Mode == TabMode.Read ? "Edit" : "Read";
+    public string Title => this.IsMarkdown ? Path.GetFileNameWithoutExtension(this.Name) : this.Name;
 
     /// <summary>
-    /// Gets the label of the button that switches the tab between Live Preview and its Markdown source.
+    /// Gets the Segoe Fluent Icons glyph of the button that switches the tab between reading and editing: a pencil
+    /// while it reads, which edits, and a book while it edits, which reads.
     /// </summary>
-    public string SourceLabel => this.Snapshot.Mode == TabMode.Source ? "Live Preview" : "Source";
+    public string ModeGlyph => this.Snapshot.Mode == TabMode.Read ? "" : "";
+
+    /// <summary>
+    /// Gets the tooltip, and the accessible name, of the button that switches the tab between reading and editing.
+    /// </summary>
+    public string ModeTip => this.Snapshot.Mode == TabMode.Read ? "Edit (Ctrl+E)" : "Read (Ctrl+E)";
+
+    /// <summary>
+    /// Gets the label of the document menu's item that switches the tab between Live Preview and its Markdown source.
+    /// </summary>
+    public string SourceLabel => this.Snapshot.Mode == TabMode.Source ? "_Live Preview" : "_Source mode";
 
     /// <summary>
     /// Gets a value indicating whether the tab holds Markdown, which switches between reading and editing and exports.
