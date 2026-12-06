@@ -20,4 +20,11 @@ public interface IFileAssociations
     /// </summary>
     /// <returns><see langword="true"/> when every value was written.</returns>
     bool Register();
+
+    /// <summary>
+    /// Deletes the registration, as uninstalling does: Markpad's own keys, and its values in keys other programs share,
+    /// leaving theirs. Then tells Explorer. Running it when Markpad is not registered changes nothing.
+    /// </summary>
+    /// <returns><see langword="true"/> when nothing of the registration is left.</returns>
+    bool Unregister();
 }

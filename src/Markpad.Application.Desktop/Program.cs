@@ -18,13 +18,15 @@ internal static class Program
 
     /// <summary>
     /// Starts Avalonia with the classic desktop lifetime, unless another Markpad is running, which then opens the
-    /// files named on the command line and comes to the front. Each argument is a file to open.
+    /// files named on the command line and comes to the front. Each argument is a file to open. Run by the installer
+    /// with a hook's arguments, it carries out the hook and ends there.
     /// </summary>
     /// <param name="args">The command-line arguments.</param>
     /// <returns>The exit code.</returns>
     [STAThread]
     public static int Main(string[] args)
     {
+        Installation.Hooks().Run();
         using ServiceProvider services = Composition.BuildServices();
         if (OperatingSystem.IsWindows() && HandOff(services, args))
         {

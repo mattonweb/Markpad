@@ -2,6 +2,11 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-05: milestone 9 added the installer.** Matt chose Velopack (PRD open question 2). `scripts/pack.ps1`
+  builds `MarkpadApp-win-Setup.exe` into the gitignored `artifacts\installer`, with `vpk` as a local tool pinned in
+  `dotnet-tools.json`. The package id is `MarkpadApp` so uninstalling never deletes `%LOCALAPPDATA%\Markpad`. The
+  install hook registers Markpad and the uninstall hook unregisters it. `docs/CHECKLIST.md` is the manual checklist,
+  not yet run. No project was added. `docs/SDD.md` section 12.10 records what differs and what is not built yet.
 - **2026-12-05: milestone 9 added printing and PDF.** The document menu has Print…
   (Ctrl+P) and Export as PDF…, both of the tab as Read mode renders it, always in light colors. The document's
   commands moved from the tab's chevron to an Obsidian-style bar above the document, with a read/edit button and a ⋮
@@ -113,6 +118,8 @@ tree, decline it and say why.
 | Avalonia.Controls.WebView | 12.1.2 | `Markpad.Application.Desktop` |
 | Microsoft.Web.WebView2 | 1.0.4370.26 | `Markpad.Application.Desktop` (route A, without its WPF and WinForms parts) |
 | CommunityToolkit.Mvvm | 8.4.2 | `Markpad.Application.Desktop` |
+| Velopack | 1.2.161 | `Markpad.Application.Desktop` (the installer's hooks) |
+| vpk (local .NET tool) | 1.2.161 | `dotnet-tools.json`, run by `scripts/pack.ps1` (build only) |
 | github-markdown-css, highlight.js, katex, mermaid | 5.9.0, 11.12.0, 0.19.1, 12.4.1 | `src/web/render` |
 | morphdom | 2.7.8 | `src/web/document` |
 | codemirror, @codemirror/state, view, language, lang-markdown, commands, search | 6.0.2, 6.7.6, 6.44.2, 6.13.1, 6.5.3, 6.11.2, 6.7.3 | `src/web/document` |
@@ -123,13 +130,17 @@ tree, decline it and say why.
 
 ```
 Directory.Build.props               settings and analyzers every project shares
+dotnet-tools.json                   local .NET tools: vpk, which packs the installer
 docs/
   PRD.md                            phase 1 product requirements
   SDD.md                            phase 1 software design, with the milestones
+  CHECKLIST.md                      the manual checklist for a clean machine
+scripts/
+  pack.ps1                          publishes Markpad and builds the installer into artifacts\installer (gitignored)
 src/
   Markpad.slnx                      the one solution file
   Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge, the settings window,
-                                    and the composition root (exe: Markpad.exe)
+                                    the installer's hooks, and the composition root (exe: Markpad.exe)
   Markpad.Orchestrator.Export/      HTML export, as one file or a file beside a folder, with no user interface
   Markpad.Orchestrator.Workspace/   the open tabs: text, versions, saving, changes on disk, the session store's timing,
                                     pasted and dropped images (into the vault's attachment folder in a vault)

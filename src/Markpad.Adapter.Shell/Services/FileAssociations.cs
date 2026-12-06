@@ -8,7 +8,8 @@ using Markpad.Adapter.Shell.Contracts;
 using Markpad.Adapter.Shell.Entities;
 
 /// <summary>
-/// Registers Markpad as a handler for its file types under <c>HKEY_CURRENT_USER</c>, then tells Explorer.
+/// Registers Markpad as a handler for its file types under <c>HKEY_CURRENT_USER</c>, or removes it, then tells
+/// Explorer.
 /// </summary>
 internal sealed class FileAssociations : IFileAssociations
 {
@@ -74,6 +75,30 @@ internal sealed class FileAssociations : IFileAssociations
             foreach (RegistryEntry entry in ShellRegistration.EntriesFor(this._options.Executable))
             {
                 this._registry.Write(entry);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return false;
+        }
+
+        this._shell.NotifyAssociationsChanged();
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool Unregister()
+    {
+        try
+        {
+            foreach (RegistryEntry entry in ShellRegistration.SharedEntriesFor(this._options.Executable))
+            {
+                this._registry.Delete(entry);
+            }
+
+            foreach (string key in ShellRegistration.OwnedKeys())
+            {
+                this._registry.DeleteKey(key);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)

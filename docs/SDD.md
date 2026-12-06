@@ -30,7 +30,7 @@ with.
 | Window model | One window of tabs, one process | Matt's choice (2026-12-04), PRD section 6.7. One process owns the session store, recent files and settings without coordination between processes. |
 | Unsaved work | A session store holding every tab's unsaved text, written within 2 seconds | Matt's choice (2026-12-04), PRD SESS-1 to SESS-9. It replaces a separate crash-recovery store: a crash, a quit and a Windows restart all restore the same way. |
 | File size | 10 MB limit, checked before reading | Matt's choice (2026-12-04), PRD OPEN-10. It bounds every memory, bridge and rendering cost in this design. |
-| Packaging | Self-contained, ReadyToRun, per-user install | PRD QUAL-5. The installer tool is PRD open question 2; this design assumes Velopack. |
+| Packaging | Self-contained, ReadyToRun, per-user install | PRD QUAL-5. The installer is Velopack, as Matt decided PRD open question 2 (section 12.10). |
 
 ### 1.1 Alternatives considered
 
@@ -687,7 +687,7 @@ opens the Default apps settings page for Markpad (PRD OPEN-3). Windows protects 
 never writes it.
 
 Registration runs from the installer's install hook and again from a menu command; unregistration runs from the
-uninstall hook. Milestone 8 built the menu command; the hooks come with the installer (section 12.8). The instance
+uninstall hook. Milestone 8 built the menu command and milestone 9 the hooks (sections 12.8 and 12.10). The instance
 pipe is named per Windows user session, and only accepts a file path from the same user. At startup, `Adapter.Shell` also registers with Windows' application restart service (`RegisterApplicationRestart`)
 for PRD SESS-9.
 
@@ -782,7 +782,7 @@ documents are invented for the repository, and one fixture folder serves both la
 | Editor commands, decorations, change batching | Vitest | Each formatting command on fixture text produces the expected text change and nothing else (PRD LIVE-5, LIVE-7). Decorations built from a map hide syntax off the cursor line and show it on it. Positions map correctly through changes made after the map's version. |
 | Atomic save, watcher, session store | Integration | A real temporary folder. Covers a failed save leaving the original intact, a self-save raising no change, a timestamp-only touch raising no change, and a session write interrupted midway leaving the previous version readable. |
 | Junctions and links | Integration | A file opened through a directory junction and through a file symbolic link, in a folder whose name begins with a period. Saving writes the real file, the junction and the link still exist and point at it, and the watcher reports changes made through either path (PRD OPEN-12, OPEN-13). |
-| Whole app | Manual checklist | Double-click from Explorer, the default-apps flow, Live Preview editing by someone new to Markdown (PRD release criteria), Narrator in every mode, IME input, printing and PDF, a OneDrive-synced folder, a 10 MB file and a larger one, ending the process with unsaved tabs open and restarting Windows, and editing a `SKILL.md` under `.claude/skills` reached through a junction. Kept in `docs/` when the first build exists. |
+| Whole app | Manual checklist | Double-click from Explorer, the default-apps flow, Live Preview editing by someone new to Markdown (PRD release criteria), Narrator in every mode, IME input, printing and PDF, a OneDrive-synced folder, a 10 MB file and a larger one, ending the process with unsaved tabs open and restarting Windows, and editing a `SKILL.md` under `.claude/skills` reached through a junction. Kept in `docs/CHECKLIST.md`, with installing and uninstalling. |
 
 ## 10. Risks and spikes
 
@@ -1107,7 +1107,7 @@ and 8:
   restores and activates its window; the sender calls `AllowSetForegroundWindow` so Windows lets it come forward.
 - **Registration runs from the menu only.** It writes the keys section 6 lists and opens Default apps at Markpad.
   The capabilities list `.md` and `.markdown` only, as PRD open question 4 decided; `.txt` and `.log` are in Open with.
-  Unregistration waits for the installer in milestone 9. The File > Open dialog's hidden items are unchanged.
+  Unregistration came with the installer in milestone 9. The File > Open dialog's hidden items are unchanged.
 - **Restart registration** asks Windows to restart Markpad after an update or a restart of Windows, not after a crash
   or a hang.
 - **Not built yet:** the status bar, the side view, autosave, and what milestone 7 left. Logging is not built.
@@ -1162,6 +1162,38 @@ screen was dark and the print light. Where it differs from section 4.5:
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5), a choice of paper or margins for the PDF, and opening
   the PDF after writing it. A print dialog that is open while the tab changes keeps the preview it has.
 
+### 12.10 Milestone 9 (installer) as built
+
+The second half of milestone 9 (2026-12-05) builds the installer with Velopack, as Matt decided PRD open question 2,
+and writes the manual checklist, `docs/CHECKLIST.md`. `scripts/pack.ps1 -Version 0.9.0` published Markpad
+self-contained and ReadyToRun for 64-bit Windows and packed it into a 76 MB `MarkpadApp-win-Setup.exe`. A real HKCU
+key in the integration tests checked the registry deletes. The installer has not been run: installing on the
+development machine would move its registration, so installing, uninstalling and the rest of the checklist wait for
+a clean machine. Where it differs from section 6 and the plan:
+
+- **The package id is `MarkpadApp`, not `Markpad`.** Velopack installs into `%LOCALAPPDATA%\<package id>` and
+  deletes that folder on uninstall, and `%LOCALAPPDATA%\Markpad` already holds the session store with the unsaved
+  text, `state.json` and WebView2's profile. The two stay apart, so uninstalling keeps the user's tabs and settings.
+  The program, the shortcut and the entry in Installed apps are still named Markpad.
+- **`Program.Main` runs Velopack first**, before the services or the single-instance check, as Velopack requires.
+  On Windows the install and update hooks register Markpad with `IFileAssociations.Register`, at the installed
+  program's path, and the uninstall hook calls the new `Unregister`. Each builds its own services, and Velopack ends
+  the process after the hook. A registration Windows refuses leaves Markpad installed, and the window menu registers
+  it again. Updates are off (PRD principle 4): Markpad never checks for one and applies none at startup.
+- **Unregistration** deletes the keys Markpad owns (both ProgIDs and `Software\Markpad`) and, from keys other
+  programs share, only Markpad's own values (its `OpenWithProgids` entries and `RegisteredApplications\Markpad`),
+  then tells Explorer. Missing keys and values are not errors.
+- **The shortcut is in the Start menu only**, with no desktop shortcut.
+- **`vpk` is a local .NET tool**, pinned in `dotnet-tools.json` at the repository root and restored by the script.
+  The installer and the portable zip go in `artifacts\installer`, which git ignores, with the release files an
+  update would need; nothing publishes them.
+- **Every start of a build that was not installed by Velopack** creates an empty `%LOCALAPPDATA%\velopack\velopack.log`,
+  Velopack's own; it is harmless and Markpad writes nothing else there. The portable zip runs no hooks, so a
+  portable copy registers only from the window menu.
+- **Not built yet:** signing the installer, so SmartScreen warns before it runs (`docs/CHECKLIST.md` says to expect
+  it); an icon for the program, the shortcut and the installer; updates; and a release pipeline. The checklist has
+  not been run.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
@@ -1180,7 +1212,7 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | YamlDotNet | 18.1.0 | MIT | Adapter.Markdown (front matter) |
 | TestableIO.System.IO.Abstractions | 23.1.0 | MIT | Adapters |
 | Microsoft.Extensions.DependencyInjection, .Logging | 10.0.15, the line matching the .NET 10 runtime | MIT | All |
-| Velopack | 1.2.161 | MIT | Application (if chosen, PRD open question 2) |
+| Velopack, and its `vpk` tool to build the installer | 1.2.161 | MIT | Application (PRD open question 2) |
 | MSTest, Microsoft.Extensions.TimeProvider.Testing | 4.5.3, 10.11.1 (latest on the .NET 10 line, 2026-12-05) | MIT | Tests |
 
 **Web**, shipped inside the app: the render assets in section 4.3, plus:

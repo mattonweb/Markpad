@@ -362,6 +362,6 @@ Decisions Matt owns. Each has a recommendation; the SDD assumes the recommendati
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Default open mode for double-click: Live Preview or Read? | Live Preview (OPEN-7). It reads like the rendered page, so a reader loses nothing, and it is the feature that brings non-technical users in. Undo and no autosave make a stray keystroke harmless. |
-| 2 | How phase 1 is installed: a zip with an in-app "register" command, an installer with updates (Velopack), or MSIX? | Velopack: per-user install, no administrator rights, and an update path later. Updates stay off in phase 1 (principle 4). |
+| 2 | How phase 1 is installed: a zip with an in-app "register" command, an installer with updates (Velopack), or MSIX? | Velopack: per-user install, no administrator rights, and an update path later. Updates stay off in phase 1 (principle 4). Decided 2026-12-05: Velopack. |
 | 3 | Load remote images by default? | Yes, matching GitHub and Obsidian, with the setting to turn it off (GFM-11). |
 | 4 | When does Markpad offer itself as the default for `.txt`? | Once QUAL-6 (plain text under 1 second from a cold start) is met. Until then Markpad is in "Open with" for `.txt` (OPEN-2), and the default-apps command offers `.md` only. |

@@ -69,9 +69,43 @@ internal static class ShellRegistration
         ];
     }
 
+    /// <summary>
+    /// Lists the keys Markpad owns outright, which unregistering deletes with everything under them: its two program
+    /// identifiers and its own key, which holds the capabilities.
+    /// </summary>
+    /// <returns>The keys' paths.</returns>
+    public static ImmutableArray<string> OwnedKeys()
+    {
+        return [@"Software\Classes\" + MarkdownProgId, @"Software\Classes\" + TextProgId, @"Software\Markpad"];
+    }
+
+    /// <summary>
+    /// Lists the values Markpad writes into keys other programs share, which unregistering deletes one by one: its
+    /// entry in each extension's "Open with" and in the registered applications.
+    /// </summary>
+    /// <param name="executable">The program.</param>
+    /// <returns>The values.</returns>
+    public static ImmutableArray<RegistryEntry> SharedEntriesFor(ExecutablePath executable)
+    {
+        ImmutableArray<string> owned = OwnedKeys();
+        return [.. EntriesFor(executable).Where(entry => !owned.Any(key => IsUnder(entry.Key, key)))];
+    }
+
     #endregion
 
     #region Private Methods
+
+    /// <summary>
+    /// Gets whether a key is another key or one under it.
+    /// </summary>
+    /// <param name="key">The key's path.</param>
+    /// <param name="parent">The other key's path.</param>
+    /// <returns><see langword="true"/> when the key is the other key or below it.</returns>
+    private static bool IsUnder(string key, string parent)
+    {
+        return key.Equals(parent, StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith(parent + @"\", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// Lists the values of one program identifier: its name, its icon, and the command that opens a file.

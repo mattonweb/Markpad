@@ -25,6 +25,11 @@ public sealed class FileAssociationsTests
     /// </summary>
     private const string Program = @"C:\Users\gardener\AppData\Local\Programs\Markpad\Markpad.exe";
 
+    /// <summary>
+    /// How the registry compares key paths and value names.
+    /// </summary>
+    private const StringComparison Ignore = StringComparison.OrdinalIgnoreCase;
+
     #region Public Methods
 
     /// <summary>
@@ -127,6 +132,86 @@ public sealed class FileAssociationsTests
     }
 
     /// <summary>
+    /// Unit test to verify that unregistering, as uninstalling does, removes everything registering wrote and tells
+    /// Windows.
+    /// </summary>
+    [TestMethod]
+    public void Unregister_AfterRegister_LeavesNothing()
+    {
+        // Arrange (Given)
+        RecordingRegistry registry = new RecordingRegistry();
+        RecordingShell shell = new RecordingShell();
+        IFileAssociations associations = Create(registry, shell);
+        associations.Register();
+
+        // Act (When)
+        bool unregistered = associations.Unregister();
+
+        // Assert (Then)
+        Assert.IsTrue(
+            unregistered,
+            "Unregistering should succeed.");
+        Assert.IsEmpty(
+            registry.Entries,
+            "Nothing Markpad wrote should be left.");
+        Assert.AreEqual(
+            2,
+            shell.Notifications,
+            "Windows should be told of the registration and of its removal.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that unregistering keeps another program's values in the keys Markpad shares with it.
+    /// </summary>
+    [TestMethod]
+    public void Unregister_OtherProgramInOpenWith_KeepsIt()
+    {
+        // Arrange (Given)
+        RecordingRegistry registry = new RecordingRegistry();
+        RegistryEntry other = new RegistryEntry
+        {
+            Key = @"Software\Classes\.md\OpenWithProgids",
+            Name = "Inkwell.Document",
+            Data = string.Empty,
+        };
+        registry.Write(other);
+        IFileAssociations associations = Create(registry, new RecordingShell());
+        associations.Register();
+
+        // Act (When)
+        associations.Unregister();
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new[] { other },
+            registry.Entries,
+            "Only the other program's value should be left.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a registry that refuses the change gives a failure, and Windows is not told.
+    /// </summary>
+    [TestMethod]
+    public void Unregister_RegistryRefuses_Fails()
+    {
+        // Arrange (Given)
+        RecordingShell shell = new RecordingShell();
+        IFileAssociations associations = Create(new RecordingRegistry { Refuses = true }, shell);
+
+        // Act (When)
+        bool unregistered = associations.Unregister();
+
+        // Assert (Then)
+        Assert.IsFalse(
+            unregistered,
+            "Unregistering should fail.");
+        Assert.AreEqual(
+            0,
+            shell.Notifications,
+            "Windows should not be told of a change that did not happen.");
+    }
+
+    /// <summary>
     /// Unit test to verify that the Default apps page opens at Markpad's own entry.
     /// </summary>
     [TestMethod]
@@ -197,6 +282,42 @@ public sealed class FileAssociationsTests
             }
 
             this.Entries.Add(entry);
+        }
+
+        /// <inheritdoc/>
+        public void Delete(RegistryEntry entry)
+        {
+            this.RefuseIfReadOnly();
+            this.Entries.RemoveAll(kept => Same(kept.Key, entry.Key) && Same(kept.Name, entry.Name));
+        }
+
+        /// <inheritdoc/>
+        public void DeleteKey(string key)
+        {
+            this.RefuseIfReadOnly();
+            this.Entries.RemoveAll(kept => Same(kept.Key, key) || kept.Key.StartsWith(key + @"\", Ignore));
+        }
+
+        /// <summary>
+        /// Gets whether two key paths or value names are the same, as the registry compares them.
+        /// </summary>
+        /// <param name="first">The first.</param>
+        /// <param name="second">The second.</param>
+        /// <returns><see langword="true"/> when they differ at most in case.</returns>
+        private static bool Same(string first, string second)
+        {
+            return string.Equals(first, second, Ignore);
+        }
+
+        /// <summary>
+        /// Refuses a change when the registry is read-only.
+        /// </summary>
+        private void RefuseIfReadOnly()
+        {
+            if (this.Refuses)
+            {
+                throw new UnauthorizedAccessException("The invented registry is read-only.");
+            }
         }
     }
 
