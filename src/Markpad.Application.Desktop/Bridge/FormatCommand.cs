@@ -82,11 +82,6 @@ internal enum FormatCommand
     Link,
 
     /// <summary>
-    /// Inserts an image, with its path selected.
-    /// </summary>
-    Image,
-
-    /// <summary>
     /// Inserts a table after the cursor's line.
     /// </summary>
     Table,

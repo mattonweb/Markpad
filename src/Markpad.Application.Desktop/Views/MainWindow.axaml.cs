@@ -53,6 +53,14 @@ internal sealed partial class MainWindow : Window, IWindowServices
     };
 
     /// <summary>
+    /// The files the Image button's dialog offers: the image types Markpad saves as attachments.
+    /// </summary>
+    private static readonly FilePickerFileType ImageFiles = new FilePickerFileType("Images")
+    {
+        Patterns = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg", "*.bmp", "*.avif"],
+    };
+
+    /// <summary>
     /// The Export dialog's first file type: one self-contained HTML file.
     /// </summary>
     private static readonly FilePickerFileType SingleFilePage = new FilePickerFileType("Web page, single file")
@@ -214,6 +222,35 @@ internal sealed partial class MainWindow : Window, IWindowServices
         IStorageFile? file = await this.StorageProvider.SaveFilePickerAsync(options).ConfigureAwait(true);
         string? path = file?.TryGetLocalPath();
         return path is null ? null : new DocumentPath(path);
+    }
+
+    /// <inheritdoc/>
+    public async Task<PickedImage?> PickImageAsync(string? folder)
+    {
+        FilePickerOpenOptions options = new FilePickerOpenOptions
+        {
+            Title = "Insert image",
+            AllowMultiple = false,
+            SuggestedStartLocation = folder is null
+                ? null
+                : await this.StorageProvider.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
+            FileTypeFilter = [ImageFiles],
+        };
+        IReadOnlyList<IStorageFile> files = await this.StorageProvider
+            .OpenFilePickerAsync(options)
+            .ConfigureAwait(true);
+        if (files.Count == 0)
+        {
+            return null;
+        }
+
+        Stream stream = await files[0].OpenReadAsync().ConfigureAwait(true);
+        await using (stream.ConfigureAwait(true))
+        {
+            using MemoryStream content = new MemoryStream();
+            await stream.CopyToAsync(content).ConfigureAwait(true);
+            return new PickedImage { FileName = files[0].Name, Content = content.ToArray() };
+        }
     }
 
     /// <inheritdoc/>

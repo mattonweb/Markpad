@@ -2,10 +2,12 @@ namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Orchestrator.Workspace.Contracts;
@@ -13,9 +15,9 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// <summary>
 /// The formatting toolbar: each button sends a command to the page, which changes the Markdown in the editor
 /// (PRD LIVE-7), and its block format list shows the kind of line the cursor is on, normal text or a heading, and
-/// changes it. The toolbar shows only while the selected tab is in Live Preview or Source mode. Pastes and dropped
-/// images come here too, since each inserts Markdown at the cursor the same way: a saved image's link (PRD IMG-9), or
-/// pasted HTML written as Markdown (docs/SDD.md section 4.5).
+/// changes it. The toolbar shows only while the selected tab is in Live Preview or Source mode. Pastes, dropped images
+/// and images picked with the Image button come here too, since each inserts Markdown at the cursor the same way: a
+/// saved image's link (PRD IMG-9), or pasted HTML written as Markdown (docs/SDD.md section 4.5).
 /// </summary>
 internal sealed partial class FormattingViewModel : ObservableObject
 {
@@ -44,7 +46,12 @@ internal sealed partial class FormattingViewModel : ObservableObject
     private readonly TabStripViewModel _tabs;
 
     /// <summary>
-    /// Saves pasted and dropped images.
+    /// Asks the user for an image to insert, starting in a folder, and reads it.
+    /// </summary>
+    private readonly Func<string?, Task<PickedImage?>> _pickImage;
+
+    /// <summary>
+    /// Saves pasted, dropped and picked images.
     /// </summary>
     private readonly IAttachments _attachments;
 
@@ -69,27 +76,29 @@ internal sealed partial class FormattingViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="FormattingViewModel"/> class.
     /// </summary>
     /// <param name="page">The document page.</param>
-    /// <param name="tabs">The tab strip, whose selected tab the commands act on.</param>
-    /// <param name="attachments">Saves pasted and dropped images.</param>
+    /// <param name="bars">The tab strip, whose selected tab the commands act on, and the notice bar, which says why an
+    /// image was not inserted.</param>
+    /// <param name="pickImage">Asks the user for an image to insert, starting in a folder, and reads it.</param>
+    /// <param name="attachments">Saves pasted, dropped and picked images.</param>
     /// <param name="converter">Writes pasted HTML as Markdown.</param>
-    /// <param name="notice">Says why an image was not saved.</param>
     public FormattingViewModel(
         IDocumentPage page,
-        TabStripViewModel tabs,
+        WindowBars bars,
+        Func<string?, Task<PickedImage?>> pickImage,
         IAttachments attachments,
-        IHtmlConverter converter,
-        NoticeBarViewModel notice)
+        IHtmlConverter converter)
     {
         ArgumentNullException.ThrowIfNull(page);
-        ArgumentNullException.ThrowIfNull(tabs);
+        ArgumentNullException.ThrowIfNull(bars);
+        ArgumentNullException.ThrowIfNull(pickImage);
         ArgumentNullException.ThrowIfNull(attachments);
         ArgumentNullException.ThrowIfNull(converter);
-        ArgumentNullException.ThrowIfNull(notice);
         this._page = page;
-        this._tabs = tabs;
+        this._tabs = bars.Tabs;
+        this._notice = bars.Notice;
+        this._pickImage = pickImage;
         this._attachments = attachments;
         this._converter = converter;
-        this._notice = notice;
     }
 
     #endregion Constructors
@@ -188,18 +197,23 @@ internal sealed partial class FormattingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Inserts what the user pasted or dropped at the tab's cursor: an image's link, or pasted HTML as Markdown.
+    /// Inserts what the user pasted, dropped or asked for at the tab's cursor: an image's link, or pasted HTML as
+    /// Markdown. An image asked for in the right-click menu is picked first, as the toolbar's Image button does.
     /// </summary>
-    /// <param name="message">The page's <see cref="ImageInserted"/> or <see cref="HtmlPasted"/> message.</param>
+    /// <param name="message">
+    /// The page's <see cref="ImageInserted"/>, <see cref="HtmlPasted"/> or <see cref="ImagePickRequested"/> message.
+    /// </param>
     /// <returns>A task that completes when the page has the Markdown.</returns>
     public Task PasteAsync(PageMessage message)
     {
         return message switch
         {
             ImageInserted image =>
-                this.InsertImageAsync(image),
+                this.InsertImageAsync(image.Tab, image.FileName, image.Content),
             HtmlPasted html =>
                 this.InsertHtmlAsync(html),
+            ImagePickRequested request =>
+                this.InsertPickedAsync(request.Tab),
             _ =>
                 Task.CompletedTask,
         };
@@ -210,21 +224,79 @@ internal sealed partial class FormattingViewModel : ObservableObject
     #region Private Methods
 
     /// <summary>
-    /// Saves an image the user pasted or dropped, then inserts its link at the tab's cursor, or says why not.
+    /// Saves an image the user pasted, dropped or picked, then inserts its link at the tab's cursor, or says why not.
     /// </summary>
-    /// <param name="image">The image.</param>
+    /// <param name="tab">The tab.</param>
+    /// <param name="fileName">The file's name, or <see langword="null"/> for a pasted image.</param>
+    /// <param name="content">The image's bytes.</param>
     /// <returns>A task that completes when the page has the link.</returns>
-    private async Task InsertImageAsync(ImageInserted image)
+    private async Task InsertImageAsync(TabId tab, string? fileName, byte[] content)
     {
-        AttachOutcome outcome = await this._attachments.AttachAsync(image.Tab, image.FileName, image.Content)
-            .ConfigureAwait(true);
+        AttachOutcome outcome = await this._attachments.AttachAsync(tab, fileName, content).ConfigureAwait(true);
         if (outcome.Status != AttachStatus.Attached)
         {
             this._notice.Show(Notices.Attach(outcome.Status));
             return;
         }
 
-        await this._page.InsertTextAsync(image.Tab, outcome.Markdown).ConfigureAwait(true);
+        await this._page.InsertTextAsync(tab, outcome.Markdown).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Asks the user for an image, starting in the document's folder, then saves it and inserts its link at the
+    /// cursor. A tab that has never been saved has no folder to save the image beside, so it is told so first.
+    /// </summary>
+    /// <param name="tab">The tab, which must be the selected one in Live Preview or Source mode.</param>
+    /// <returns>A task that completes when the page has the link, or the user cancelled.</returns>
+    private async Task InsertPickedAsync(TabId tab)
+    {
+        if (this._tabs.SelectedTab is not { IsEditable: true } selected || selected.Id != tab)
+        {
+            return;
+        }
+
+        if (selected.Snapshot.Path is not { } document)
+        {
+            this._notice.Show(Notices.Attach(AttachStatus.Untitled));
+            return;
+        }
+
+        PickedImage? image = await this.ReadPickedAsync(Path.GetDirectoryName(document.Value)).ConfigureAwait(true);
+        if (image is not null)
+        {
+            await this.InsertImageAsync(tab, image.FileName, image.Content).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Asks the user for an image and reads it, or says why it could not be read.
+    /// </summary>
+    /// <param name="folder">The folder the dialog starts in.</param>
+    /// <returns>The image, or <see langword="null"/> when the user cancelled or it could not be read.</returns>
+    private async Task<PickedImage?> ReadPickedAsync(string? folder)
+    {
+        try
+        {
+            return await this._pickImage(folder).ConfigureAwait(true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            this._notice.Show(Notices.ImageUnread);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Asks the user for an image to insert at the selected tab's cursor: the toolbar's Image button.
+    /// </summary>
+    /// <returns>A task that completes when the page has the link, or the user cancelled.</returns>
+    [RelayCommand]
+    private async Task PickImageAsync()
+    {
+        if (this._tabs.SelectedTab is { } tab)
+        {
+            await this.InsertPickedAsync(tab.Id).ConfigureAwait(true);
+        }
     }
 
     /// <summary>

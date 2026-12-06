@@ -1,0 +1,91 @@
+namespace Markpad.Test.Unit.Application.Desktop.ViewModels;
+
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Application.Desktop.Bridge;
+using Markpad.Application.Desktop.ViewModels;
+using Markpad.Orchestrator.Workspace.Contracts;
+
+/// <summary>
+/// A document page that records the formatting commands and the text it is sent, and does nothing else.
+/// </summary>
+internal sealed class RecordingPage : IDocumentPage
+{
+    /// <inheritdoc/>
+    public event EventHandler<PageMessage>? MessageReceived
+    {
+        add
+        {
+            // This page sends no messages.
+        }
+
+        remove
+        {
+            // This page sends no messages.
+        }
+    }
+
+    /// <summary>
+    /// Gets the commands sent, with their tabs, in order.
+    /// </summary>
+    public List<(TabId Tab, FormatCommand Command)> Commands { get; } = [];
+
+    /// <summary>
+    /// Gets the text inserted, with its tabs and whether it was inserted as blocks, in order.
+    /// </summary>
+    public List<(TabId Tab, string Text, bool Blocks)> Inserted { get; } = [];
+
+    /// <inheritdoc/>
+    public Task RunCommandAsync(TabId tab, FormatCommand command)
+    {
+        this.Commands.Add((tab, command));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task ShowAsync(TabId tab, DocumentVersion version, HtmlFragment body) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task RevealAsync(TabId tab, SourceOffset position) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task LoadAsync(TabSnapshot tab, PageMode mode) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task SelectAsync(TabId tab, PageMode mode) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task InsertTextAsync(TabId tab, string text)
+    {
+        this.Inserted.Add((tab, text, false));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task InsertBlocksAsync(TabId tab, string text)
+    {
+        this.Inserted.Add((tab, text, true));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task CloseAsync(TabId tab) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task FlushAsync(TabId tab) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task<bool> PrepareToPrintAsync(string title, HtmlFragment body) => Task.FromResult(false);
+
+    /// <inheritdoc/>
+    public bool ShowPrintDialog() => false;
+
+    /// <inheritdoc/>
+    public Task<bool> PrintToPdfAsync(DocumentPath target) => Task.FromResult(false);
+}

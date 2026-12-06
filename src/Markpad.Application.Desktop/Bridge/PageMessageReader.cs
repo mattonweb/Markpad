@@ -95,6 +95,8 @@ internal static class PageMessageReader
                     FileName = message.GetProperty("name").GetString(),
                     Content = message.GetProperty("data").GetBytesFromBase64(),
                 },
+            "pickImage" =>
+                new ImagePickRequested { Tab = ReadTab(message) },
             "viewState" =>
                 new ViewStateReported
                 {

@@ -20,7 +20,6 @@ export type FormatCommand =
   | 'taskList'
   | 'quote'
   | 'link'
-  | 'image'
   | 'table'
   | 'codeBlock';
 
@@ -41,7 +40,6 @@ export const formatCommands: readonly FormatCommand[] = [
   'taskList',
   'quote',
   'link',
-  'image',
   'table',
   'codeBlock',
 ];
@@ -160,9 +158,7 @@ export function format(state: EditorState, command: FormatCommand): TransactionS
     case 'quote':
       return toggleLines(state, lineFormats.quote, () => '> ');
     case 'link':
-      return wrapLink(state, '[', 'link', 'https://');
-    case 'image':
-      return wrapLink(state, '![', 'image', 'image.png');
+      return wrapLink(state);
     case 'table':
       return insertBlock(state, tableTemplate, 2, 8);
     case 'codeBlock':
@@ -303,21 +299,20 @@ function toggleLines(
 }
 
 /**
- * Wraps the selection, or the word at the cursor, as a link's or an image's text, and selects the address to type.
+ * Wraps the selection, or the word at the cursor, as a link's text, or inserts a link to fill in, and selects the
+ * address to type.
  * @param state The editor state.
- * @param open The opening, `[` or `![`.
- * @param placeholder The text when there is none to wrap.
- * @param address The address to select.
  * @returns The change.
  */
-function wrapLink(state: EditorState, open: string, placeholder: string, address: string): TransactionSpec {
+function wrapLink(state: EditorState): TransactionSpec {
   const range = state.selection.main;
   const word = range.empty ? state.wordAt(range.head) : null;
   const from = word?.from ?? range.from;
   const to = word?.to ?? range.to;
-  const label = from === to ? placeholder : state.sliceDoc(from, to);
-  const insert = `${open}${label}](${address})`;
-  const start = from + open.length + label.length + 2;
+  const label = from === to ? 'link' : state.sliceDoc(from, to);
+  const address = 'https://';
+  const insert = `[${label}](${address})`;
+  const start = from + label.length + 3;
   return { changes: { from, to, insert }, selection: EditorSelection.range(start, start + address.length) };
 }
 

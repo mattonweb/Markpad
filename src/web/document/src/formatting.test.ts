@@ -63,8 +63,8 @@ describe('format', () => {
     expect(run('See [the guide] now.', 'link')).toBe('See [the guide]([https://]) now.');
   });
 
-  it('inserts an image with its path selected', () => {
-    expect(run('|', 'image')).toBe('![image]([image.png])');
+  it('inserts a link to fill in, with its address selected', () => {
+    expect(run('Go | now', 'link')).toBe('Go [link]([https://]) now');
   });
 
   it('inserts a table after the line, with a blank line between', () => {

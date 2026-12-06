@@ -94,6 +94,12 @@ export interface ImageInsertedMessage {
   readonly data: string;
 }
 
+/** The user chose Image in the right-click menu, for the host to ask for an image file and insert it (PRD IMG-9). */
+export interface PickImageMessage {
+  readonly type: 'pickImage';
+  readonly tabId: TabId;
+}
+
 /** The user pasted HTML, for the host to write as Markdown and insert at the cursor. */
 export interface PasteMessage {
   readonly type: 'paste';
@@ -129,6 +135,7 @@ export type PageMessage =
   | BlockMessage
   | MapNowMessage
   | ImageInsertedMessage
+  | PickImageMessage
   | PasteMessage
   | PrintReadyMessage;
 

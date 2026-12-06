@@ -2,6 +2,7 @@ namespace Markpad.Test.Unit.Application.Desktop.ViewModels;
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
@@ -13,7 +14,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
 /// Contains unit tests for verifying how <see cref="FormattingViewModel"/>'s block format list shows the kind of line
-/// the cursor is on and changes it.
+/// the cursor is on and changes it, and how pastes and picked images are inserted.
 /// </summary>
 [TestClass]
 public sealed class FormattingViewModelTests
@@ -214,6 +215,128 @@ public sealed class FormattingViewModelTests
             "The plain text should be inserted as it was copied.");
     }
 
+    /// <summary>
+    /// Unit test to verify that the Image button saves the image the user picks and inserts its link.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task PickImageCommand_ImageChosen_SavesAndInsertsItsLink()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        WindowBars bars = Bars();
+        TabViewModel tab = bars.Tabs.Add(Snapshot(new DocumentPath(@"C:\garden\plan.md")));
+        bars.Tabs.SelectedTab = tab;
+        RecordingAttachments attachments = new RecordingAttachments();
+        List<string?> folders = [];
+        PickedImage image = new PickedImage { FileName = "beds.png", Content = [1, 2, 3] };
+        FormattingViewModel formatting = Create(page, bars, attachments, folder =>
+        {
+            folders.Add(folder);
+            return Task.FromResult<PickedImage?>(image);
+        });
+
+        // Act (When)
+        await formatting.PickImageCommand.ExecuteAsync(null);
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(new[] { @"C:\garden" }, folders, "The dialog should start in the document's folder.");
+        CollectionAssert.AreEqual(
+            new[] { (tab.Id, "beds.png", 3) },
+            attachments.Attached,
+            "The picked file should be saved under its own name.");
+        CollectionAssert.AreEqual(
+            new[] { (tab.Id, RecordingAttachments.Link, false) },
+            page.Inserted,
+            "The saved image's link should be inserted at the cursor.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that cancelling the Image button's dialog changes nothing.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task PickImageCommand_Cancelled_InsertsNothing()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        WindowBars bars = Bars();
+        bars.Tabs.SelectedTab = bars.Tabs.Add(Snapshot(new DocumentPath(@"C:\garden\plan.md")));
+        RecordingAttachments attachments = new RecordingAttachments();
+        FormattingViewModel formatting = Create(page, bars, attachments, _ => Task.FromResult<PickedImage?>(null));
+
+        // Act (When)
+        await formatting.PickImageCommand.ExecuteAsync(null);
+
+        // Assert (Then)
+        Assert.IsEmpty(attachments.Attached, "Nothing should be saved.");
+        Assert.IsEmpty(page.Inserted, "Nothing should be inserted.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that the Image button in a tab that was never saved says to save it, without a dialog.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task PickImageCommand_UntitledTab_SaysToSaveFirst()
+    {
+        // Arrange (Given)
+        WindowBars bars = Bars();
+        bars.Tabs.SelectedTab = bars.Tabs.Add(Snapshot());
+        FormattingViewModel formatting = Create(new RecordingPage(), bars, new RecordingAttachments(), Unpicked);
+
+        // Act (When)
+        await formatting.PickImageCommand.ExecuteAsync(null);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            Notices.Attach(AttachStatus.Untitled),
+            bars.Notice.Message,
+            "The notice bar should say to save the document first.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an image Windows refuses to read is not inserted, and the notice bar says so.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task PickImageCommand_FileUnreadable_SaysSo()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        WindowBars bars = Bars();
+        bars.Tabs.SelectedTab = bars.Tabs.Add(Snapshot(new DocumentPath(@"C:\garden\plan.md")));
+        FormattingViewModel formatting = Create(page, bars, new RecordingAttachments(), _ =>
+            Task.FromException<PickedImage?>(new IOException("The file is in use.")));
+
+        // Act (When)
+        await formatting.PickImageCommand.ExecuteAsync(null);
+
+        // Assert (Then)
+        Assert.AreEqual(Notices.ImageUnread, bars.Notice.Message, "The notice bar should say the image was not read.");
+        Assert.IsEmpty(page.Inserted, "Nothing should be inserted.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that Image in the right-click menu of a tab that is not selected any more picks nothing.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task PasteAsync_ImageRequestedForOtherTab_PicksNothing()
+    {
+        // Arrange (Given)
+        WindowBars bars = Bars();
+        TabViewModel other = bars.Tabs.Add(Snapshot(new DocumentPath(@"C:\garden\other.md")));
+        bars.Tabs.SelectedTab = bars.Tabs.Add(Snapshot(new DocumentPath(@"C:\garden\plan.md")));
+        FormattingViewModel formatting = Create(new RecordingPage(), bars, new RecordingAttachments(), Unpicked);
+
+        // Act (When)
+        await formatting.PasteAsync(new ImagePickRequested { Tab = other.Id });
+
+        // Assert (Then)
+        Assert.AreEqual(string.Empty, bars.Notice.Message, "Nothing should happen for a tab that is not shown.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods
@@ -226,8 +349,44 @@ public sealed class FormattingViewModelTests
     /// <returns>The view model.</returns>
     private static FormattingViewModel Create(RecordingPage page, TabStripViewModel strip)
     {
-        HtmlConverterStub converter = new HtmlConverterStub();
-        return new FormattingViewModel(page, strip, new UnusedAttachments(), converter, new NoticeBarViewModel());
+        WindowBars bars = new WindowBars { Tabs = strip, Notice = new NoticeBarViewModel() };
+        return Create(page, bars, new RecordingAttachments(), Unpicked);
+    }
+
+    /// <summary>
+    /// Creates the toolbar's view model over a page, the window's bars, attachments and an image dialog.
+    /// </summary>
+    /// <param name="page">The page.</param>
+    /// <param name="bars">The tab strip and the notice bar.</param>
+    /// <param name="attachments">The attachments.</param>
+    /// <param name="pickImage">The image dialog.</param>
+    /// <returns>The view model.</returns>
+    private static FormattingViewModel Create(
+        RecordingPage page,
+        WindowBars bars,
+        RecordingAttachments attachments,
+        Func<string?, Task<PickedImage?>> pickImage)
+    {
+        return new FormattingViewModel(page, bars, pickImage, attachments, new HtmlConverterStub());
+    }
+
+    /// <summary>
+    /// Creates an empty tab strip and notice bar.
+    /// </summary>
+    /// <returns>The bars.</returns>
+    private static WindowBars Bars()
+    {
+        return new WindowBars { Tabs = new TabStripViewModel(), Notice = new NoticeBarViewModel() };
+    }
+
+    /// <summary>
+    /// An image dialog these tests never open.
+    /// </summary>
+    /// <param name="folder">The folder it would start in.</param>
+    /// <returns>Never returns.</returns>
+    private static Task<PickedImage?> Unpicked(string? folder)
+    {
+        throw new AssertFailedException("The image dialog should not open.");
     }
 
     /// <summary>
@@ -236,10 +395,20 @@ public sealed class FormattingViewModelTests
     /// <returns>The tab's snapshot.</returns>
     private static TabSnapshot Snapshot()
     {
+        return Snapshot(null);
+    }
+
+    /// <summary>
+    /// Creates a new tab in Live Preview.
+    /// </summary>
+    /// <param name="path">The tab's file, or <see langword="null"/> for an untitled tab.</param>
+    /// <returns>The tab's snapshot.</returns>
+    private static TabSnapshot Snapshot(DocumentPath? path)
+    {
         return new TabSnapshot
         {
             Id = new TabId(Guid.NewGuid()),
-            Path = null,
+            Path = path,
             Version = new TextVersion(1),
             Mode = TabMode.LivePreview,
             Cursor = new TextPosition(0),
@@ -251,87 +420,6 @@ public sealed class FormattingViewModelTests
     }
 
     #endregion Private Methods
-
-    /// <summary>
-    /// A document page that records the formatting commands it is sent and does nothing else.
-    /// </summary>
-    private sealed class RecordingPage : IDocumentPage
-    {
-        /// <inheritdoc/>
-        public event EventHandler<PageMessage>? MessageReceived
-        {
-            add
-            {
-                // This page sends no messages.
-            }
-
-            remove
-            {
-                // This page sends no messages.
-            }
-        }
-
-        /// <summary>
-        /// Gets the commands sent, with their tabs, in order.
-        /// </summary>
-        public List<(TabId Tab, FormatCommand Command)> Commands { get; } = [];
-
-        /// <summary>
-        /// Gets the text inserted, with its tabs and whether it was inserted as blocks, in order.
-        /// </summary>
-        public List<(TabId Tab, string Text, bool Blocks)> Inserted { get; } = [];
-
-        /// <inheritdoc/>
-        public Task RunCommandAsync(TabId tab, FormatCommand command)
-        {
-            this.Commands.Add((tab, command));
-            return Task.CompletedTask;
-        }
-
-        /// <inheritdoc/>
-        public Task ShowAsync(TabId tab, DocumentVersion version, HtmlFragment body) => Task.CompletedTask;
-
-        /// <inheritdoc/>
-        public Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map) => Task.CompletedTask;
-
-        /// <inheritdoc/>
-        public Task RevealAsync(TabId tab, SourceOffset position) => Task.CompletedTask;
-
-        /// <inheritdoc/>
-        public Task LoadAsync(TabSnapshot tab, PageMode mode) => Task.CompletedTask;
-
-        /// <inheritdoc/>
-        public Task SelectAsync(TabId tab, PageMode mode) => Task.CompletedTask;
-
-        /// <inheritdoc/>
-        public Task InsertTextAsync(TabId tab, string text)
-        {
-            this.Inserted.Add((tab, text, false));
-            return Task.CompletedTask;
-        }
-
-        /// <inheritdoc/>
-        public Task InsertBlocksAsync(TabId tab, string text)
-        {
-            this.Inserted.Add((tab, text, true));
-            return Task.CompletedTask;
-        }
-
-        /// <inheritdoc/>
-        public Task CloseAsync(TabId tab) => Task.CompletedTask;
-
-        /// <inheritdoc/>
-        public Task FlushAsync(TabId tab) => Task.CompletedTask;
-
-        /// <inheritdoc/>
-        public Task<bool> PrepareToPrintAsync(string title, HtmlFragment body) => Task.FromResult(false);
-
-        /// <inheritdoc/>
-        public bool ShowPrintDialog() => false;
-
-        /// <inheritdoc/>
-        public Task<bool> PrintToPdfAsync(DocumentPath target) => Task.FromResult(false);
-    }
 
     /// <summary>
     /// A converter that writes <c>&lt;b&gt;</c> HTML as bold text and <c>&lt;h2&gt;</c> HTML as a heading, and finds no
@@ -358,10 +446,20 @@ public sealed class FormattingViewModelTests
     }
 
     /// <summary>
-    /// Attachments these tests never use.
+    /// Attachments that record each image they are given and save it as <see cref="Link"/> shows.
     /// </summary>
-    private sealed class UnusedAttachments : IAttachments
+    private sealed class RecordingAttachments : IAttachments
     {
+        /// <summary>
+        /// The Markdown every saved image's link is written as.
+        /// </summary>
+        public const string Link = "![beds](assets/beds.png)";
+
+        /// <summary>
+        /// Gets the images saved, with their tabs and their sizes, in order.
+        /// </summary>
+        public List<(TabId Tab, string? FileName, int Length)> Attached { get; } = [];
+
         /// <inheritdoc/>
         public Task<AttachOutcome> AttachAsync(
             TabId tab,
@@ -369,7 +467,8 @@ public sealed class FormattingViewModelTests
             byte[] content,
             CancellationToken cancellationToken = default)
         {
-            throw new NotSupportedException("These tests attach no images.");
+            this.Attached.Add((tab, fileName, content.Length));
+            return Task.FromResult(new AttachOutcome { Status = AttachStatus.Attached, Markdown = Link });
         }
     }
 }

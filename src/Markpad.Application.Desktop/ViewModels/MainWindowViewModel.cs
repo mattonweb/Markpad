@@ -86,9 +86,9 @@ internal sealed class MainWindowViewModel : ObservableObject
             Exporter = documents.Exporter,
             Settings = documents.Settings,
         };
-        this.Formatting =
-            new FormattingViewModel(page, this.TabStrip, documents.Attachments, documents.Converter, this.NoticeBar);
         WindowBars bars = new WindowBars { Tabs = this.TabStrip, Notice = this.NoticeBar };
+        this.Formatting =
+            new FormattingViewModel(page, bars, window.PickImageAsync, documents.Attachments, documents.Converter);
         this.Commands = new TabCommandsViewModel(workspace, this._parts, bars, this.ShowAsync);
         this.Printing = new PrintViewModel(workspace, this._parts, bars, page, documents.Renderer);
         this.TabList = new TabListViewModel(this.TabStrip, this.Commands.CloseTabCommand.ExecuteAsync);
@@ -408,7 +408,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             case MapRequested request:
                 _ = this._parts.Preview.MapNowAsync(request.Tab);
                 break;
-            case ImageInserted or HtmlPasted:
+            case ImageInserted or HtmlPasted or ImagePickRequested:
                 _ = this.Formatting.PasteAsync(message);
                 break;
             case BlockReported block:

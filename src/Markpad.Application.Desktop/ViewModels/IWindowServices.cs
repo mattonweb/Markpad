@@ -42,6 +42,15 @@ internal interface IWindowServices
     Task<DocumentPath?> PickPdfTargetAsync(string suggestedName, string? folder);
 
     /// <summary>
+    /// Asks the user for an image to insert, and reads it (PRD IMG-9).
+    /// </summary>
+    /// <param name="folder">The folder the dialog starts in, or <see langword="null"/> for its own choice.</param>
+    /// <returns>The image, or <see langword="null"/> when the user cancels.</returns>
+    /// <exception cref="System.IO.IOException">The file could not be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">Windows refused to let Markpad read the file.</exception>
+    Task<PickedImage?> PickImageAsync(string? folder);
+
+    /// <summary>
     /// Asks whether to save a tab's changes before it closes (PRD SESS-4).
     /// </summary>
     /// <param name="name">The tab's name.</param>

@@ -458,7 +458,7 @@
                       AutomationProperties.Name="Link" ToolTip.Tip="Link (Ctrl+K)">
                 <PathIcon Data="{StaticResource FormatLinkIcon}" />
               </Button>
-              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Image"
+              <Button Classes="format" Command="{Binding Formatting.PickImageCommand}"
                       AutomationProperties.Name="Image" ToolTip.Tip="Image">
                 <PathIcon Data="{StaticResource FormatImageIcon}" />
               </Button>

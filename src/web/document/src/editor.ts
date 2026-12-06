@@ -48,6 +48,9 @@ export interface EditorHost extends PreviewHost {
   /** Sends an image the user pasted or dropped, for the host to save. */
   sendImage(tabId: TabId, image: PageImage): void;
 
+  /** Asks the host for an image file to insert, when the user chooses Image in the right-click menu. */
+  sendPickImage(tabId: TabId): void;
+
   /** Sends a paste's HTML and plain text, for the host to write as Markdown and insert. */
   sendPaste(tabId: TabId, html: string, text: string): void;
 
@@ -99,6 +102,7 @@ export class EditorTabs {
   private settleTimer: number | undefined;
   private reportedBlock: string | undefined;
   private readonly markdownTools = [
+    formatBindings(() => this.forShown((tabId) => this.host.sendPickImage(tabId))),
     imageInput((image) => this.forShown((tabId) => this.host.sendImage(tabId, image))),
     pasteInput((html, text) => this.forShown((tabId) => this.host.sendPaste(tabId, html, text))),
     linkBox((href) => this.host.followLink(href)),
@@ -113,7 +117,7 @@ export class EditorTabs {
   constructor(parent: HTMLElement, host: EditorHost) {
     this.host = host;
     this.view = new EditorView({ parent });
-    this.view.scrollDOM.addEventListener('scroll', () => this.onScroll(), { passive: true });
+    this.view.scrollDOM.addEventListener('scroll', () => this.scheduleVisibleRange(), { passive: true });
   }
 
   /**
@@ -313,9 +317,9 @@ export class EditorTabs {
   private languageFor(mode: EditorMode): Extension {
     switch (mode) {
       case 'livePreview':
-        return [formatBindings, this.markdownTools, markdown(), livePreview(this.host)];
+        return [this.markdownTools, markdown(), livePreview(this.host)];
       case 'source':
-        return [formatBindings, this.markdownTools, markdown(), syntaxHighlighting(defaultHighlightStyle)];
+        return [this.markdownTools, markdown(), syntaxHighlighting(defaultHighlightStyle)];
       default:
         return [];
     }
@@ -386,7 +390,7 @@ export class EditorTabs {
   }
 
   /**
-   * Sends something the user pasted or dropped to the host, for the shown tab.
+   * Sends something the user pasted, dropped or asked for to the host, for the shown tab.
    * @param send Sends it, given the tab.
    */
   private forShown(send: (tabId: TabId) => void): void {
@@ -404,11 +408,6 @@ export class EditorTabs {
       this.reportedBlock = report;
       this.host.sendBlock(this.current, level, formats);
     }
-  }
-
-  /** Reports what is in view once scrolling settles. */
-  private onScroll(): void {
-    this.scheduleVisibleRange();
   }
 
   /** Reports what is in view after the view settles. */

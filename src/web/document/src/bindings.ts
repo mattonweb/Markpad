@@ -69,8 +69,11 @@ const tableKeymap = keymap.of([
   { key: 'Shift-Tab', run: (view) => runTable(view, 'previousCell') },
 ]);
 
+/** The formatting menu's commands: the formatting commands, and Image, which the host answers with a file dialog. */
+type MenuCommand = FormatCommand | 'image';
+
 /** The formatting menu's items in order, with their labels; a `null` separates groups. */
-const formatItems: readonly ([FormatCommand, string] | null)[] = [
+const formatItems: readonly ([MenuCommand, string] | null)[] = [
   ['bold', 'Bold'],
   ['italic', 'Italic'],
   ['code', 'Inline code'],
@@ -100,13 +103,28 @@ const tableItems: readonly [TableCommand, string][] = [
 ];
 
 /**
+ * Runs one of the formatting menu's commands.
+ * @param view The editor.
+ * @param command The command.
+ * @param pickImage Asks the host for an image to insert.
+ */
+function runMenuCommand(view: EditorView, command: MenuCommand, pickImage: () => void): void {
+  if (command === 'image') {
+    pickImage();
+  } else {
+    runFormat(view, command);
+  }
+}
+
+/**
  * Builds the right-click menu's items for where the cursor is.
  * @param view The editor.
+ * @param pickImage Asks the host for an image to insert.
  * @returns The items.
  */
-function menuItems(view: EditorView): MenuItem[] {
+function menuItems(view: EditorView, pickImage: () => void): MenuItem[] {
   const items: MenuItem[] = formatItems.map((item) =>
-    item === null ? null : { label: item[1], run: () => void runFormat(view, item[0]) },
+    item === null ? null : { label: item[1], run: () => runMenuCommand(view, item[0], pickImage) },
   );
   if (!inTable(view.state)) {
     return items;
@@ -130,17 +148,20 @@ function placeCursor(event: MouseEvent, view: EditorView): void {
   }
 }
 
-/** The right-click menu, in Live Preview and Source modes (PRD LIVE-7). */
-const formatMenu = EditorView.domEventHandlers({
-  contextmenu: (event, view) => {
-    placeCursor(event, view);
-    openMenu(event, menuItems(view));
-    return true;
-  },
-});
-
 /**
- * The formatting and table shortcuts and the right-click menu. The shortcuts come before CodeMirror's own keys, whose
- * Ctrl+I would otherwise select the enclosing syntax and whose Tab would indent.
+ * Gets the formatting and table shortcuts and the right-click menu, in Live Preview and Source modes (PRD LIVE-7).
+ * The shortcuts come before CodeMirror's own keys, whose Ctrl+I would otherwise select the enclosing syntax and whose
+ * Tab would indent.
+ * @param pickImage Asks the host for an image to insert, for the menu's Image item.
+ * @returns The extension.
  */
-export const formatBindings: Extension = [Prec.high(formatKeymap), Prec.high(tableKeymap), formatMenu];
+export function formatBindings(pickImage: () => void): Extension {
+  const formatMenu = EditorView.domEventHandlers({
+    contextmenu: (event, view) => {
+      placeCursor(event, view);
+      openMenu(event, menuItems(view, pickImage));
+      return true;
+    },
+  });
+  return [Prec.high(formatKeymap), Prec.high(tableKeymap), formatMenu];
+}

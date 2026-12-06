@@ -286,6 +286,9 @@ public sealed class UpdatesViewModelTests
             throw new NotSupportedException();
 
         /// <inheritdoc/>
+        public Task<PickedImage?> PickImageAsync(string? folder) => throw new NotSupportedException();
+
+        /// <inheritdoc/>
         public Task<SaveChoice> AskSaveChangesAsync(string name) => throw new NotSupportedException();
 
         /// <inheritdoc/>

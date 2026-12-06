@@ -477,7 +477,10 @@ Routes considered and rejected:
 **Pasting and dropping images** (PRD IMG-9). The page sends the image bytes, or the dropped file's path, with
 `imageInserted`. `Orchestrator.Workspace` finds the attachment folder (the vault's setting, from `Adapter.Markdown`,
 or the `attachmentFolder` setting), writes the file through `Adapter.Documents` under a name that cannot collide, and
-returns the relative link. The host sends it to the page as a text change at the cursor.
+returns the relative link. The host sends it to the page as a text change at the cursor. The toolbar's Image button,
+and Image in the right-click menu, which asks the host with `pickImage`, open a file dialog that starts in the
+document's folder and offers the image types attachments take; the window reads the chosen file, and it is saved and
+linked as a dropped file is (added 2026-12-06).
 
 **Pasting formatted text** (added 2026-12-06). A paste that carries HTML, as a copy from a web page, Word, Google
 Docs or Read mode does, goes to the host with `paste`, and `Adapter.Markdown`'s `IHtmlConverter` writes it as
@@ -538,6 +541,7 @@ malformed or of a type the host does not take.
 | Page to host | `imageRequested` / host to page `imageDelivered` | token; content type and bytes in chunks (route B only) |
 | Page to host | `imageInserted` | a dropped file's name, or none when pasted; the bytes as base64 |
 | Page to host | `paste` | which tab, the paste's HTML and plain text (section 4.5) |
+| Page to host | `pickImage` | which tab: the user chose Image in the right-click menu, for the host's file dialog |
 | Page to host | `diagramFailed` | source position, message |
 
 ## 5. Documents
@@ -1023,6 +1027,11 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   what the editor parses as a link: `[text](address)` and `<address>`. An address with a space or a parenthesis is
   written in angle brackets. A reference link, a wikilink and a bare address get no box, and neither does a
   selection, so selecting text does not make it come and go.
+- **The Image button picks a file** (added 2026-12-06, after Quill's image button), rather than inserting
+  `![image](image.png)` for the user to fill in. The dialog starts in the document's folder, and the image is saved
+  in the attachment folder and linked at the cursor, as a dropped image is. An untitled tab says to save first
+  without opening the dialog, and a file Windows refuses to read gets a notice. The right-click menu's Image asks
+  the host for the same dialog; the page has no image command of its own.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
 - **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without
