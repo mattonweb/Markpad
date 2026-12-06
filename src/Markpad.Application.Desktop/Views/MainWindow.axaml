@@ -21,6 +21,9 @@
   -->
   <Window.Resources>
     <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Markpad/Assets/Toolbar/ToolbarIcons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="MarkpadChromeBackground" Color="#E8E8E8" />
@@ -107,7 +110,11 @@
     <Style Selector="Button.format">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="Padding" Value="7,6" />
+    </Style>
+    <Style Selector="Button.format PathIcon">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
     </Style>
     <!-- The toolbar's groups: a gap before each, so the list, inline formats, blocks and inserts read apart. -->
     <Style Selector="StackPanel.formatGroup">
@@ -369,8 +376,8 @@
           </DockPanel>
           <!--
             The formatting toolbar, while the selected tab is in Live Preview or Source mode (PRD LIVE-7). As in
-            Quill's, the kind of line is one list rather than a button for each heading, and the groups sit centered
-            over the page, wrapping a whole group at a time when the window is narrow.
+            Quill's, the kind of line is one list rather than a button for each heading, the buttons are icons, and the
+            groups sit centered over the page, wrapping a whole group at a time when the window is narrow.
           -->
           <WrapPanel DockPanel.Dock="Top" Margin="8,2" HorizontalAlignment="Center"
                      AutomationProperties.Name="Formatting"
@@ -384,33 +391,56 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
+            <!-- Each button shows only its icon, so its name is set for screen readers and its tooltip says it. -->
             <StackPanel Classes="formatGroup">
-              <Button Classes="format" Content="B" FontWeight="Bold" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="Bold" ToolTip.Tip="Bold (Ctrl+B)" />
-              <Button Classes="format" Content="I" FontStyle="Italic" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="Italic" ToolTip.Tip="Italic (Ctrl+I)" />
-              <Button Classes="format" Content="Code" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="Code" ToolTip.Tip="Inline code (Ctrl+`)" />
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Bold"
+                      AutomationProperties.Name="Bold" ToolTip.Tip="Bold (Ctrl+B)">
+                <PathIcon Data="{StaticResource FormatBoldIcon}" />
+              </Button>
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Italic"
+                      AutomationProperties.Name="Italic" ToolTip.Tip="Italic (Ctrl+I)">
+                <PathIcon Data="{StaticResource FormatItalicIcon}" />
+              </Button>
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Code"
+                      AutomationProperties.Name="Inline code" ToolTip.Tip="Inline code (Ctrl+`)">
+                <PathIcon Data="{StaticResource FormatCodeIcon}" />
+              </Button>
             </StackPanel>
             <StackPanel Classes="formatGroup">
-              <Button Classes="format" Content="List" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="BulletList" ToolTip.Tip="Bullet list (Ctrl+Shift+8)" />
-              <Button Classes="format" Content="1. List" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="NumberedList" ToolTip.Tip="Numbered list (Ctrl+Shift+7)" />
-              <Button Classes="format" Content="Task" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="TaskList" ToolTip.Tip="Task list (Ctrl+Shift+9)" />
-              <Button Classes="format" Content="Quote" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="Quote" ToolTip.Tip="Quote (Ctrl+Shift+Q)" />
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="BulletList"
+                      AutomationProperties.Name="Bullet list" ToolTip.Tip="Bullet list (Ctrl+Shift+8)">
+                <PathIcon Data="{StaticResource FormatBulletListIcon}" />
+              </Button>
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="NumberedList"
+                      AutomationProperties.Name="Numbered list" ToolTip.Tip="Numbered list (Ctrl+Shift+7)">
+                <PathIcon Data="{StaticResource FormatNumberedListIcon}" />
+              </Button>
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="TaskList"
+                      AutomationProperties.Name="Task list" ToolTip.Tip="Task list (Ctrl+Shift+9)">
+                <PathIcon Data="{StaticResource FormatTaskListIcon}" />
+              </Button>
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Quote"
+                      AutomationProperties.Name="Quote" ToolTip.Tip="Quote (Ctrl+Shift+Q)">
+                <PathIcon Data="{StaticResource FormatQuoteIcon}" />
+              </Button>
             </StackPanel>
             <StackPanel Classes="formatGroup">
-              <Button Classes="format" Content="Link" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="Link" ToolTip.Tip="Link (Ctrl+K)" />
-              <Button Classes="format" Content="Image" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="Image" ToolTip.Tip="Image" />
-              <Button Classes="format" Content="Table" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="Table" ToolTip.Tip="Table" />
-              <Button Classes="format" Content="Code block" Command="{Binding Formatting.FormatCommand}"
-                      CommandParameter="CodeBlock" ToolTip.Tip="Code block (Ctrl+Alt+C)" />
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Link"
+                      AutomationProperties.Name="Link" ToolTip.Tip="Link (Ctrl+K)">
+                <PathIcon Data="{StaticResource FormatLinkIcon}" />
+              </Button>
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Image"
+                      AutomationProperties.Name="Image" ToolTip.Tip="Image">
+                <PathIcon Data="{StaticResource FormatImageIcon}" />
+              </Button>
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Table"
+                      AutomationProperties.Name="Table" ToolTip.Tip="Table">
+                <PathIcon Data="{StaticResource FormatTableIcon}" />
+              </Button>
+              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="CodeBlock"
+                      AutomationProperties.Name="Code block" ToolTip.Tip="Code block (Ctrl+Alt+C)">
+                <PathIcon Data="{StaticResource FormatCodeBlockIcon}" />
+              </Button>
             </StackPanel>
           </WrapPanel>
           <views:DocumentView x:Name="Page" />

@@ -153,7 +153,8 @@ src/
   Markpad.slnx                      the one solution file
   Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge, the settings window,
                                     the installer's hooks, and the composition root (exe: Markpad.exe); the icon,
-                                    its drawings and BuildIcon.cs in Assets/Icon
+                                    its drawings and BuildIcon.cs in Assets/Icon; the toolbar's icons, copied from
+                                    Fluent UI System Icons with their MIT license, in Assets/Toolbar
   Markpad.Orchestrator.Export/      HTML export, as one file or a file beside a folder, with no user interface
   Markpad.Orchestrator.Workspace/   the open tabs: text, versions, saving, changes on disk, the session store's timing,
                                     pasted and dropped images (into the vault's attachment folder in a vault)

@@ -991,8 +991,10 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   messages. Its buttons take the focus when clicked so that focusing the WebView afterwards gives the editor the
   keyboard again. As Quill's does (Matt, 2026-12-06), it offers the kind of line as one list, normal text and
   headings 1 to 6, rather than a button for each heading, and the list shows the cursor's line as the page reports
-  it in `block` messages; a report changes the list without sending a command back. The groups (the list, inline
-  formats, blocks, inserts) sit centered over the page and wrap a group at a time. The right-click menu is the
+  it in `block` messages; a report changes the list without sending a command back. The other buttons are icons
+  from Fluent UI System Icons (section 13), drawn as vectors rather than from Windows' icon font, which Windows 10
+  and Linux lack; each carries its name for screen readers and its shortcut in its tooltip. The groups (the list,
+  inline formats, blocks, inserts) sit centered over the page and wrap a group at a time. The right-click menu is the
   page's own; cut, copy and paste are not in it, and their keys work.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
@@ -1278,6 +1280,11 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | @codemirror/commands | 6.11.2 | MIT |
 | @codemirror/search | 6.7.3 | MIT |
 | @lezer/markdown | 1.8.3 | MIT |
+
+**Copied artwork**, not a package: the formatting toolbar's eleven icons are the 20-pixel regular outlines of
+Microsoft's Fluent UI System Icons (MIT), copied on 2026-12-06 into
+`src/Markpad.Application.Desktop/Assets/Toolbar/ToolbarIcons.axaml`, with the license beside them. The build puts
+that license in a `Licenses` folder beside the exe.
 
 **Web build and test tools**, not shipped: Node 26.14.0 (LTS), TypeScript 7.0.2 (Apache-2.0), Vite 8.4.1 (MIT),
 Vitest 5.1.2 (MIT), and a JSON-schema-to-TypeScript generator chosen in milestone 5.

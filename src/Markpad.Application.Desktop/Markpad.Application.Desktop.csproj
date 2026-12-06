@@ -19,6 +19,15 @@
     <Compile Remove="Assets\Icon\BuildIcon.cs" />
   </ItemGroup>
 
+  <!--
+    The toolbar's icons (Assets\Toolbar\ToolbarIcons.axaml) are copied from Microsoft's Fluent UI System Icons under
+    the MIT license, whose notice must go with every copy, so it goes out in a Licenses folder beside the exe.
+  -->
+  <ItemGroup>
+    <None Update="Assets\Toolbar\LICENSE.txt" Link="Licenses\fluentui-system-icons.txt"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
