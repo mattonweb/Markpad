@@ -982,6 +982,10 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   covers whole lines; an image or math inside a paragraph is an inline widget. The page draws quotes and callouts as
   line styles.
 - **`mapNow` is a message of its own**, sent after the waiting batch, rather than a mark on `changes`.
+- **A double-click selects the word under its first click** (`clicks.ts`, Matt, 2026-12-06). The first click shows
+  its line's hidden syntax and moves the text, so the editor's own double-click took whatever moved under the
+  pointer, often a `*`. The page's paper is drawn on a layer beneath the editor's selection, not as the content's
+  background, which had covered every selection in Live Preview.
 - **The editor reports its visible range** 120 ms after scrolling settles. Until it has, the host maps the first 4,000
   characters. A map made from an older version than the one the host last sent is dropped.
 - **Above 1,000,000 characters, a Live Preview tab shows as Source** with a notice (PRD QUAL-2). The limit counts

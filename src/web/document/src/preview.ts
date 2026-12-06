@@ -12,6 +12,7 @@ import {
 } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
 import type { PreviewEntry } from './bridge';
+import { doubleClickWords } from './clicks';
 
 /** What Live Preview asks of the page around it. */
 export interface PreviewHost {
@@ -437,14 +438,15 @@ function onMouseDown(event: MouseEvent, view: EditorView, host: PreviewHost): bo
 }
 
 /**
- * Gets the Live Preview extensions: the decorations, the clicks on checkboxes, links and widgets, and the classes
- * that give the editor the rendered view's look.
+ * Gets the Live Preview extensions: the decorations, the clicks on checkboxes, links and widgets, double-click on a
+ * word, and the classes that give the editor the rendered view's look.
  * @param host Draws widgets and follows links.
  * @returns The extensions.
  */
 export function livePreview(host: PreviewHost): Extension {
   return [
     preview,
+    doubleClickWords(),
     EditorView.domEventHandlers({ mousedown: (event, view) => onMouseDown(event, view, host) }),
     EditorView.editorAttributes.of({ class: 'cm-live-preview markdown-body' }),
   ];

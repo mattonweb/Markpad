@@ -129,14 +129,27 @@ body {
 }
 
 #editor .cm-live-preview .cm-content {
+  position: relative;
   box-sizing: border-box;
   flex-grow: 0;
   width: var(--markpad-page-width);
   min-height: calc(100% - 2 * var(--markpad-page-margin));
   margin: var(--markpad-page-margin) auto;
   padding: var(--markpad-page-padding);
+}
+
+/*
+  The paper is a layer under the content rather than the content's own background. The editor draws the selection on
+  a layer behind the content, so a background on the content itself would paint over the selection and hide it.
+*/
+#editor .cm-live-preview .cm-content::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -10;
   background-color: var(--bgColor-default, #ffffff);
   box-shadow: var(--markpad-page-shadow);
+  pointer-events: none;
 }
 
 #editor .cm-live-preview .cm-gutters {
