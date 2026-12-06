@@ -34,6 +34,7 @@
           <SolidColorBrush x:Key="MarkpadFormatOnBackground" Color="#14000000" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#FFF4CE" />
           <SolidColorBrush x:Key="MarkpadSurfaceBackground" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="MarkpadStatusForeground" Color="#5C5C5C" />
           <SolidColorBrush x:Key="MarkpadStartBackground" Color="#FAFAFA" />
           <SolidColorBrush x:Key="MarkpadCardBackground" Color="#FFFFFF" />
           <SolidColorBrush x:Key="MarkpadCardBorder" Color="#E3E3E3" />
@@ -48,6 +49,7 @@
           <SolidColorBrush x:Key="MarkpadFormatOnBackground" Color="#1FFFFFFF" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#433519" />
           <SolidColorBrush x:Key="MarkpadSurfaceBackground" Color="#2C2C2C" />
+          <SolidColorBrush x:Key="MarkpadStatusForeground" Color="#B3B3B3" />
           <SolidColorBrush x:Key="MarkpadStartBackground" Color="#1C1C1C" />
           <SolidColorBrush x:Key="MarkpadCardBackground" Color="#262626" />
           <SolidColorBrush x:Key="MarkpadCardBorder" Color="#333333" />
@@ -139,6 +141,13 @@
       </Setter>
     </Style>
     <!-- The toolbar's groups: a gap before each, so the list, inline formats, blocks and inserts read apart. -->
+    <Style Selector="StackPanel#StatusBar TextBlock">
+      <Setter Property="IsVisible"
+              Value="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource MarkpadStatusForeground}" />
+    </Style>
     <Style Selector="StackPanel.formatGroup">
       <Setter Property="Orientation" Value="Horizontal" />
       <Setter Property="Margin" Value="16,0,0,0" />
@@ -472,6 +481,17 @@
               </Button>
             </StackPanel>
           </WrapPanel>
+          <!--
+            The status bar (PRD EDIT-9), at the right under the page as Obsidian's is: the cursor's line and column, the
+            word count, and the encoding and line ending a save writes. A part with nothing to show is hidden.
+          -->
+          <StackPanel x:Name="StatusBar" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
+                      Height="26" Margin="16,0" Spacing="20" AutomationProperties.Name="Status bar">
+            <TextBlock Text="{Binding StatusBar.Position}" />
+            <TextBlock Text="{Binding StatusBar.Words}" />
+            <TextBlock Text="{Binding StatusBar.EncodingName}" ToolTip.Tip="Encoding" />
+            <TextBlock Text="{Binding StatusBar.LineEndingName}" ToolTip.Tip="Line endings" />
+          </StackPanel>
           <views:DocumentView x:Name="Page" />
         </DockPanel>
       </Grid>

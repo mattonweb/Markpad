@@ -127,6 +127,52 @@ public sealed class PageMessageReaderTests
     }
 
     /// <summary>
+    /// Unit test to verify that the status bar's report is read with the cursor and the word counts, and with no
+    /// selected count when the page sends none.
+    /// </summary>
+    /// <param name="selected">The selected word count the page sends, as JSON.</param>
+    /// <param name="expected">The selected word count expected, or <see langword="null"/> for none.</param>
+    [TestMethod]
+    [DataRow("null", null)]
+    [DataRow("12", 12)]
+    public void Read_Selection_ReadsCursorAndCounts(string selected, int? expected)
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"selection\",\"tabId\":\"" + TabHex
+            + "\",\"line\":3,\"column\":7,\"words\":245,\"selectedWords\":" + selected + "}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        StatusReported want = new StatusReported
+        {
+            Tab = Tab,
+            Cursor = new CursorPlace(3, 7),
+            Words = new WordCount(245),
+            SelectedWords = expected is { } count ? new WordCount(count) : null,
+        };
+        Assert.AreEqual(want, message, "The message should name the tab, the cursor and the counts.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a report with a line before the first is dropped.
+    /// </summary>
+    [TestMethod]
+    public void Read_SelectionAtLineZero_IsNull()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"selection\",\"tabId\":\"" + TabHex
+            + "\",\"line\":0,\"column\":1,\"words\":0,\"selectedWords\":null}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.IsNull(message, "A line of 0 should make the message unreadable.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a paste is read with its tab, its HTML and its plain text.
     /// </summary>
     [TestMethod]

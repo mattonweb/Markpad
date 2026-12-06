@@ -67,6 +67,7 @@ const editors = new EditorTabs(editorElement, {
   sendImage: (tabId, image) => send({ type: 'imageInserted', tabId, ...image }),
   sendPickImage: (tabId) => send({ type: 'pickImage', tabId }),
   sendBlock: (tabId, heading, formats) => send({ type: 'block', tabId, heading, formats }),
+  sendStatus: (tabId, status) => send({ type: 'selection', tabId, ...status }),
   sendPaste: (tabId, html, text) => send({ type: 'paste', tabId, html, text }),
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
@@ -165,6 +166,7 @@ function select(message: SelectMessage): void {
     }
 
     shownTab = message.tabId;
+    editors.reportStatus(message.tabId);
     return;
   }
 

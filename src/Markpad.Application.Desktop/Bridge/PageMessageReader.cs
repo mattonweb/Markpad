@@ -106,6 +106,8 @@ internal static class PageMessageReader
                 },
             "block" =>
                 ReadBlock(message),
+            "selection" =>
+                ReadStatus(message),
             "paste" =>
                 new HtmlPasted
                 {
@@ -176,6 +178,23 @@ internal static class PageMessageReader
     {
         int version = message.GetProperty("version").GetInt32();
         return new Flushed { Tab = ReadTab(message), Version = version < 0 ? null : new TextVersion(version) };
+    }
+
+    /// <summary>
+    /// Reads the cursor's line and column and the word counts, with no selected count when nothing is selected.
+    /// </summary>
+    /// <param name="message">The message's root object.</param>
+    /// <returns>The message.</returns>
+    private static StatusReported ReadStatus(JsonElement message)
+    {
+        JsonElement selected = message.GetProperty("selectedWords");
+        return new StatusReported
+        {
+            Tab = ReadTab(message),
+            Cursor = new CursorPlace(message.GetProperty("line").GetInt32(), message.GetProperty("column").GetInt32()),
+            Words = new WordCount(message.GetProperty("words").GetInt32()),
+            SelectedWords = selected.ValueKind == JsonValueKind.Null ? null : new WordCount(selected.GetInt32()),
+        };
     }
 
     /// <summary>

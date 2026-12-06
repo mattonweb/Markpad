@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
@@ -70,6 +69,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         this._recent = recent;
         this.Start = new StartViewModel(recent);
         this.Outline = new OutlineViewModel(this.Reveal);
+        this.StatusBar = new StatusBarViewModel(this.TabStrip);
         TabPresenter presenter = new TabPresenter(page, documents.Renderer, documents.Settings);
         this._parts = new WindowParts
         {
@@ -114,6 +114,11 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// Gets the notice bar.
     /// </summary>
     public NoticeBarViewModel NoticeBar { get; } = new NoticeBarViewModel();
+
+    /// <summary>
+    /// Gets the status bar under the page.
+    /// </summary>
+    public StatusBarViewModel StatusBar { get; }
 
     /// <summary>
     /// Gets the selected tab's outline.
@@ -414,38 +419,15 @@ internal sealed class MainWindowViewModel : ObservableObject
             case BlockReported block:
                 this.Formatting.ShowBlock(block);
                 break;
+            case StatusReported status:
+                this.StatusBar.Show(status);
+                break;
             case ShortcutPressed shortcut:
-                this.RunShortcut(shortcut.Command);
+                ShortcutRunner.Run(this, shortcut.Command);
                 break;
             case PageRestarted:
                 this.Refresh();
                 break;
-        }
-    }
-
-    /// <summary>
-    /// Runs an app command the page forwarded, because the page had the keyboard focus when it was pressed.
-    /// </summary>
-    /// <param name="command">The command.</param>
-    private void RunShortcut(ShortcutCommand command)
-    {
-        IRelayCommand action = command switch
-        {
-            ShortcutCommand.Save => this.Commands.SaveCommand,
-            ShortcutCommand.SaveAs => this.Commands.SaveAsCommand,
-            ShortcutCommand.NewTab => this.Commands.NewTabCommand,
-            ShortcutCommand.CloseTab => this.Commands.CloseTabCommand,
-            ShortcutCommand.NextTab => this.TabStrip.NextTabCommand,
-            ShortcutCommand.PreviousTab => this.TabStrip.PreviousTabCommand,
-            ShortcutCommand.ToggleMode => this.Commands.ToggleModeCommand,
-            ShortcutCommand.ToggleSource => this.Commands.ToggleSourceCommand,
-            ShortcutCommand.Settings => this.Menu.OpenSettingsCommand,
-            ShortcutCommand.Print => this.Printing.PrintCommand,
-            _ => this.Commands.OpenFileCommand,
-        };
-        if (action.CanExecute(null))
-        {
-            action.Execute(null);
         }
     }
 

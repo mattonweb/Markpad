@@ -94,6 +94,16 @@ export interface ImageInsertedMessage {
   readonly data: string;
 }
 
+/** The cursor's line and column and the word counts, for the status bar (PRD EDIT-9). */
+export interface SelectionMessage {
+  readonly type: 'selection';
+  readonly tabId: TabId;
+  readonly line: number;
+  readonly column: number;
+  readonly words: number;
+  readonly selectedWords: number | null;
+}
+
 /** The user chose Image in the right-click menu, for the host to ask for an image file and insert it (PRD IMG-9). */
 export interface PickImageMessage {
   readonly type: 'pickImage';
@@ -133,6 +143,7 @@ export type PageMessage =
   | FlushedMessage
   | ViewStateMessage
   | BlockMessage
+  | SelectionMessage
   | MapNowMessage
   | ImageInsertedMessage
   | PickImageMessage

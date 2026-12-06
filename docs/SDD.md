@@ -536,7 +536,7 @@ malformed or of a type the host does not take.
 | Host to page | `command` | command name (formatting, mode) |
 | Host to page | `insertText` | text, at the cursor; whether it is Markdown blocks, which go on lines of their own |
 | Page to host | `shortcut` | command name |
-| Page to host | `selection` | line, column, selected word count (status bar) |
+| Page to host | `selection` | which tab, the cursor's line and column, the words in the document and in the selection (none when nothing is selected), for the status bar |
 | Page to host | `linkActivated` | href or wikilink target |
 | Page to host | `imageRequested` / host to page `imageDelivered` | token; content type and bytes in chunks (route B only) |
 | Page to host | `imageInserted` | a dropped file's name, or none when pasted; the bytes as base64 |
@@ -962,9 +962,9 @@ measurements are in section 4.3. Where it differs from the sections above:
 - **Find, replace and go to line are CodeMirror's own panels**: Ctrl+F opens find with replace, and Ctrl+G opens
   go to line. The window's own shortcuts (Ctrl+O, N, S, Shift+S, W, E, Tab and Shift+Tab) are bound in the window,
   and the page forwards them when it has the focus.
-- **Not built yet:** the side view with scroll sync, line-number and wrap toggles, the status bar, dragging tabs to
-  reorder them, middle-click to close, and reopening a closed tab (PRD TAB-3). Spike 2's checks by hand (shortcuts,
-  focus, IME, Narrator, and files in hidden folders) have not run.
+- **Not built yet:** the side view with scroll sync, line-number and wrap toggles, dragging tabs to reorder them,
+  middle-click to close, and reopening a closed tab (PRD TAB-3). Spike 2's checks by hand (shortcuts, focus, IME,
+  Narrator, and files in hidden folders) have not run.
 
 ### 12.5 Start screen and recent files
 
@@ -1004,8 +1004,8 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
 - **The editor reports its visible range** 120 ms after scrolling settles. Until it has, the host maps the first 4,000
   characters. A map made from an older version than the one the host last sent is dropped.
 - **Above 1,000,000 characters, a Live Preview tab shows as Source** with a notice (PRD QUAL-2). The limit counts
-  characters of session text, not bytes on disk. Read mode still renders such a file, and the status bar the PRD
-  names does not exist yet.
+  characters of session text, not bytes on disk. Read mode still renders such a file. The notice, not the status bar
+  the PRD names, says why.
 - **The toolbar is the window's**, an Avalonia bar above the page, and runs the page's commands through `command`
   messages. Its buttons take the focus when clicked so that focusing the WebView afterwards gives the editor the
   keyboard again. As Quill's does (Matt, 2026-12-06), it offers the kind of line as one list, normal text and
@@ -1032,6 +1032,15 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   in the attachment folder and linked at the cursor, as a dropped image is. An untitled tab says to save first
   without opening the dialog, and a file Windows refuses to read gets a notice. The right-click menu's Image asks
   the host for the same dialog; the page has no image command of its own.
+- **The status bar** (added 2026-12-06, PRD EDIT-9) sits at the right under the page, as Obsidian's does: the
+  cursor's line and column, the word count (`12 of 245 words` while text is selected), and the encoding and line
+  ending a save writes. The page counts words, so a selection and the document are counted alike: runs of letters
+  and digits, with an apostrophe or hyphen inside a word, and each CJK character as a word, so Markdown's own marks
+  count as none. It reports in `selection` messages 150 ms after typing or the cursor stops, and once when Read mode
+  shows a tab; Read mode shows the document's count alone. The encoding and line ending come from the workspace's
+  snapshot: an untitled tab shows UTF-8 and CRLF, which its first save writes, and a code page other than UTF-8 or
+  UTF-16 shows the name Windows gives it. The line ending is the one most lines have, so a file with mixed endings
+  shows only that one.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
 - **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without
@@ -1051,7 +1060,8 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
 - **The window takes its document services as one record**, `DocumentServices`, so its constructor stays within the
   analyzers' limit of seven parameters.
 - **Not built yet:** following a link inside a widget, such as a table cell; anchor links in Live Preview; callout
-  colors by kind, which Read mode has; and the status bar. Pipe tables cost Markdig about 47 ms to parse per 100 KB
+  colors by kind, which Read mode has; and the status bar's switch between plain text and Markdown (PRD PLAIN-2).
+  Pipe tables cost Markdig about 47 ms to parse per 100 KB
   of tables, so a document made mostly of large tables maps more slowly than spike 6's measurements.
 
 ### 12.7 Milestone 7 as built
@@ -1108,7 +1118,7 @@ not in the window. Where it differs from section 4.2 and the sections above:
   Outside a vault the folder is `assets`, as before. The image is linked with a relative Markdown link, never a
   wikilink, whatever the vault's link setting.
 - **Not built yet:** scrolling to a heading in another note, hover previews of links, and what milestones 5 and 6
-  left: the status bar, the side view and reopening a closed tab. No test covers the index visiting a junction's
+  left: the side view and reopening a closed tab. No test covers the index visiting a junction's
   folder once, since the fake file system has no junctions.
 
 ### 12.8 Milestone 8 as built
@@ -1155,7 +1165,7 @@ and 8:
   Unregistration came with the installer in milestone 9. The File > Open dialog's hidden items are unchanged.
 - **Restart registration** asks Windows to restart Markpad after an update or a restart of Windows, not after a crash
   or a hang.
-- **Not built yet:** the status bar, the side view, autosave, and what milestone 7 left. Logging is not built.
+- **Not built yet:** the side view, autosave, and what milestone 7 left. Logging is not built.
 
 ### 12.9 Milestone 9 (PDF) as built
 

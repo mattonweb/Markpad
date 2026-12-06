@@ -8,16 +8,18 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { markdown } from '@codemirror/lang-markdown';
 import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import type { LivePreviewMapMessage, LoadMessage, TabId, TabMode, WireChange } from './bridge';
+import type { LivePreviewMapMessage, LoadMessage, TabId, TabMode } from './bridge';
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
-import { activeFormats, headingLevelAt, type ActiveFormat, type FormatCommand } from './formatting';
+import type { EditorHost } from './editorHost';
+import { activeFormats, headingLevelAt, type FormatCommand } from './formatting';
 import { ChangeHistory } from './history';
-import { imageInput, type PageImage } from './images';
+import { imageInput } from './images';
 import { linkBox } from './links';
 import { insertBlocks, pasteInput } from './paste';
 import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
-import { livePreview, previewEffect, type PreviewHost } from './preview';
+import { livePreview, previewEffect } from './preview';
+import { statusReports, textStatus } from './status';
 
 /** The modes the editor shows; Read mode hides it. */
 export type EditorMode = Exclude<TabMode, 'read'>;
@@ -30,33 +32,6 @@ const viewStateMilliseconds = 1000;
 
 /** How long scrolling must settle before the editor reports what is in view. */
 const settleMilliseconds = 120;
-
-/** What the editor tells the host, and what Live Preview asks of the page. */
-export interface EditorHost extends PreviewHost {
-  /** Sends one batch of edits, made against `baseVersion`. */
-  sendChanges(tabId: TabId, baseVersion: number, version: number, changes: WireChange[]): void;
-
-  /** Sends where the cursor is and the first line in view. */
-  sendViewState(tabId: TabId, cursor: number, scrollTop: number): void;
-
-  /** Sends the first and last offsets in view, for the outline and for Live Preview's map. */
-  sendVisibleRange(tabId: TabId, from: number, to: number): void;
-
-  /** Asks the host to map a Live Preview tab now, after its waiting edits. */
-  sendMapNow(tabId: TabId): void;
-
-  /** Sends an image the user pasted or dropped, for the host to save. */
-  sendImage(tabId: TabId, image: PageImage): void;
-
-  /** Asks the host for an image file to insert, when the user chooses Image in the right-click menu. */
-  sendPickImage(tabId: TabId): void;
-
-  /** Sends a paste's HTML and plain text, for the host to write as Markdown and insert. */
-  sendPaste(tabId: TabId, html: string, text: string): void;
-
-  /** Sends the cursor line's heading level, 0 for none, and the formats the cursor is in, for the toolbar. */
-  sendBlock(tabId: TabId, heading: number, formats: readonly ActiveFormat[]): void;
-}
 
 /** One tab's editor state, and what the host has not heard about yet. */
 interface EditorTab {
@@ -256,6 +231,17 @@ export class EditorTabs {
   }
 
   /**
+   * Sends a tab's status once, for a tab Read mode shows, whose hidden editor reports nothing itself.
+   * @param tabId The tab.
+   */
+  reportStatus(tabId: TabId): void {
+    const tab = this.tabs.get(tabId);
+    if (tab !== undefined) {
+      this.host.sendStatus(tabId, textStatus(tab.state));
+    }
+  }
+
+  /**
    * Applies the user's editor settings to every tab: the shown one at once, the others in their kept states.
    * @param preferences The settings.
    */
@@ -340,6 +326,7 @@ export class EditorTabs {
       search({ top: true }),
       keymap.of([{ key: 'Mod-g', run: gotoLine }, ...searchKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       language.of(this.languageFor(mode)),
+      statusReports((status) => this.forShown((tabId) => this.host.sendStatus(tabId, status))),
       EditorView.updateListener.of((update) => this.onUpdate(update)),
     ];
   }
