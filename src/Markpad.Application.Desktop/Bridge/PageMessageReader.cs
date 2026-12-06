@@ -104,6 +104,13 @@ internal static class PageMessageReader
                 },
             "block" =>
                 ReadBlock(message),
+            "paste" =>
+                new HtmlPasted
+                {
+                    Tab = ReadTab(message),
+                    Html = new PastedHtml(ReadString(message, "html")),
+                    Text = ReadString(message, "text"),
+                },
             "printReady" =>
                 new PrintReady(),
             _ =>

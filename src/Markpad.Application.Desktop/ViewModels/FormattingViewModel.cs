@@ -6,14 +6,16 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// The formatting toolbar: each button sends a command to the page, which changes the Markdown in the editor
 /// (PRD LIVE-7), and its block format list shows the kind of line the cursor is on, normal text or a heading, and
-/// changes it. The toolbar shows only while the selected tab is in Live Preview or Source mode. Pasted and dropped
-/// images come here too, since saving one inserts Markdown the same way (PRD IMG-9).
+/// changes it. The toolbar shows only while the selected tab is in Live Preview or Source mode. Pastes and dropped
+/// images come here too, since each inserts Markdown at the cursor the same way: a saved image's link (PRD IMG-9), or
+/// pasted HTML written as Markdown (docs/SDD.md section 4.5).
 /// </summary>
 internal sealed partial class FormattingViewModel : ObservableObject
 {
@@ -47,6 +49,11 @@ internal sealed partial class FormattingViewModel : ObservableObject
     private readonly IAttachments _attachments;
 
     /// <summary>
+    /// Writes pasted HTML as Markdown.
+    /// </summary>
+    private readonly IHtmlConverter _converter;
+
+    /// <summary>
     /// Says why an image was not saved.
     /// </summary>
     private readonly NoticeBarViewModel _notice;
@@ -64,20 +71,24 @@ internal sealed partial class FormattingViewModel : ObservableObject
     /// <param name="page">The document page.</param>
     /// <param name="tabs">The tab strip, whose selected tab the commands act on.</param>
     /// <param name="attachments">Saves pasted and dropped images.</param>
+    /// <param name="converter">Writes pasted HTML as Markdown.</param>
     /// <param name="notice">Says why an image was not saved.</param>
     public FormattingViewModel(
         IDocumentPage page,
         TabStripViewModel tabs,
         IAttachments attachments,
+        IHtmlConverter converter,
         NoticeBarViewModel notice)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(tabs);
         ArgumentNullException.ThrowIfNull(attachments);
+        ArgumentNullException.ThrowIfNull(converter);
         ArgumentNullException.ThrowIfNull(notice);
         this._page = page;
         this._tabs = tabs;
         this._attachments = attachments;
+        this._converter = converter;
         this._notice = notice;
     }
 
@@ -126,13 +137,34 @@ internal sealed partial class FormattingViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Inserts what the user pasted or dropped at the tab's cursor: an image's link, or pasted HTML as Markdown.
+    /// </summary>
+    /// <param name="message">The page's <see cref="ImageInserted"/> or <see cref="HtmlPasted"/> message.</param>
+    /// <returns>A task that completes when the page has the Markdown.</returns>
+    public Task PasteAsync(PageMessage message)
+    {
+        return message switch
+        {
+            ImageInserted image =>
+                this.InsertImageAsync(image),
+            HtmlPasted html =>
+                this.InsertHtmlAsync(html),
+            _ =>
+                Task.CompletedTask,
+        };
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
     /// Saves an image the user pasted or dropped, then inserts its link at the tab's cursor, or says why not.
     /// </summary>
     /// <param name="image">The image.</param>
     /// <returns>A task that completes when the page has the link.</returns>
-    public async Task InsertImageAsync(ImageInserted image)
+    private async Task InsertImageAsync(ImageInserted image)
     {
-        ArgumentNullException.ThrowIfNull(image);
         AttachOutcome outcome = await this._attachments.AttachAsync(image.Tab, image.FileName, image.Content)
             .ConfigureAwait(true);
         if (outcome.Status != AttachStatus.Attached)
@@ -144,9 +176,24 @@ internal sealed partial class FormattingViewModel : ObservableObject
         await this._page.InsertTextAsync(image.Tab, outcome.Markdown).ConfigureAwait(true);
     }
 
-    #endregion Public Methods
+    /// <summary>
+    /// Writes pasted HTML as Markdown, away from the window's thread since a large paste takes a moment, and inserts it
+    /// at the tab's cursor, on lines of its own unless it is one paragraph; or inserts the paste's plain text when the
+    /// HTML holds no formatting.
+    /// </summary>
+    /// <param name="pasted">The paste.</param>
+    /// <returns>A task that completes when the page has the text.</returns>
+    private async Task InsertHtmlAsync(HtmlPasted pasted)
+    {
+        PastedMarkdown? markdown = await Task.Run(() => this._converter.ToMarkdown(pasted.Html)).ConfigureAwait(true);
+        if (markdown is null || markdown.IsInline)
+        {
+            await this._page.InsertTextAsync(pasted.Tab, markdown?.Markdown.Value ?? pasted.Text).ConfigureAwait(true);
+            return;
+        }
 
-    #region Private Methods
+        await this._page.InsertBlocksAsync(pasted.Tab, markdown.Markdown.Value).ConfigureAwait(true);
+    }
 
     /// <summary>
     /// Sends a formatting command to the selected tab's editor.

@@ -77,6 +77,15 @@ internal interface IDocumentPage
     Task InsertTextAsync(TabId tab, string text);
 
     /// <summary>
+    /// Inserts Markdown blocks at a tab's cursor on lines of their own, with a blank line between them and any text
+    /// before or after, as an edit the page then sends back like any other.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="text">The blocks.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task InsertBlocksAsync(TabId tab, string text);
+
+    /// <summary>
     /// Makes the page forget a closed tab.
     /// </summary>
     /// <param name="tab">The tab.</param>

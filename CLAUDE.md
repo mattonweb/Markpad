@@ -161,7 +161,8 @@ src/
   Markpad.Adapter.Documents/        text files: size and text checks, encodings, line endings, atomic save, watcher,
                                     session store, attachment writes
   Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties;
-                                    the Obsidian syntax, and vault link resolution
+                                    the Obsidian syntax, and vault link resolution; pasted HTML written as Markdown,
+                                    with Quill's license for the code ported from it in Licenses/
   Markpad.Adapter.Settings/         settings.json, read key by key, with its schema in Assets/; app state in
                                     state.json (the recent files and the outline's layout)
   Markpad.Adapter.Shell/            Windows only: per-user registration, restart registration, and the

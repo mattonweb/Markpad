@@ -372,6 +372,29 @@ public sealed class HostMessageWriterTests
             text,
             ReadMember(script, "text"),
             "The text should arrive unchanged.");
+        Assert.AreEqual(
+            "false",
+            ReadMember(script, "blocks"),
+            "The text should go in at the cursor as it is.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that inserted blocks reach the page marked as blocks, so it puts them on lines of their own.
+    /// </summary>
+    [TestMethod]
+    public void InsertBlocks_List_MarksTextAsBlocks()
+    {
+        // Arrange (Given)
+        string text = "- Beans\n- Peas";
+
+        // Act (When)
+        string script = HostMessageWriter.InsertBlocks(Tab, text);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "true",
+            ReadMember(script, "blocks"),
+            "The text should be marked as blocks.");
     }
 
     /// <summary>

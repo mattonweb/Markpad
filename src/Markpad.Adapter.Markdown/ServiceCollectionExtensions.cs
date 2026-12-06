@@ -14,10 +14,10 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="IMarkdownRenderer"/>, <see cref="ILivePreviewMapper"/> and <see cref="IImageReader"/> as
-    /// singletons that share one record of the image tokens each render issued, <see cref="IRenderAssetReader"/>, and
-    /// <see cref="IVaultReader"/>. The adapter needs no configuration. It uses the registered
-    /// <c>System.IO.Abstractions.IFileSystem</c> and <see cref="TimeProvider"/>, and registers the real file system
-    /// and the system clock when there are none.
+    /// singletons that share one record of the image tokens each render issued, <see cref="IRenderAssetReader"/>,
+    /// <see cref="IVaultReader"/>, and <see cref="IHtmlConverter"/>. The adapter needs no configuration. It uses the
+    /// registered <c>System.IO.Abstractions.IFileSystem</c> and <see cref="TimeProvider"/>, and registers the real file
+    /// system and the system clock when there are none.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, so registrations can continue.</returns>
@@ -44,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ILivePreviewMapper, LivePreviewMapper>();
         services.AddSingleton<IImageReader, ImageReader>();
         services.AddSingleton<IRenderAssetReader, RenderAssetReader>();
+        services.AddSingleton<IHtmlConverter, HtmlConverter>();
         return services;
     }
 }

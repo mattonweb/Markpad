@@ -14,6 +14,7 @@ import { formatBindings, runFormat } from './bindings';
 import { headingLevelAt, type FormatCommand } from './formatting';
 import { ChangeHistory } from './history';
 import { imageInput, type PageImage } from './images';
+import { insertBlocks, pasteInput } from './paste';
 import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
 import { livePreview, previewEffect, type PreviewHost } from './preview';
 
@@ -45,6 +46,9 @@ export interface EditorHost extends PreviewHost {
 
   /** Sends an image the user pasted or dropped, for the host to save. */
   sendImage(tabId: TabId, image: PageImage): void;
+
+  /** Sends a paste's HTML and plain text, for the host to write as Markdown and insert. */
+  sendPaste(tabId: TabId, html: string, text: string): void;
 
   /** Sends the heading level of the line the cursor is on, 0 for none, for the toolbar's block format list. */
   sendBlock(tabId: TabId, heading: number): void;
@@ -93,7 +97,10 @@ export class EditorTabs {
   private viewTimer: number | undefined;
   private settleTimer: number | undefined;
   private reportedHeading: number | undefined;
-  private readonly images = imageInput((image) => this.sendImage(image));
+  private readonly images = imageInput((image) => this.forShown((tabId) => this.host.sendImage(tabId, image)));
+  private readonly pastes = pasteInput((html, text) =>
+    this.forShown((tabId) => this.host.sendPaste(tabId, html, text)),
+  );
   private preferences = defaultPreferences;
 
   /**
@@ -189,23 +196,25 @@ export class EditorTabs {
   }
 
   /**
-   * Inserts text at a tab's cursor in Live Preview or Source mode, as the host's answer to a pasted image. A tab not
-   * shown takes it in its kept state and sends it at once.
+   * Inserts text at a tab's cursor in Live Preview or Source mode, as the host's answer to a paste. A tab not shown
+   * takes it in its kept state and sends it at once.
    * @param tabId The tab.
    * @param text The text.
+   * @param blocks Whether the text is Markdown blocks, which go on lines of their own.
    */
-  insert(tabId: TabId, text: string): void {
+  insert(tabId: TabId, text: string, blocks: boolean): void {
     const tab = this.tabs.get(tabId);
     if (tab === undefined || tab.mode === 'plainText') {
       return;
     }
 
+    const insertion = (state: EditorState) => (blocks ? insertBlocks(state, text) : state.replaceSelection(text));
     if (this.current === tabId) {
-      this.view.dispatch(this.view.state.replaceSelection(text), { userEvent: 'input.paste', scrollIntoView: true });
+      this.view.dispatch(insertion(this.view.state), { userEvent: 'input.paste', scrollIntoView: true });
       return;
     }
 
-    const transaction = tab.state.update(tab.state.replaceSelection(text), { userEvent: 'input.paste' });
+    const transaction = tab.state.update(insertion(tab.state), { userEvent: 'input.paste' });
     tab.state = transaction.state;
     tab.pending = tab.pending === undefined ? transaction.changes : tab.pending.compose(transaction.changes);
     this.sendPending(tabId, tab);
@@ -302,9 +311,9 @@ export class EditorTabs {
   private languageFor(mode: EditorMode): Extension {
     switch (mode) {
       case 'livePreview':
-        return [formatBindings, this.images, markdown(), livePreview(this.host)];
+        return [formatBindings, this.images, this.pastes, markdown(), livePreview(this.host)];
       case 'source':
-        return [formatBindings, this.images, markdown(), syntaxHighlighting(defaultHighlightStyle)];
+        return [formatBindings, this.images, this.pastes, markdown(), syntaxHighlighting(defaultHighlightStyle)];
       default:
         return [];
     }
@@ -375,12 +384,12 @@ export class EditorTabs {
   }
 
   /**
-   * Sends a pasted or dropped image for the shown tab.
-   * @param image The image.
+   * Sends something the user pasted or dropped to the host, for the shown tab.
+   * @param send Sends it, given the tab.
    */
-  private sendImage(image: PageImage): void {
+  private forShown(send: (tabId: TabId) => void): void {
     if (this.current !== undefined) {
-      this.host.sendImage(this.current, image);
+      send(this.current);
     }
   }
 

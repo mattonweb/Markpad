@@ -94,6 +94,14 @@ export interface ImageInsertedMessage {
   readonly data: string;
 }
 
+/** The user pasted HTML, for the host to write as Markdown and insert at the cursor. */
+export interface PasteMessage {
+  readonly type: 'paste';
+  readonly tabId: TabId;
+  readonly html: string;
+  readonly text: string;
+}
+
 /** The heading level of the line the cursor is on, 1 to 6 or 0 for none, after it changes, for the toolbar. */
 export interface BlockMessage {
   readonly type: 'block';
@@ -118,6 +126,7 @@ export type PageMessage =
   | BlockMessage
   | MapNowMessage
   | ImageInsertedMessage
+  | PasteMessage
   | PrintReadyMessage;
 
 /** A tab's rendered HTML, to show in place of what the view shows now. */
@@ -193,11 +202,13 @@ export interface CommandMessage {
   readonly command: string;
 }
 
-/** Text to insert at a tab's cursor, such as the link to a pasted image. */
+/** Text to insert at a tab's cursor, such as the link to a pasted image or pasted text written as Markdown. */
 export interface InsertTextMessage {
   readonly type: 'insertText';
   readonly tabId: TabId;
   readonly text: string;
+  /** Whether the text is Markdown blocks, which go on lines of their own, rather than text for the cursor. */
+  readonly blocks: boolean;
 }
 
 /** The user's editor settings, sent when the page is ready and whenever they change. */

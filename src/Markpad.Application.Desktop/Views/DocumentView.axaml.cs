@@ -157,6 +157,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <inheritdoc/>
+    public async Task InsertBlocksAsync(TabId tab, string text)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.InsertBlocks(tab, text)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
     public async Task CloseAsync(TabId tab)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.Close(tab)).ConfigureAwait(true);

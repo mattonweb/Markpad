@@ -106,6 +106,26 @@ public sealed class PageMessageReaderTests
     }
 
     /// <summary>
+    /// Unit test to verify that a paste is read with its tab, its HTML and its plain text.
+    /// </summary>
+    [TestMethod]
+    public void Read_Paste_ReadsHtmlAndText()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"paste\",\"tabId\":\"" + TabHex
+            + "\",\"html\":\"<b>Beans</b>\",\"text\":\"Beans\"}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new HtmlPasted { Tab = Tab, Html = new PastedHtml("<b>Beans</b>"), Text = "Beans" },
+            message,
+            "The message should name the tab and carry the paste's HTML and text.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a pasted or dropped image is read with its tab, its name and its decoded bytes.
     /// </summary>
     /// <param name="name">The name field's JSON.</param>

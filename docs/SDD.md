@@ -479,6 +479,16 @@ Routes considered and rejected:
 or the `attachmentFolder` setting), writes the file through `Adapter.Documents` under a name that cannot collide, and
 returns the relative link. The host sends it to the page as a text change at the cursor.
 
+**Pasting formatted text** (added 2026-12-06). A paste that carries HTML, as a copy from a web page, Word, Google
+Docs or Read mode does, goes to the host with `paste`, and `Adapter.Markdown`'s `IHtmlConverter` writes it as
+Markdown: headings, bold, italic, strikethrough, links, lists and task lists, quotes, code, tables, images, and
+KaTeX math from its TeX annotation. It parses the HTML with AngleSharp (from HtmlSanitizer), first undoing Word's
+list paragraphs and Google Docs' wrapping `<b>`, as Quill's clipboard module does (section 13). An image written into
+the HTML as a `data:` address keeps only its alt text. HTML with no formatting, such as a code editor's copy, gives
+no Markdown, and the paste's plain text goes in instead. One paragraph goes in at the cursor; anything else goes on
+lines of its own with a blank line around it, so a pasted table or list does not take in the line after it.
+Ctrl+Shift+V pastes the plain text, and so does a paste into code.
+
 **Pivot point.** If spike 1 shows route A does not work, and route B cannot display a 10 MB image within 1 second
 (PRD IMG-8), Markpad stops using `Avalonia.Controls.WebView` on Windows. It then hosts WebView2 directly in an
 Avalonia `NativeControlHost`, through the Microsoft.Web.WebView2 package, which exposes every WebView2 feature. The
@@ -521,12 +531,13 @@ malformed or of a type the host does not take.
 | Page to host | `block` | which tab, the cursor line's heading level (0 for none), when it changes |
 | Host to page | `flush` / page to host `flushed` | version (before every save) |
 | Host to page | `command` | command name (formatting, mode) |
-| Host to page | `insertText` | text, at the cursor |
+| Host to page | `insertText` | text, at the cursor; whether it is Markdown blocks, which go on lines of their own |
 | Page to host | `shortcut` | command name |
 | Page to host | `selection` | line, column, selected word count (status bar) |
 | Page to host | `linkActivated` | href or wikilink target |
 | Page to host | `imageRequested` / host to page `imageDelivered` | token; content type and bytes in chunks (route B only) |
 | Page to host | `imageInserted` | a dropped file's name, or none when pasted; the bytes as base64 |
+| Page to host | `paste` | which tab, the paste's HTML and plain text (section 4.5) |
 | Page to host | `diagramFailed` | source position, message |
 
 ## 5. Documents
@@ -1289,6 +1300,11 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 Microsoft's Fluent UI System Icons (MIT), copied on 2026-12-06 into
 `src/Markpad.Application.Desktop/Assets/Toolbar/ToolbarIcons.axaml`, with the license beside them. The build puts
 that license in a `Licenses` folder beside the exe.
+
+**Ported code**, not a package: `ExternalHtmlNormalizer` in `Adapter.Markdown`, which undoes what Word and Google
+Docs write into a paste, is ported from Quill's clipboard normalizers (BSD-3-Clause), changed to work on AngleSharp's
+DOM, on 2026-12-06. Its header carries Quill's notice, and `Licenses/quill.txt` carries the license, which the build
+puts in the same `Licenses` folder.
 
 **Web build and test tools**, not shipped: Node 26.14.0 (LTS), TypeScript 7.0.2 (Apache-2.0), Vite 8.4.1 (MIT),
 Vitest 5.1.2 (MIT), and a JSON-schema-to-TypeScript generator chosen in milestone 5.

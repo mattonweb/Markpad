@@ -16,6 +16,14 @@
     <InternalsVisibleTo Include="Markpad.Test.Unit" />
   </ItemGroup>
 
+  <!--
+    Services\ExternalHtmlNormalizer.cs is ported from Quill under its BSD-3-Clause license, which asks that builds carry
+    its notice, so the license goes out in a Licenses folder beside the exe of any application that uses this project.
+  -->
+  <ItemGroup>
+    <None Update="Licenses\quill.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- The render package (src/web/render), built and embedded for IRenderAssetReader. -->
   <PropertyGroup>
     <WebPackage>render</WebPackage>

@@ -66,6 +66,7 @@ const editors = new EditorTabs(editorElement, {
   sendMapNow: (tabId) => send({ type: 'mapNow', tabId }),
   sendImage: (tabId, image) => send({ type: 'imageInserted', tabId, ...image }),
   sendBlock: (tabId, heading) => send({ type: 'block', tabId, heading }),
+  sendPaste: (tabId, html, text) => send({ type: 'paste', tabId, html, text }),
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
 });
@@ -107,7 +108,7 @@ function receive(message: HostMessage): void {
 
       break;
     case 'insertText':
-      editors.insert(message.tabId, message.text);
+      editors.insert(message.tabId, message.text, message.blocks);
       break;
     case 'print':
       void print(message);

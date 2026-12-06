@@ -164,13 +164,18 @@ internal static class HostMessageWriter
     /// <returns>The script.</returns>
     public static string InsertText(TabId tab, string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        return Script(writer =>
-        {
-            writer.WriteString("type", "insertText");
-            writer.WriteString("tabId", tab.ToString());
-            writer.WriteString("text", text);
-        });
+        return Insert(tab, text, blocks: false);
+    }
+
+    /// <summary>
+    /// Writes the script that inserts Markdown blocks at a tab's cursor on lines of their own, such as a pasted list.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="text">The blocks.</param>
+    /// <returns>The script.</returns>
+    public static string InsertBlocks(TabId tab, string text)
+    {
+        return Insert(tab, text, blocks: true);
     }
 
     /// <summary>
@@ -334,6 +339,25 @@ internal static class HostMessageWriter
         {
             writer.WriteString("type", type);
             writer.WriteString("tabId", tab.ToString());
+        });
+    }
+
+    /// <summary>
+    /// Writes the script that inserts text at a tab's cursor.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="blocks">Whether the text is Markdown blocks, which go on lines of their own.</param>
+    /// <returns>The script.</returns>
+    private static string Insert(TabId tab, string text, bool blocks)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "insertText");
+            writer.WriteString("tabId", tab.ToString());
+            writer.WriteString("text", text);
+            writer.WriteBoolean("blocks", blocks);
         });
     }
 

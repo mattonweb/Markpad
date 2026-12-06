@@ -98,6 +98,83 @@ public sealed class FormattingViewModelTests
             "The list should still show normal text.");
     }
 
+    /// <summary>
+    /// Unit test to verify that pasted HTML with formatting is inserted as the Markdown it was written as.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task PasteAsync_FormattedHtml_InsertsMarkdown()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        TabStripViewModel strip = new TabStripViewModel();
+        TabViewModel tab = strip.Add(Snapshot());
+        FormattingViewModel formatting = Create(page, strip);
+        HtmlPasted pasted = new HtmlPasted { Tab = tab.Id, Html = new PastedHtml("<b>Beans</b>"), Text = "Beans" };
+
+        // Act (When)
+        await formatting.PasteAsync(pasted);
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new[] { (tab.Id, "**Beans**", false) },
+            page.Inserted,
+            "The Markdown the HTML was written as should be inserted at the cursor in the pasted tab.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that pasted HTML written as Markdown blocks is inserted as blocks, on lines of their own.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task PasteAsync_HtmlBlocks_InsertsBlocks()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        TabStripViewModel strip = new TabStripViewModel();
+        TabViewModel tab = strip.Add(Snapshot());
+        FormattingViewModel formatting = Create(page, strip);
+        HtmlPasted pasted = new HtmlPasted { Tab = tab.Id, Html = new PastedHtml("<h2>Beds</h2>"), Text = "Beds" };
+
+        // Act (When)
+        await formatting.PasteAsync(pasted);
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new[] { (tab.Id, "## Beds", true) },
+            page.Inserted,
+            "The heading should be inserted as a block.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that pasted HTML with no formatting is inserted as the paste's plain text.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task PasteAsync_UnformattedHtml_InsertsPlainText()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        TabStripViewModel strip = new TabStripViewModel();
+        TabViewModel tab = strip.Add(Snapshot());
+        FormattingViewModel formatting = Create(page, strip);
+        HtmlPasted pasted = new HtmlPasted
+        {
+            Tab = tab.Id,
+            Html = new PastedHtml("<span>  rows</span>"),
+            Text = "  rows",
+        };
+
+        // Act (When)
+        await formatting.PasteAsync(pasted);
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new[] { (tab.Id, "  rows", false) },
+            page.Inserted,
+            "The plain text should be inserted as it was copied.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods
@@ -110,7 +187,8 @@ public sealed class FormattingViewModelTests
     /// <returns>The view model.</returns>
     private static FormattingViewModel Create(RecordingPage page, TabStripViewModel strip)
     {
-        return new FormattingViewModel(page, strip, new UnusedAttachments(), new NoticeBarViewModel());
+        HtmlConverterStub converter = new HtmlConverterStub();
+        return new FormattingViewModel(page, strip, new UnusedAttachments(), converter, new NoticeBarViewModel());
     }
 
     /// <summary>
@@ -159,6 +237,11 @@ public sealed class FormattingViewModelTests
         /// </summary>
         public List<(TabId Tab, FormatCommand Command)> Commands { get; } = [];
 
+        /// <summary>
+        /// Gets the text inserted, with its tabs and whether it was inserted as blocks, in order.
+        /// </summary>
+        public List<(TabId Tab, string Text, bool Blocks)> Inserted { get; } = [];
+
         /// <inheritdoc/>
         public Task RunCommandAsync(TabId tab, FormatCommand command)
         {
@@ -182,7 +265,18 @@ public sealed class FormattingViewModelTests
         public Task SelectAsync(TabId tab, PageMode mode) => Task.CompletedTask;
 
         /// <inheritdoc/>
-        public Task InsertTextAsync(TabId tab, string text) => Task.CompletedTask;
+        public Task InsertTextAsync(TabId tab, string text)
+        {
+            this.Inserted.Add((tab, text, false));
+            return Task.CompletedTask;
+        }
+
+        /// <inheritdoc/>
+        public Task InsertBlocksAsync(TabId tab, string text)
+        {
+            this.Inserted.Add((tab, text, true));
+            return Task.CompletedTask;
+        }
 
         /// <inheritdoc/>
         public Task CloseAsync(TabId tab) => Task.CompletedTask;
@@ -198,6 +292,30 @@ public sealed class FormattingViewModelTests
 
         /// <inheritdoc/>
         public Task<bool> PrintToPdfAsync(DocumentPath target) => Task.FromResult(false);
+    }
+
+    /// <summary>
+    /// A converter that writes <c>&lt;b&gt;</c> HTML as bold text and <c>&lt;h2&gt;</c> HTML as a heading, and finds no
+    /// formatting in any other.
+    /// </summary>
+    private sealed class HtmlConverterStub : IHtmlConverter
+    {
+        /// <inheritdoc/>
+        public PastedMarkdown? ToMarkdown(PastedHtml html)
+        {
+            string value = html.Value;
+            int start = value.IndexOf('>', StringComparison.Ordinal) + 1;
+            int end = value.LastIndexOf('<');
+            string text = value[start..end];
+            if (value.StartsWith("<b>", StringComparison.Ordinal))
+            {
+                return new PastedMarkdown { Markdown = new MarkdownSource("**" + text + "**"), IsInline = true };
+            }
+
+            return value.StartsWith("<h2>", StringComparison.Ordinal)
+                ? new PastedMarkdown { Markdown = new MarkdownSource("## " + text), IsInline = false }
+                : null;
+        }
     }
 
     /// <summary>
