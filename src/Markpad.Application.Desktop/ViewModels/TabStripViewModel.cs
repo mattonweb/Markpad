@@ -206,8 +206,9 @@ internal sealed partial class TabStripViewModel : ObservableObject
     /// </summary>
     private void ShowBreadcrumbs()
     {
-        ImmutableArray<string> crumbs = Breadcrumbs.Write(this.Tabs.Select(static tab => tab.Snapshot.Path).ToList());
-        foreach ((TabViewModel tab, string crumb) in this.Tabs.Zip(crumbs))
+        ImmutableArray<ImmutableArray<FolderCrumb>> crumbs =
+            Breadcrumbs.Write(this.Tabs.Select(static tab => tab.Snapshot.Path).ToList());
+        foreach ((TabViewModel tab, ImmutableArray<FolderCrumb> crumb) in this.Tabs.Zip(crumbs))
         {
             tab.ShowBreadcrumb(crumb);
         }

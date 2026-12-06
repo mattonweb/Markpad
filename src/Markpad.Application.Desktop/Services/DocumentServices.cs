@@ -1,12 +1,14 @@
 namespace Markpad.Application.Desktop.Services;
 
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// The services that turn a tab's text into something else: a rendered page, a Live Preview map, an export, or a
-/// saved image and its link, or Markdown from pasted HTML. The window takes them together.
+/// saved image and its link, or Markdown from pasted HTML; and the folder listing the document bar's folders open.
+/// The window takes them together.
 /// </summary>
 internal sealed record DocumentServices
 {
@@ -39,4 +41,9 @@ internal sealed record DocumentServices
     /// Gets the settings in effect, which say how files open and how long a text Live Preview shows.
     /// </summary>
     required public ISettingsStore Settings { get; init; }
+
+    /// <summary>
+    /// Gets what lists a folder for the folder list the document bar's folders open.
+    /// </summary>
+    required public IFolderReader Folders { get; init; }
 }

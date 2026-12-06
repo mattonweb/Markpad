@@ -58,6 +58,20 @@
       </ResourceDictionary.ThemeDictionaries>
       <SolidColorBrush x:Key="MarkpadCloseHoverBackground" Color="#C42B1C" />
       <SolidColorBrush x:Key="MarkpadClosePressedBackground" Color="#E6C42B1C" />
+      <!-- One of the document bar's folders: the nearest is a link, which lists it in place of the page. -->
+      <DataTemplate x:Key="FolderCrumbTemplate" x:DataType="vm:FolderCrumb">
+        <StackPanel Orientation="Horizontal" ToolTip.Tip="{Binding Folder.Value}">
+          <Button Classes="crumb" Content="{Binding Name}" IsVisible="{Binding IsLink}"
+                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Folder.ShowCommand}"
+                  CommandParameter="{Binding}" />
+          <TextBlock Text="{Binding Name}" IsVisible="{Binding !IsLink}" Opacity="0.6" Margin="4,0"
+                     VerticalAlignment="Center" />
+          <TextBlock Text="/" Opacity="0.6" Margin="2,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </DataTemplate>
+      <ItemsPanelTemplate x:Key="FolderCrumbPanel">
+        <StackPanel Orientation="Horizontal" />
+      </ItemsPanelTemplate>
     </ResourceDictionary>
   </Window.Resources>
   <Window.Styles>
@@ -204,6 +218,16 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <Style Selector="Button.crumb">
+      <Setter Property="Padding" Value="4,2" />
+      <Setter Property="Opacity" Value="0.6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.crumb:pointerover">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
     <Style Selector="Button.docbar TextBlock">
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
       <Setter Property="FontSize" Value="14" />
@@ -235,6 +259,7 @@
     <KeyBinding Gesture="Ctrl+Shift+E" Command="{Binding Commands.ToggleSourceCommand}" />
     <KeyBinding Gesture="Ctrl+Tab" Command="{Binding TabStrip.NextTabCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding TabStrip.PreviousTabCommand}" />
+    <KeyBinding Gesture="Escape" Command="{Binding Folder.CloseCommand}" />
     <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding Menu.OpenSettingsCommand}" />
     <KeyBinding Gesture="Ctrl+P" Command="{Binding Printing.PrintCommand}" />
   </Window.KeyBindings>
@@ -374,7 +399,8 @@
             and the document's menu, whose commands act on the selected tab.
           -->
           <DockPanel DockPanel.Dock="Top" Height="36" Margin="16,0,8,0">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2"
+                        IsVisible="{Binding !Folder.IsOpen}">
               <Button Classes="docbar" Command="{Binding Commands.ToggleModeCommand}"
                       IsVisible="{Binding TabStrip.SelectedTab.IsMarkdown, FallbackValue=False}"
                       ToolTip.Tip="{Binding TabStrip.SelectedTab.ModeTip}"
@@ -402,13 +428,24 @@
                 </Button.Flyout>
               </Button>
             </StackPanel>
-            <!-- The title after its folders, as Obsidian shows a note's path, faint so the title reads first. -->
-            <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding TabStrip.SelectedTab.ToolTip}">
-              <TextBlock Text="{Binding TabStrip.SelectedTab.Breadcrumb}" Opacity="0.6" VerticalAlignment="Center"
+            <!--
+              The title after its folders, as Obsidian shows a note's path, faint so the title reads first. While a
+              folder is listed, the bar shows that folder's name after the folder it is in instead.
+            -->
+            <DockPanel IsVisible="{Binding !Folder.IsOpen}">
+              <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding TabStrip.SelectedTab.Breadcrumb}"
+                            ItemsPanel="{StaticResource FolderCrumbPanel}"
+                            ItemTemplate="{StaticResource FolderCrumbTemplate}" />
+              <TextBlock Text="{Binding TabStrip.SelectedTab.Title}" ToolTip.Tip="{Binding TabStrip.SelectedTab.ToolTip}"
+                         Margin="4,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <DockPanel IsVisible="{Binding Folder.IsOpen}">
+              <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding Folder.Parents}"
+                            ItemsPanel="{StaticResource FolderCrumbPanel}"
+                            ItemTemplate="{StaticResource FolderCrumbTemplate}" />
+              <TextBlock Text="{Binding Folder.Name}" Margin="4,0,0,0" VerticalAlignment="Center"
                          TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="1" Text="{Binding TabStrip.SelectedTab.Title}" VerticalAlignment="Center"
-                         TextTrimming="CharacterEllipsis" />
-            </Grid>
+            </DockPanel>
           </DockPanel>
           <!--
             The formatting toolbar, while the selected tab is in Live Preview or Source mode (PRD LIVE-7). As in
@@ -416,8 +453,13 @@
             groups sit centered over the page, wrapping a whole group at a time when the window is narrow.
           -->
           <WrapPanel DockPanel.Dock="Top" Margin="8,2" HorizontalAlignment="Center"
-                     AutomationProperties.Name="Formatting"
-                     IsVisible="{Binding TabStrip.SelectedTab.IsEditable, FallbackValue=False}">
+                     AutomationProperties.Name="Formatting">
+            <WrapPanel.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="TabStrip.SelectedTab.IsEditable" FallbackValue="False" />
+                <Binding Path="!Folder.IsOpen" />
+              </MultiBinding>
+            </WrapPanel.IsVisible>
             <ComboBox Classes="format" ItemsSource="{x:Static vm:FormattingViewModel.BlockFormats}"
                       SelectedItem="{Binding Formatting.BlockFormat}" AutomationProperties.Name="Text style"
                       ToolTip.Tip="Text style (Ctrl+0 for normal text, Ctrl+1 to Ctrl+6 for headings)">
@@ -491,13 +533,18 @@
             word count, and the encoding and line ending a save writes. A part with nothing to show is hidden.
           -->
           <StackPanel x:Name="StatusBar" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
-                      Height="26" Margin="16,0" Spacing="20" AutomationProperties.Name="Status bar">
+                      Height="26" Margin="16,0" Spacing="20" AutomationProperties.Name="Status bar"
+                      IsVisible="{Binding !Folder.IsOpen}">
             <TextBlock Text="{Binding StatusBar.Position}" />
             <TextBlock Text="{Binding StatusBar.Words}" />
             <TextBlock Text="{Binding StatusBar.EncodingName}" ToolTip.Tip="Encoding" />
             <TextBlock Text="{Binding StatusBar.LineEndingName}" ToolTip.Tip="Line endings" />
           </StackPanel>
-          <views:DocumentView x:Name="Page" />
+          <!-- The page is hidden, not covered, while a folder is listed, as for the start screen. -->
+          <Panel>
+            <views:DocumentView x:Name="Page" IsVisible="{Binding !Folder.IsOpen}" />
+            <views:FolderView IsVisible="{Binding Folder.IsOpen}" />
+          </Panel>
         </DockPanel>
       </Grid>
     </Panel>

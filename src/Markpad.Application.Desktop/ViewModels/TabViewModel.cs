@@ -1,6 +1,7 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -81,11 +82,11 @@ internal sealed partial class TabViewModel : ObservableObject
     public partial string ToolTip { get; private set; }
 
     /// <summary>
-    /// Gets the folders the document bar shows before the title, as <c>skills / review / </c>, or an empty string for
-    /// an untitled tab. The tab strip works them out, since how many show depends on the other tabs.
+    /// Gets the folders the document bar shows before the title, outermost first, or none for an untitled tab. The
+    /// tab strip works them out, since how many show depends on the other tabs.
     /// </summary>
     [ObservableProperty]
-    public partial string Breadcrumb { get; private set; } = string.Empty;
+    public partial ImmutableArray<FolderCrumb> Breadcrumb { get; private set; } = [];
 
     /// <summary>
     /// Gets a value indicating whether the tab has unsaved changes.
@@ -145,9 +146,8 @@ internal sealed partial class TabViewModel : ObservableObject
     /// Shows the folders the document bar shows before the title.
     /// </summary>
     /// <param name="breadcrumb">The folders, as <see cref="Breadcrumbs"/> writes them.</param>
-    public void ShowBreadcrumb(string breadcrumb)
+    public void ShowBreadcrumb(ImmutableArray<FolderCrumb> breadcrumb)
     {
-        ArgumentNullException.ThrowIfNull(breadcrumb);
         this.Breadcrumb = breadcrumb;
     }
 

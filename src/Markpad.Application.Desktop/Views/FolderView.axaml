@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Markpad.Application.Desktop.ViewModels"
+             x:Class="Markpad.Application.Desktop.Views.FolderView"
+             x:DataType="vm:MainWindowViewModel">
+  <!--
+    The folder list, shown in place of the page when one of the document bar's folders is clicked: the folder's
+    folders, then its files, on a page like the document's. A folder's row lists it; a file's row opens it in a tab.
+    Escape, or a click on a tab, shows the page again. It shares the window's view model, as the start screen does.
+  -->
+  <UserControl.Styles>
+    <Style Selector="Button.row">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.row.current TextBlock.name">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.glyph">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+  </UserControl.Styles>
+  <Border Background="{DynamicResource MarkpadCardBackground}" MaxWidth="900" Margin="24,12,24,24" Padding="16"
+          CornerRadius="4" BoxShadow="0 1 4 0 #22000000">
+    <Panel>
+      <TextBlock Text="{Binding Folder.Message}" Opacity="0.7" Margin="12,6" TextWrapping="Wrap"
+                 IsVisible="{Binding Folder.Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding Folder.Entries}" AutomationProperties.Name="Folder contents">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <VirtualizingStackPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FolderEntryViewModel">
+              <Button Classes="row" Classes.current="{Binding IsCurrent}" AutomationProperties.Name="{Binding Name}"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).Folder.OpenEntryCommand}"
+                      CommandParameter="{Binding}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Classes="glyph" Text="{Binding Glyph}" />
+                  <TextBlock Classes="name" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </Border>
+</UserControl>

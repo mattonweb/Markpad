@@ -91,6 +91,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             new FormattingViewModel(page, bars, window.PickImageAsync, documents.Attachments, documents.Converter);
         this.Commands = new TabCommandsViewModel(workspace, this._parts, bars, this.ShowAsync);
         this.Printing = new PrintViewModel(workspace, this._parts, bars, page, documents.Renderer);
+        this.Folder = new FolderViewModel(this.TabStrip, documents.Folders, this.Commands.OpenDocumentAsync);
         this.TabList = new TabListViewModel(this.TabStrip, this.Commands.CloseTabCommand.ExecuteAsync);
         this.Menu = new AppMenuViewModel(documents.Settings, shell, this._parts.Window, this.NoticeBar, this.Commands);
         this.TabStrip.SelectionChanged += this.OnSelectionChanged;
@@ -139,6 +140,11 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// Gets the commands that print the selected tab and export it as PDF.
     /// </summary>
     public PrintViewModel Printing { get; }
+
+    /// <summary>
+    /// Gets the folder list, which the document bar's folders show in place of the page.
+    /// </summary>
+    public FolderViewModel Folder { get; }
 
     /// <summary>
     /// Gets the tab list behind the title bar's chevron: every open tab, and Close all.

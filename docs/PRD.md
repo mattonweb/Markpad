@@ -229,7 +229,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 
 | Id | Priority | Requirement |
 |---|---|---|
-| TAB-1 | Must | One window holds every open document as a tab. A tab shows the file name, or the first words of an untitled tab's text, with a dot when it has unsaved changes and the full path as a tooltip. The tab keeps its width; the document bar shows the folder the file is in before its title, and as many folders above as tell it apart from another open tab's file of the same name. |
+| TAB-1 | Must | One window holds every open document as a tab. A tab shows the file name, or the first words of an untitled tab's text, with a dot when it has unsaved changes and the full path as a tooltip. The tab keeps its width; the document bar shows the folder the file is in before its title, and the folder above it too when another open tab's file of the same name is in a folder of the same name, never more than two folders. |
 | TAB-2 | Must | Ctrl+N opens a new untitled tab in the mode set by the `newTabMode` setting (`markdown`, the default, or `plain`). Ctrl+W closes a tab, Ctrl+Tab and Ctrl+Shift+Tab move between tabs, middle-click closes, and dragging reorders. |
 | TAB-3 | Should | Ctrl+Shift+T reopens the last closed tab, including its unsaved text. |
 | TAB-4 | Could | Dragging a tab out of the window opens it in a second window. |
@@ -266,6 +266,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 | NAV-3 | Must | Links: `#anchor` scrolls; a relative link to a `.md` file opens it in Markpad; any other link opens in the default browser or handler after the user confirms the target address. |
 | NAV-4 | Should | Zoom the rendered view (Ctrl+plus, Ctrl+minus, Ctrl+0), remembered across sessions. |
 | NAV-5 | Should | Click a Mermaid diagram to open it in a zoom-and-pan viewer. |
+| NAV-6 | Should | The folder the file is in, in the document bar, is a link: clicking it shows that folder's folders and files in place of the page, folders first, each by name. A folder opens its list; a file opens in a tab, or selects the tab that shows it. The bar shows the listed folder after the folder it is in, which is a link that goes up. Clicking a tab, or Escape, shows the page again. |
 
 ### 6.10 Export and print
 

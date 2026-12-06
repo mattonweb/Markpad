@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
@@ -96,6 +97,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     {
         this.InitializeComponent();
         TabDragging.Attach(this.Tabs);
+        this.Tabs.AddHandler(PointerReleasedEvent, this.OnTabReleased, RoutingStrategies.Bubble, true);
         TabListMenu.Attach(this.TabListButton);
         this.OutlineSplitter.DragCompleted += (_, _) => this.OutlineLayoutChanged?.Invoke(this, EventArgs.Empty);
         this.FitToScreen();
@@ -380,6 +382,18 @@ internal sealed partial class MainWindow : Window, IWindowServices
         PixelRect workingArea = screen.WorkingArea;
         this.Width = Math.Min(this.Width, workingArea.Width / screen.Scaling * ScreenShare);
         this.Height = Math.Min(this.Height, workingArea.Height / screen.Scaling * ScreenShare);
+    }
+
+    /// <summary>
+    /// Shows the page again in place of the folder list when a tab is clicked, the selected one included. Selecting
+    /// another tab would show the page anyway; the selected one's click changes nothing else, so it is caught here,
+    /// even after the tab strip has handled it.
+    /// </summary>
+    /// <param name="sender">The tab strip.</param>
+    /// <param name="e">The release.</param>
+    private void OnTabReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        (this.DataContext as MainWindowViewModel)?.Folder.Close();
     }
 
     /// <summary>

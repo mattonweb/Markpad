@@ -1041,6 +1041,19 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   snapshot: an untitled tab shows UTF-8 and CRLF, which its first save writes, and a code page other than UTF-8 or
   UTF-16 shows the name Windows gives it. The line ending is the one most lines have, so a file with mixed endings
   shows only that one.
+- **The document bar shows the file's folder** (added 2026-12-06, PRD TAB-1 and NAV-6) before its title, faint,
+  as Obsidian shows a note's folder, so two open files of the same name, such as two `SKILL.md` files, can be told
+  apart without widening their tabs. When another open tab's file of the same name is in a folder of the same name,
+  the folder above shows too; never more than two folders show, and the tab's tooltip has the full path. Only the
+  folder the file is in is a link. Clicking it lists that folder in place of the page, on a page of its own: its
+  folders, then its files, each by name, with the tab's own file in bold. A folder's row lists it; a file's row opens
+  it in a tab, or selects the tab that shows it. While a folder is listed the bar shows its name after the folder it
+  is in, which is a link that goes up, and the read and edit button, the document menu, the toolbar and the status
+  bar are hidden. Clicking a tab, the selected one included, or pressing Escape shows the page again. The page is
+  hidden rather than covered, as for the start screen. `IFolderReader` in `Markpad.Adapter.Documents` lists a
+  folder off the window's thread, keeping hidden entries (PRD OPEN-12) and leaving out the files Windows marks as
+  system files, such as `desktop.ini`; a folder Windows will not list says so. Every file is listed, and one Markpad
+  cannot open gets the notice it gets from File > Open.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
 - **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without

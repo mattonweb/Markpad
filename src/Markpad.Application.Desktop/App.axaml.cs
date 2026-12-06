@@ -9,6 +9,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
 using Markpad.Adapter.Shell.Contracts;
@@ -206,6 +207,7 @@ internal sealed partial class App : Avalonia.Application
                 Attachments = services.GetRequiredService<IAttachments>(),
                 Converter = services.GetRequiredService<IHtmlConverter>(),
                 Settings = services.GetRequiredService<ISettingsStore>(),
+                Folders = services.GetRequiredService<IFolderReader>(),
             },
             window.Page,
             window,
