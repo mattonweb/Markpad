@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Markpad's icon from 32 pixels up. Drawn on an 8-unit grid, so at 32 pixels every edge lands on a pixel. -->
+  <rect x="40" y="24" width="176" height="216" rx="20" fill="#94A3B8" />
+  <rect x="48" y="32" width="160" height="200" rx="12" fill="#FFFFFF" />
+  <path d="M60 24 H196 A20 20 0 0 1 216 44 V72 H40 V44 A20 20 0 0 1 60 24 Z" fill="#2F6FDE" />
+  <g fill="#2F6FDE">
+    <rect x="88" y="96" width="8" height="56" />
+    <rect x="104" y="96" width="8" height="56" />
+    <rect x="72" y="112" width="56" height="8" />
+    <rect x="72" y="128" width="56" height="8" />
+  </g>
+  <rect x="144" y="112" width="56" height="24" fill="#334155" />
+  <g fill="#94A3B8">
+    <rect x="72" y="176" width="128" height="8" />
+    <rect x="72" y="192" width="112" height="8" />
+    <rect x="72" y="208" width="80" height="8" />
+  </g>
+</svg>

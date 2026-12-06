@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-06: Markpad has an icon**, a notepad Matt chose from three designs. The SVG drawings, the built
+  `markpad.ico` and `markpad.png`, and `BuildIcon.cs`, which builds them when run by hand with `dotnet run`, are in
+  `src/Markpad.Application.Desktop/Assets/Icon`. The exe, both windows and the installer carry it. `docs/SDD.md`
+  section 12.10 records how.
 - **2026-12-05: milestone 9 added releases and updates.** Matt chose Velopack (PRD open question 2) and asked for
   releases from GitHub Actions and updates in phase 1 (PRD section 6.13). The repository now has a pipeline:
   `.github/workflows/build.yml` tests every push to `main`, and `release.yml`, which Matt runs by hand, versions,
@@ -148,7 +152,8 @@ docs/
 src/
   Markpad.slnx                      the one solution file
   Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge, the settings window,
-                                    the installer's hooks, and the composition root (exe: Markpad.exe)
+                                    the installer's hooks, and the composition root (exe: Markpad.exe); the icon,
+                                    its drawings and BuildIcon.cs in Assets/Icon
   Markpad.Orchestrator.Export/      HTML export, as one file or a file beside a folder, with no user interface
   Markpad.Orchestrator.Workspace/   the open tabs: text, versions, saving, changes on disk, the session store's timing,
                                     pasted and dropped images (into the vault's attachment folder in a vault)

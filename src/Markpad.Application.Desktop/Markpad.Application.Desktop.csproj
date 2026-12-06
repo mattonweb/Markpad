@@ -5,8 +5,19 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Markpad</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Icon\markpad.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
+
+  <!--
+    The icon: the exe carries it (Explorer, the Start menu shortcut, and files registered to open with Markpad), and
+    each window shows it from the resource. BuildIcon.cs, which draws it from the SVG files, is run by hand with
+    dotnet run, so it is no part of this project.
+  -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\Icon\markpad.ico" />
+    <Compile Remove="Assets\Icon\BuildIcon.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />

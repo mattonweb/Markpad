@@ -6,6 +6,7 @@
         x:Class="Markpad.Application.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding TabStrip.SelectedTab.Name, StringFormat='{}{0} - Markpad', FallbackValue=Markpad, TargetNullValue=Markpad}"
+        Icon="avares://Markpad/Assets/Icon/markpad.ico"
         Width="1200" Height="850" MinWidth="480" MinHeight="320"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource MarkpadChromeBackground}"

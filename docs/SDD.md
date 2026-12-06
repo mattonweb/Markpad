@@ -1227,8 +1227,15 @@ Where it differs from section 6 and the plan:
   and `Setup.exe` inside the existing pack step, with the workflow signing in to Azure through OpenID Connect and
   no secret in the repository. SignPath Foundation's free signing for open source was the alternative considered;
   it names SignPath as the publisher and signs outside the run, which fits `vpk pack` poorly.
-- **Not built yet:** an icon for the program, the shortcut and the installer; release notes; a Linux route for the
-  page, and so a published Linux release; and macOS.
+- **The icon is a notepad** (Matt's choice of three, 2026-12-06): a white sheet with a blue binding, a `#` heading
+  and lines of text. It lives in `Markpad.Application.Desktop/Assets/Icon`: three SVG drawings (the full one for 32
+  pixels and up, and pixel-by-pixel ones at 24 and 16 so the small sizes stay sharp), and `markpad.ico` (16 to 256
+  pixels) and `markpad.png` (256, for the Linux package) built from them by `BuildIcon.cs`. That file runs by hand
+  with `dotnet run` after a drawing changes, has Edge draw each size, and packs the pictures; the built files are
+  committed, so neither the build nor the workflows need Edge. The exe carries the icon, so Explorer, the Start menu
+  shortcut and files registered to Markpad show it; both windows set it from the resource; and `vpk pack --icon`
+  puts it on `Setup.exe`.
+- **Not built yet:** release notes; a Linux route for the page, and so a published Linux release; and macOS.
 - **The workflows have run:** the first release, `2026.1206.1`, was published on 2026-12-06 (UTC) and installed. Its
   first attempt failed in the version job, which now copes with a day that has no tag yet. The update path and the
   rest of the checklist have not run.

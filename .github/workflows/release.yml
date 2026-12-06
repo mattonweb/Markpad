@@ -88,6 +88,7 @@ jobs:
           dotnet vpk --skip-updates pack --runtime win-x64 --channel win --packId ${{ env.PACK_ID }}
           --packVersion ${{ needs.version.outputs.package }} --packTitle Markpad --packAuthors "Matt Johnson"
           --packDir artifacts/publish --mainExe Markpad.exe --shortcuts StartMenuRoot --outputDir artifacts/release
+          --icon src/Markpad.Application.Desktop/Assets/Icon/markpad.ico
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: markpad-win
@@ -117,6 +118,7 @@ jobs:
           dotnet vpk --skip-updates pack --runtime linux-x64 --channel linux --packId ${{ env.PACK_ID }}
           --packVersion ${{ needs.version.outputs.package }} --packTitle Markpad --packAuthors "Matt Johnson"
           --packDir artifacts/publish --mainExe Markpad --outputDir artifacts/release
+          --icon src/Markpad.Application.Desktop/Assets/Icon/markpad.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: markpad-linux

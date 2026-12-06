@@ -4,6 +4,7 @@
         x:Class="Markpad.Application.Desktop.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="Settings"
+        Icon="avares://Markpad/Assets/Icon/markpad.ico"
         Width="520" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
   <!--
