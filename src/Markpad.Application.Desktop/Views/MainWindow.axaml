@@ -193,7 +193,7 @@
           Background="{DynamicResource MarkpadChromeBackground}"
           Classes.inactive="{Binding !$parent[Window].IsActive}"
           chrome:WindowDecorationProperties.ElementRole="TitleBar">
-      <!-- The window's menu, behind Windows' Global Navigation glyph, and the button that shows or hides the outline. -->
+      <!-- The window's menu, behind Windows' Global Navigation glyph. -->
       <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
         <Button x:Name="MenuButton" Classes="toolbar" VerticalAlignment="Center"
                 AutomationProperties.Name="Menu" ToolTip.Tip="Menu"
@@ -210,11 +210,6 @@
                         ToolTip.Tip="Register Markpad with Windows, then choose it in Default apps" />
             </MenuFlyout>
           </Button.Flyout>
-        </Button>
-        <Button x:Name="SidePaneButton" Classes="toolbar" VerticalAlignment="Center" Click="OnSidePaneClick"
-                AutomationProperties.Name="Hide the outline" ToolTip.Tip="Hide the outline"
-                chrome:WindowDecorationProperties.ElementRole="User">
-          <TextBlock Text="&#xE90C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
         </Button>
       </StackPanel>
       <!--
@@ -262,6 +257,12 @@
                 chrome:WindowDecorationProperties.ElementRole="User">
           <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
         </Button>
+        <!-- Shows or hides the outline, which sits at the right of the document, as Obsidian's right sidebar does. -->
+        <Button x:Name="SidePaneButton" Classes="toolbar" VerticalAlignment="Center" Margin="0,0,8,0"
+                Click="OnSidePaneClick" AutomationProperties.Name="Hide the outline" ToolTip.Tip="Hide the outline"
+                chrome:WindowDecorationProperties.ElementRole="User">
+          <TextBlock Text="&#xE90D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+        </Button>
         <Button x:Name="MinimizeButton" Classes="caption" AutomationProperties.Name="Minimize" Click="OnMinimizeClick"
                 chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
           <TextBlock Text="&#xE921;" />
@@ -300,9 +301,10 @@
         Below the title bar, the outline, the document bar and the toolbar share the selected tab's grey, as the space
         around the page does (document.css), so the tab, the bars and the page's surround read as one surface.
       -->
-      <Grid x:Name="ContentGrid" ColumnDefinitions="240,Auto,*" IsVisible="{Binding TabStrip.HasTabs}"
+      <Grid x:Name="ContentGrid" ColumnDefinitions="*,Auto,240" IsVisible="{Binding TabStrip.HasTabs}"
             Background="{DynamicResource MarkpadSurfaceBackground}">
-        <ListBox x:Name="OutlineList" Grid.Column="0" ItemsSource="{Binding Outline.Headings}"
+        <!-- The outline is at the right, so the document and its title start at the window's left edge either way. -->
+        <ListBox x:Name="OutlineList" Grid.Column="2" ItemsSource="{Binding Outline.Headings}"
                  SelectedItem="{Binding Outline.SelectedHeading}"
                  Background="Transparent" AutomationProperties.Name="Outline">
           <ListBox.ItemTemplate>
@@ -312,7 +314,7 @@
           </ListBox.ItemTemplate>
         </ListBox>
         <GridSplitter x:Name="OutlineSplitter" Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent" />
-        <DockPanel Grid.Column="2">
+        <DockPanel Grid.Column="0">
           <!--
             The document bar, as Obsidian has: the tab's title, the button that switches between reading and editing,
             and the document's menu, whose commands act on the selected tab.

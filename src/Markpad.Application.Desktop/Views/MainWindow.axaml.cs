@@ -40,6 +40,11 @@ internal sealed partial class MainWindow : Window, IWindowServices
     private const string RestoreSymbol = "\uE923";
 
     /// <summary>
+    /// The content grid's column that holds the outline, at the right of the document.
+    /// </summary>
+    private const int OutlineColumn = 2;
+
+    /// <summary>
     /// The files the Open dialog offers first.
     /// </summary>
     private static readonly FilePickerFileType MarkdownFiles = new FilePickerFileType("Markdown")
@@ -110,8 +115,9 @@ internal sealed partial class MainWindow : Window, IWindowServices
         {
             // The column's set width, which the splitter keeps in pixels; its measured width lags until layout runs.
             bool shown = this.OutlineList.IsVisible;
-            GridLength column = shown ? this.ContentGrid.ColumnDefinitions[0].Width : this._outlineWidth;
-            double width = column.IsAbsolute ? column.Value : this.ContentGrid.ColumnDefinitions[0].ActualWidth;
+            ColumnDefinition outline = this.ContentGrid.ColumnDefinitions[OutlineColumn];
+            GridLength column = shown ? outline.Width : this._outlineWidth;
+            double width = column.IsAbsolute ? column.Value : outline.ActualWidth;
             double kept = Math.Clamp(double.IsFinite(width) ? width : 0, OutlineWidth.Narrowest, OutlineWidth.Widest);
             return new OutlineLayout { Shown = shown, Width = new OutlineWidth(kept) };
         }
@@ -361,7 +367,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     /// <param name="shown">Whether to show it.</param>
     private void ShowOutline(bool shown)
     {
-        this.ContentGrid.ColumnDefinitions[0].Width = shown ? this._outlineWidth : new GridLength(0);
+        this.ContentGrid.ColumnDefinitions[OutlineColumn].Width = shown ? this._outlineWidth : new GridLength(0);
         this.OutlineList.IsVisible = shown;
         this.OutlineSplitter.IsVisible = shown;
         string tip = shown ? "Hide the outline" : "Show the outline";
