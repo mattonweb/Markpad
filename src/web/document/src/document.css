@@ -27,9 +27,10 @@ body {
   height: 100%;
 }
 
+/* Source and plain text: the editor font and size from the user's settings, which set these properties. */
 #editor .cm-scroller {
-  font-family: Consolas, 'Cascadia Mono', monospace;
-  font-size: 14px;
+  font-family: var(--editor-font-family, Consolas, 'Cascadia Mono', monospace);
+  font-size: var(--editor-font-size, 14px);
 }
 
 [hidden] {

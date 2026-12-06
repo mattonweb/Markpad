@@ -1,5 +1,6 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.Services;
 
 /// <summary>
@@ -36,4 +37,9 @@ internal sealed record WindowParts
     /// Gets what exports the selected tab to HTML.
     /// </summary>
     required public DocumentExporter Exporter { get; init; }
+
+    /// <summary>
+    /// Gets the settings in effect, which say the mode a file or a new tab opens in.
+    /// </summary>
+    required public ISettingsStore Settings { get; init; }
 }

@@ -14,11 +14,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IAppStateStore"/> as a singleton. The adapter uses the registered
-    /// <c>System.IO.Abstractions.IFileSystem</c>, and registers the real file system when there is none.
+    /// Registers <see cref="IAppStateStore"/> and <see cref="ISettingsStore"/> as singletons. The adapter uses the
+    /// registered <c>System.IO.Abstractions.IFileSystem</c>, and registers the real file system when there is none.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
-    /// <param name="options">The folder the app state is kept in.</param>
+    /// <param name="options">The folders the app state and the settings are kept in.</param>
     /// <returns>The same service collection, so registrations can continue.</returns>
     public static IServiceCollection AddSettingsAdapter(this IServiceCollection services, SettingsOptions options)
     {
@@ -26,7 +26,9 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(options);
         services.TryAddSingleton<IFileSystem, FileSystem>();
         services.AddSingleton(options);
+        services.AddSingleton<PendingFileWriter>();
         services.AddSingleton<IAppStateStore, AppStateStore>();
+        services.AddSingleton<ISettingsStore, SettingsStore>();
         return services;
     }
 }

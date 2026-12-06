@@ -211,7 +211,7 @@ public sealed class RecentFilesTests
     {
         // Arrange (Given)
         IAppStateStore store = this._provider!.GetRequiredService<IAppStateStore>();
-        await store.WriteAsync(new AppState { RecentFiles = [new RecentFile(Note(5).Value)] });
+        await store.UpdateAsync(state => state.WithRecentFiles([new RecentFile(Note(5).Value)]));
         await this.OpenAsync(6);
 
         // Act (When)

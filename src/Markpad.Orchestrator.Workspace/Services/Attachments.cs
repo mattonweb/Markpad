@@ -10,22 +10,17 @@ using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// Saves pasted and dropped images into the attachment folder of a tab's document, and writes the Markdown that links
 /// to each (PRD IMG-9, docs/SDD.md section 4.5): in an Obsidian vault, the folder the vault's settings name; anywhere
-/// else, the <c>assets</c> folder beside the document. The link is an ordinary Markdown link from the document's
-/// folder, which Obsidian reads too.
+/// else, the folder the <c>attachmentFolder</c> setting names beside the document, <c>assets</c> by default. The link
+/// is an ordinary Markdown link from the document's folder, which Obsidian reads too.
 /// </summary>
 internal sealed class Attachments : IAttachments
 {
-    /// <summary>
-    /// The attachment folder's name beside a document that is in no vault. It becomes the <c>attachmentFolder</c>
-    /// setting in milestone 8.
-    /// </summary>
-    public const string FolderName = "assets";
-
     /// <summary>
     /// The largest image saved: 50 MB.
     /// </summary>
@@ -72,6 +67,11 @@ internal sealed class Attachments : IAttachments
     /// </summary>
     private readonly IVaultReader _vaults;
 
+    /// <summary>
+    /// Gives the attachment folder outside a vault.
+    /// </summary>
+    private readonly ISettingsStore _settings;
+
     #endregion
 
     #region Public Constructors
@@ -83,16 +83,24 @@ internal sealed class Attachments : IAttachments
     /// <param name="writer">Writes each image under a free name.</param>
     /// <param name="time">Gives the time a pasted image is named after.</param>
     /// <param name="vaults">Finds the attachment folder of the vault a document is in.</param>
-    public Attachments(IWorkspace workspace, IAttachmentWriter writer, TimeProvider time, IVaultReader vaults)
+    /// <param name="settings">Gives the attachment folder outside a vault.</param>
+    public Attachments(
+        IWorkspace workspace,
+        IAttachmentWriter writer,
+        TimeProvider time,
+        IVaultReader vaults,
+        ISettingsStore settings)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(vaults);
+        ArgumentNullException.ThrowIfNull(settings);
         this._workspace = workspace;
         this._writer = writer;
         this._time = time;
         this._vaults = vaults;
+        this._settings = settings;
     }
 
     #endregion
@@ -117,7 +125,8 @@ internal sealed class Attachments : IAttachments
 
         string beside = Path.GetDirectoryName(document.Value) ?? document.Value;
         FolderLocation? vaultFolder = this._vaults.AttachmentFolderOf(new DocumentLocation(document.Value));
-        FolderPath folder = new FolderPath(vaultFolder?.Value ?? Path.Combine(beside, FolderName));
+        string outside = Path.Combine(beside, this._settings.Current.AttachmentFolder.Value);
+        FolderPath folder = new FolderPath(vaultFolder?.Value ?? outside);
         DocumentPath? written = await this._writer.WriteAsync(folder, chosen, content, cancellationToken)
             .ConfigureAwait(false);
         return written is { } file

@@ -1,0 +1,145 @@
+namespace Markpad.Application.Desktop;
+
+using System;
+using System.Globalization;
+using System.IO;
+using Markpad.Adapter.Documents;
+using Markpad.Adapter.Documents.Configuration;
+using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Markdown;
+using Markpad.Adapter.Settings;
+using Markpad.Adapter.Settings.Configuration;
+using Markpad.Adapter.Settings.Contracts;
+using Markpad.Adapter.Shell;
+using Markpad.Adapter.Shell.Configuration;
+using Markpad.Adapter.Shell.Contracts;
+using Markpad.Application.Desktop.Pages;
+using Markpad.Application.Desktop.Services;
+using Markpad.Orchestrator.Export;
+using Markpad.Orchestrator.Workspace;
+using Markpad.Orchestrator.Workspace.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+/// <summary>
+/// Markpad's composition root: registers every adapter, orchestrator and window service, with the folders each one
+/// keeps its files in (docs/SDD.md section 7).
+/// </summary>
+internal static class Composition
+{
+    /// <summary>
+    /// The name of the running instance's mutex and pipe, which a second start finds it by.
+    /// </summary>
+    private const string InstanceName = "Markpad";
+
+    #region Public Methods
+
+    /// <summary>
+    /// Registers every service the app uses. Whether tabs are kept across restarts is read from the settings first,
+    /// since the workspace takes it when it is created, so a change to it takes effect at the next start.
+    /// </summary>
+    /// <returns>The service provider. The caller disposes it when the app exits.</returns>
+    public static ServiceProvider BuildServices()
+    {
+        ServiceCollection services = new ServiceCollection();
+        services.AddMarkdownAdapter();
+        services.AddDocumentsAdapter(CreateDocumentsOptions());
+        services.AddSettingsAdapter(CreateSettingsOptions());
+        services.AddWorkspaceOrchestrator(new WorkspaceOptions { RestoreSession = ReadRestoreSession() });
+        services.AddExportOrchestrator();
+        if (OperatingSystem.IsWindows())
+        {
+            string program = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Markpad.exe");
+            services.AddShellAdapter(new ShellOptions
+            {
+                InstanceName = new InstanceName(InstanceName),
+                Executable = new ExecutablePath(program),
+            });
+        }
+
+        services.AddSingleton<DocumentRenderer>();
+        services.AddSingleton<DocumentMapper>();
+        services.AddSingleton<DocumentExporter>();
+        services.AddSingleton<DocumentAssetReader>();
+        services.AddSingleton<RenderResources>();
+        services.AddSingleton<PageResourceServer>();
+        return services.BuildServiceProvider();
+    }
+
+    /// <summary>
+    /// Gets the settings file, which the settings window's Edit settings.json opens in a tab.
+    /// </summary>
+    /// <returns>The file's path.</returns>
+    public static DocumentPath SettingsFile()
+    {
+        return new DocumentPath(Path.Combine(RoamingMarkpadFolder(), "settings.json"));
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Reads whether tabs are kept across restarts, through a settings store of its own, before the app's own exists.
+    /// </summary>
+    /// <returns>The setting, or its default when the file cannot be read.</returns>
+    private static bool ReadRestoreSession()
+    {
+        ServiceCollection services = new ServiceCollection();
+        services.AddSettingsAdapter(CreateSettingsOptions());
+        using ServiceProvider provider = services.BuildServiceProvider();
+        return provider.GetRequiredService<ISettingsStore>().Load().Settings.RestoreSession;
+    }
+
+    /// <summary>
+    /// Builds the documents adapter's options: the system's ANSI code page for files that are neither UTF-8 nor
+    /// marked (PRD OPEN-8), and the session store in the local, unsynced application-data folder (PRD SESS-7).
+    /// </summary>
+    /// <returns>The options.</returns>
+    private static DocumentsOptions CreateDocumentsOptions()
+    {
+        return new DocumentsOptions
+        {
+            FallbackCodePage = new CodePage(CultureInfo.CurrentCulture.TextInfo.ANSICodePage),
+            SessionFolder = new FolderPath(Path.Combine(LocalMarkpadFolder(), "Session")),
+        };
+    }
+
+    /// <summary>
+    /// Builds the settings adapter's options: the app state in the local folder, which stays on this computer, and
+    /// the settings in the roaming one, which follows the user; the schema beside the program, for editors that check
+    /// the file (docs/SDD.md section 7).
+    /// </summary>
+    /// <returns>The options.</returns>
+    private static SettingsOptions CreateSettingsOptions()
+    {
+        return new SettingsOptions
+        {
+            StateFolder = new StateFolder(LocalMarkpadFolder()),
+            SettingsFolder = new StateFolder(RoamingMarkpadFolder()),
+            SchemaAddress = new Uri(Path.Combine(AppContext.BaseDirectory, "settings.schema.json")),
+        };
+    }
+
+    /// <summary>
+    /// Gets Markpad's folder in the local, unsynced application-data folder, which holds the session store, the app
+    /// state and WebView2's profile (PRD SESS-7, docs/SDD.md section 7).
+    /// </summary>
+    /// <returns>The folder's path.</returns>
+    private static string LocalMarkpadFolder()
+    {
+        string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Path.Combine(localData, "Markpad");
+    }
+
+    /// <summary>
+    /// Gets Markpad's folder in the roaming application-data folder, which holds <c>settings.json</c>.
+    /// </summary>
+    /// <returns>The folder's path.</returns>
+    private static string RoamingMarkpadFolder()
+    {
+        string roamingData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        return Path.Combine(roamingData, "Markpad");
+    }
+
+    #endregion Private Methods
+}

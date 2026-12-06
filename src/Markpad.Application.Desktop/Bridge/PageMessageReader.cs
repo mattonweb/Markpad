@@ -183,6 +183,7 @@ internal static class PageMessageReader
             "previousTab" => new ShortcutPressed { Command = ShortcutCommand.PreviousTab },
             "toggleMode" => new ShortcutPressed { Command = ShortcutCommand.ToggleMode },
             "toggleSource" => new ShortcutPressed { Command = ShortcutCommand.ToggleSource },
+            "settings" => new ShortcutPressed { Command = ShortcutCommand.Settings },
             _ => null,
         };
     }

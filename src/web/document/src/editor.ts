@@ -3,14 +3,7 @@
 // version it was made against, and the host holds the authoritative text (section 5.3). In Live Preview the host
 // sends a map after each pause in typing, which the editor maps forward through the edits made since (section 4.4).
 import { Compartment, EditorState, type ChangeSet, type Extension } from '@codemirror/state';
-import {
-  drawSelection,
-  EditorView,
-  highlightActiveLine,
-  keymap,
-  lineNumbers,
-  type ViewUpdate,
-} from '@codemirror/view';
+import { drawSelection, EditorView, highlightActiveLine, keymap, type ViewUpdate } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
 import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
@@ -21,6 +14,7 @@ import { formatBindings, runFormat } from './bindings';
 import type { FormatCommand } from './formatting';
 import { ChangeHistory } from './history';
 import { imageInput, type PageImage } from './images';
+import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
 import { livePreview, previewEffect, type PreviewHost } from './preview';
 
 /** The modes the editor shows; Read mode hides it. */
@@ -96,6 +90,7 @@ export class EditorTabs {
   private viewTimer: number | undefined;
   private settleTimer: number | undefined;
   private readonly images = imageInput((image) => this.sendImage(image));
+  private preferences = defaultPreferences;
 
   /**
    * Creates the editor.
@@ -165,7 +160,9 @@ export class EditorTabs {
     if (next.mode !== mode) {
       next.mode = mode;
       next.mapped = -1;
-      this.view.dispatch({ effects: language.reconfigure(this.languageFor(mode)) });
+      this.view.dispatch({
+        effects: [language.reconfigure(this.languageFor(mode)), ...preferenceEffects(this.preferences, mode)],
+      });
     }
 
     this.restoreScroll(next);
@@ -238,6 +235,22 @@ export class EditorTabs {
   }
 
   /**
+   * Applies the user's editor settings to every tab: the shown one at once, the others in their kept states.
+   * @param preferences The settings.
+   */
+  prefer(preferences: EditorPreferences): void {
+    this.preferences = preferences;
+    for (const [tabId, tab] of this.tabs) {
+      const effects = preferenceEffects(preferences, tab.mode);
+      if (this.current === tabId) {
+        this.view.dispatch({ effects });
+      } else {
+        tab.state = tab.state.update({ effects }).state;
+      }
+    }
+  }
+
+  /**
    * Forgets a closed tab.
    * @param tabId The tab.
    */
@@ -298,13 +311,12 @@ export class EditorTabs {
    */
   private extensionsFor(mode: EditorMode): Extension[] {
     return [
-      lineNumbers(),
+      ...preferenceExtensions(this.preferences, mode),
       history(),
       drawSelection(),
       highlightActiveLine(),
       highlightSelectionMatches(),
       search({ top: true }),
-      EditorView.lineWrapping,
       keymap.of([{ key: 'Mod-g', run: gotoLine }, ...searchKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       language.of(this.languageFor(mode)),
       EditorView.updateListener.of((update) => this.onUpdate(update)),

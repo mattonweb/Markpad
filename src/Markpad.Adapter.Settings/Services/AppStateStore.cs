@@ -14,19 +14,15 @@ using Markpad.Adapter.Settings.Entities;
 
 /// <summary>
 /// Reads and writes <c>state.json</c>. A missing, unreadable or malformed file reads as
-/// <see cref="AppState.Empty"/>, so a damaged state file costs the recent-files list and nothing else.
+/// <see cref="AppState.Empty"/>, so a damaged state file costs the recent-files list and the outline's layout and
+/// nothing else. Updates run one at a time.
 /// </summary>
-internal sealed class AppStateStore : IAppStateStore
+internal sealed class AppStateStore : IAppStateStore, IDisposable
 {
     /// <summary>
     /// The state file's name.
     /// </summary>
     private const string StateFileName = "state.json";
-
-    /// <summary>
-    /// What the file being written is called until it replaces the state file.
-    /// </summary>
-    private const string PendingFileName = "state.json.pending";
 
     /// <summary>
     /// The state file's JSON: camel-case names, indented so a person can read it.
@@ -49,6 +45,16 @@ internal sealed class AppStateStore : IAppStateStore
     /// </summary>
     private readonly SettingsOptions _options;
 
+    /// <summary>
+    /// Writes the file beside itself, then moves it into place.
+    /// </summary>
+    private readonly PendingFileWriter _writer;
+
+    /// <summary>
+    /// Lets one update read, change and write the file at a time.
+    /// </summary>
+    private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
+
     #endregion
 
     #region Public Constructors
@@ -58,12 +64,15 @@ internal sealed class AppStateStore : IAppStateStore
     /// </summary>
     /// <param name="fileSystem">The file system.</param>
     /// <param name="options">The folder the state file lives in.</param>
-    public AppStateStore(IFileSystem fileSystem, SettingsOptions options)
+    /// <param name="writer">Writes the file beside itself, then moves it into place.</param>
+    public AppStateStore(IFileSystem fileSystem, SettingsOptions options, PendingFileWriter writer)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(writer);
         this._fileSystem = fileSystem;
         this._options = options;
+        this._writer = writer;
     }
 
     #endregion
@@ -74,39 +83,46 @@ internal sealed class AppStateStore : IAppStateStore
     public async Task<AppState> ReadAsync(CancellationToken cancellationToken = default)
     {
         StateFile? file = await this.ReadFileAsync(cancellationToken).ConfigureAwait(false);
-        if (file is null || file.RecentFiles.IsDefault)
+        if (file is null)
         {
             return AppState.Empty;
         }
 
-        ImmutableArray<RecentFile> recent = file.RecentFiles
-            .Where(IsFullPath)
-            .Select(path => new RecentFile(path!))
-            .ToImmutableArray();
-        return new AppState { RecentFiles = recent };
+        ImmutableArray<RecentFile> recent = file.RecentFiles.IsDefault
+            ? []
+            : file.RecentFiles.Where(IsFullPath).Select(path => new RecentFile(path!)).ToImmutableArray();
+        return new AppState { RecentFiles = recent, Outline = OutlineOf(file.Outline) };
     }
 
     /// <inheritdoc/>
-    public async Task<bool> WriteAsync(AppState state, CancellationToken cancellationToken = default)
+    public async Task<bool> UpdateAsync(Func<AppState, AppState> change, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(state);
-        StateFile file = new StateFile
-        {
-            Format = StateFile.CurrentFormat,
-            RecentFiles = state.RecentFiles.Select(recent => (string?)recent.Value).ToImmutableArray(),
-        };
-        string pending = this.PathOf(PendingFileName);
+        ArgumentNullException.ThrowIfNull(change);
+        await this._gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            this._fileSystem.Directory.CreateDirectory(this._options.StateFolder.Value);
-            await this.WritePendingAsync(pending, file, cancellationToken).ConfigureAwait(false);
-            this._fileSystem.File.Move(pending, this.PathOf(StateFileName), overwrite: true);
-            return true;
+            AppState state = change(await this.ReadAsync(cancellationToken).ConfigureAwait(false));
+            StateFile file = new StateFile
+            {
+                Format = StateFile.CurrentFormat,
+                RecentFiles = state.RecentFiles.Select(recent => (string?)recent.Value).ToImmutableArray(),
+                Outline = new OutlineEntry { Shown = state.Outline.Shown, Width = state.Outline.Width.Pixels },
+            };
+            string text = JsonSerializer.Serialize(file, Json);
+            return await this._writer
+                .WriteAsync(this._options.StateFolder, StateFileName, text, cancellationToken)
+                .ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        finally
         {
-            return false;
+            this._gate.Release();
         }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        this._gate.Dispose();
     }
 
     #endregion
@@ -124,13 +140,21 @@ internal sealed class AppStateStore : IAppStateStore
     }
 
     /// <summary>
-    /// Gets the path of a file in the state folder.
+    /// Gets the outline's layout from the file's entry, with the default for each value it lacks or cannot use.
     /// </summary>
-    /// <param name="name">The file's name.</param>
-    /// <returns>The path.</returns>
-    private string PathOf(string name)
+    /// <param name="entry">The entry, or <see langword="null"/> when the file has none.</param>
+    /// <returns>The layout.</returns>
+    private static OutlineLayout OutlineOf(OutlineEntry? entry)
     {
-        return this._fileSystem.Path.Combine(this._options.StateFolder.Value, name);
+        double width = entry?.Width ?? OutlineWidth.Default.Pixels;
+        bool usable = double.IsFinite(width);
+        return new OutlineLayout
+        {
+            Shown = entry?.Shown ?? OutlineLayout.Default.Shown,
+            Width = usable
+                ? new OutlineWidth(Math.Clamp(width, OutlineWidth.Narrowest, OutlineWidth.Widest))
+                : OutlineWidth.Default,
+        };
     }
 
     /// <summary>
@@ -140,12 +164,10 @@ internal sealed class AppStateStore : IAppStateStore
     /// <returns>The file, or <see langword="null"/> when it is missing, unreadable or malformed.</returns>
     private async Task<StateFile?> ReadFileAsync(CancellationToken cancellationToken)
     {
+        string path = this._fileSystem.Path.Combine(this._options.StateFolder.Value, StateFileName);
         try
         {
-            using (Stream stream = this._fileSystem.FileStream.New(
-                this.PathOf(StateFileName),
-                FileMode.Open,
-                FileAccess.Read))
+            using (Stream stream = this._fileSystem.FileStream.New(path, FileMode.Open, FileAccess.Read))
             {
                 return await JsonSerializer.DeserializeAsync<StateFile>(stream, Json, cancellationToken)
                     .ConfigureAwait(false);
@@ -162,21 +184,6 @@ internal sealed class AppStateStore : IAppStateStore
         catch (UnauthorizedAccessException)
         {
             return null;
-        }
-    }
-
-    /// <summary>
-    /// Writes the pending file that then replaces the state file.
-    /// </summary>
-    /// <param name="pending">The pending file's path.</param>
-    /// <param name="file">The state.</param>
-    /// <param name="cancellationToken">A token that cancels the write.</param>
-    /// <returns>A task that completes when the pending file is closed.</returns>
-    private async Task WritePendingAsync(string pending, StateFile file, CancellationToken cancellationToken)
-    {
-        using (Stream stream = this._fileSystem.FileStream.New(pending, FileMode.Create, FileAccess.Write))
-        {
-            await JsonSerializer.SerializeAsync(stream, file, Json, cancellationToken).ConfigureAwait(false);
         }
     }
 

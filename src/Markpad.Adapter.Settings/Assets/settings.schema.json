@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Markpad settings",
+  "description": "Markpad's settings file, %APPDATA%\\Markpad\\settings.json. A key that is missing has its default. A value Markpad cannot use falls back to its default for that key only, and Markpad says which keys it ignored.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The address of this schema."
+    },
+    "openMode": {
+      "description": "The mode a Markdown file opens in.",
+      "enum": ["live", "read", "source"],
+      "default": "live"
+    },
+    "newTabMode": {
+      "description": "What a new untitled tab holds.",
+      "enum": ["markdown", "plain"],
+      "default": "markdown"
+    },
+    "restoreSession": {
+      "description": "Keep every tab, saved or not, when Markpad quits, and bring them back at the next start. When false, quitting asks about each tab with unsaved changes. Takes effect at the next start.",
+      "type": "boolean",
+      "default": true
+    },
+    "theme": {
+      "description": "Light or dark, or as Windows is.",
+      "enum": ["system", "light", "dark"],
+      "default": "system"
+    },
+    "allowRemoteImages": {
+      "description": "Load images from the web.",
+      "type": "boolean",
+      "default": true
+    },
+    "attachmentFolder": {
+      "description": "The folder, beside the document, that pasted and dropped images go in. An Obsidian vault's own setting wins inside the vault.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "default": "assets"
+    },
+    "autosave": {
+      "description": "Save a modified document after it has been idle for 5 seconds. Not built yet.",
+      "type": "boolean",
+      "default": false
+    },
+    "editorFontFamily": {
+      "description": "The editor's font in Source and plain-text modes, as a CSS font list such as \"'Cascadia Code', monospace\". Empty means Consolas.",
+      "type": "string",
+      "maxLength": 200,
+      "default": ""
+    },
+    "editorFontSize": {
+      "description": "The editor's font size in Source and plain-text modes, in pixels.",
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 48,
+      "default": 14
+    },
+    "lineNumbers": {
+      "description": "Show line numbers in Source and plain-text modes.",
+      "type": "boolean",
+      "default": true
+    },
+    "wordWrap": {
+      "description": "Wrap long lines in Source and plain-text modes. Live Preview always wraps.",
+      "type": "boolean",
+      "default": true
+    },
+    "sourceSideView": {
+      "description": "Show the rendered view beside Source mode. Not built yet.",
+      "type": "boolean",
+      "default": false
+    },
+    "previewSizeThreshold": {
+      "description": "The longest Markdown text, in characters, that Live Preview shows. A longer one shows as Source.",
+      "type": "integer",
+      "minimum": 10000,
+      "maximum": 10485760,
+      "default": 1000000
+    }
+  }
+}

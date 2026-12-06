@@ -1,33 +1,40 @@
 namespace Markpad.Application.Desktop;
 
 using System;
-using System.Globalization;
-using System.IO;
+using System.Collections.Immutable;
+using System.Runtime.Versioning;
+using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Markpad.Adapter.Documents;
-using Markpad.Adapter.Documents.Configuration;
-using Markpad.Adapter.Documents.Contracts;
-using Markpad.Adapter.Markdown;
-using Markpad.Adapter.Settings;
-using Markpad.Adapter.Settings.Configuration;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using Markpad.Adapter.Settings.Contracts;
+using Markpad.Adapter.Shell.Contracts;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.Services;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Application.Desktop.Views;
-using Markpad.Orchestrator.Export;
-using Markpad.Orchestrator.Workspace;
-using Markpad.Orchestrator.Workspace.Configuration;
 using Markpad.Orchestrator.Workspace.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-/// The Avalonia application and Markpad's composition root: it registers the adapters, builds the window and its
-/// view model, and starts the session: the tabs kept at the last quit, then the files named on the command line.
+/// The Avalonia application: it builds the window and its view model from the services <see cref="Composition"/>
+/// registered, applies the settings and keeps applying them as they change, and starts the session: the tabs kept at
+/// the last quit, then the files named on the command line, then those a later start hands over.
 /// </summary>
 internal sealed partial class App : Avalonia.Application
 {
+    #region Properties
+
+    /// <summary>
+    /// Gets the app's services, which <see cref="Program"/> builds and disposes; <see langword="null"/> in the XAML
+    /// previewer, which shows no window.
+    /// </summary>
+    public ServiceProvider? Services { get; init; }
+
+    #endregion Properties
+
     #region Public Methods
 
     /// <inheritdoc/>
@@ -39,28 +46,9 @@ internal sealed partial class App : Avalonia.Application
     /// <inheritdoc/>
     public override void OnFrameworkInitializationCompleted()
     {
-        if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && this.Services is not null)
         {
-            ServiceProvider services = BuildServices();
-            _ = services.GetRequiredService<DocumentMapper>().WarmUpAsync();
-            MainWindow window = new MainWindow();
-            window.Page.Start(services.GetRequiredService<PageResourceServer>());
-            MainWindowViewModel viewModel = new MainWindowViewModel(
-                services.GetRequiredService<IWorkspace>(),
-                services.GetRequiredService<IRecentFiles>(),
-                new DocumentServices
-                {
-                    Renderer = services.GetRequiredService<DocumentRenderer>(),
-                    Mapper = services.GetRequiredService<DocumentMapper>(),
-                    Exporter = services.GetRequiredService<DocumentExporter>(),
-                    Attachments = services.GetRequiredService<IAttachments>(),
-                },
-                window.Page,
-                window);
-            window.DataContext = viewModel;
-            desktop.MainWindow = window;
-            desktop.Exit += (_, _) => services.Dispose();
-            _ = viewModel.StartAsync(desktop.Args ?? []);
+            desktop.MainWindow = this.OpenWindow(this.Services, desktop.Args ?? []);
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -71,49 +59,164 @@ internal sealed partial class App : Avalonia.Application
     #region Private Methods
 
     /// <summary>
-    /// Registers every service the window uses.
+    /// Gets Avalonia's theme variant for a theme setting.
     /// </summary>
-    /// <returns>The service provider. The caller disposes it when the app exits.</returns>
-    private static ServiceProvider BuildServices()
+    /// <param name="theme">The setting.</param>
+    /// <returns>The variant; the default follows Windows.</returns>
+    private static ThemeVariant VariantFor(ThemeChoice theme)
     {
-        ServiceCollection services = new ServiceCollection();
-        services.AddMarkdownAdapter();
-        services.AddDocumentsAdapter(CreateDocumentsOptions());
-        services.AddSettingsAdapter(new SettingsOptions { StateFolder = new StateFolder(LocalMarkpadFolder()) });
-        services.AddWorkspaceOrchestrator(new WorkspaceOptions { RestoreSession = true });
-        services.AddExportOrchestrator();
-        services.AddSingleton<DocumentRenderer>();
-        services.AddSingleton<DocumentMapper>();
-        services.AddSingleton<DocumentExporter>();
-        services.AddSingleton<DocumentAssetReader>();
-        services.AddSingleton<RenderResources>();
-        services.AddSingleton<PageResourceServer>();
-        return services.BuildServiceProvider();
-    }
-
-    /// <summary>
-    /// Builds the documents adapter's options: the system's ANSI code page for files that are neither UTF-8 nor
-    /// marked (PRD OPEN-8), and the session store in the local, unsynced application-data folder (PRD SESS-7).
-    /// </summary>
-    /// <returns>The options.</returns>
-    private static DocumentsOptions CreateDocumentsOptions()
-    {
-        return new DocumentsOptions
+        return theme switch
         {
-            FallbackCodePage = new CodePage(CultureInfo.CurrentCulture.TextInfo.ANSICodePage),
-            SessionFolder = new FolderPath(Path.Combine(LocalMarkpadFolder(), "Session")),
+            ThemeChoice.Light => ThemeVariant.Light,
+            ThemeChoice.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default,
         };
     }
 
     /// <summary>
-    /// Gets Markpad's folder in the local, unsynced application-data folder, which holds the session store and the
-    /// app state (PRD SESS-7, docs/SDD.md section 7).
+    /// Keeps the outline's layout in the app state each time the user changes it, for the next start.
     /// </summary>
-    /// <returns>The folder's path.</returns>
-    private static string LocalMarkpadFolder()
+    /// <param name="state">The app state.</param>
+    /// <param name="window">The window.</param>
+    private static void KeepOutlineLayout(IAppStateStore state, MainWindow window)
     {
-        string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(localData, "Markpad");
+        window.OutlineLayoutChanged += (_, _) =>
+        {
+            OutlineLayout layout = window.OutlineLayout;
+            _ = state.UpdateAsync(current => current.WithOutline(layout));
+        };
+    }
+
+    /// <summary>
+    /// Restores the outline as the user left it, then the session.
+    /// </summary>
+    /// <param name="state">The app state.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="viewModel">The window's view model.</param>
+    /// <param name="args">The command line's paths.</param>
+    /// <returns>A task that completes when the session has started.</returns>
+    private static async Task StartAsync(
+        IAppStateStore state,
+        MainWindow window,
+        MainWindowViewModel viewModel,
+        string[] args)
+    {
+        AppState kept = await state.ReadAsync().ConfigureAwait(true);
+        window.ApplyOutline(kept.Outline);
+        await viewModel.StartAsync(args).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Opens the files a later start handed over, once the session has started, and brings the window to the front
+    /// (PRD OPEN-4, OPEN-6).
+    /// </summary>
+    /// <param name="started">The session's start.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="viewModel">The window's view model.</param>
+    /// <param name="paths">The files, as full paths.</param>
+    /// <returns>A task that completes when they are open.</returns>
+    [SupportedOSPlatform("windows")]
+    private static async Task OpenRequestedAsync(
+        Task started,
+        Window window,
+        MainWindowViewModel viewModel,
+        ImmutableArray<RequestedPath> paths)
+    {
+        await started.ConfigureAwait(true);
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Activate();
+        foreach (RequestedPath path in paths)
+        {
+            await viewModel.Commands.OpenPathAsync(path.Value).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Takes the files later starts hand over, and asks Windows to restart Markpad after an update or a restart of
+    /// Windows (PRD OPEN-4, SESS-1).
+    /// </summary>
+    /// <param name="services">The app's services.</param>
+    /// <param name="started">The session's start, which handed-over files wait for.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="viewModel">The window's view model.</param>
+    [SupportedOSPlatform("windows")]
+    private static void JoinWindows(
+        ServiceProvider services,
+        Task started,
+        Window window,
+        MainWindowViewModel viewModel)
+    {
+        IInstanceChannel channel = services.GetRequiredService<IInstanceChannel>();
+        channel.Requested += (_, e) => Dispatcher.UIThread.Post(
+            () => _ = OpenRequestedAsync(started, window, viewModel, e.Paths));
+        channel.Listen();
+        services.GetRequiredService<IApplicationRestart>().Register();
+    }
+
+    /// <summary>
+    /// Builds the window's view model.
+    /// </summary>
+    /// <param name="services">The app's services.</param>
+    /// <param name="window">The window, which is the page's host and provides the dialogs.</param>
+    /// <returns>The view model.</returns>
+    private static MainWindowViewModel CreateViewModel(ServiceProvider services, MainWindow window)
+    {
+        IFileAssociations? associations = OperatingSystem.IsWindows()
+            ? services.GetRequiredService<IFileAssociations>()
+            : null;
+        return new MainWindowViewModel(
+            services.GetRequiredService<IWorkspace>(),
+            services.GetRequiredService<IRecentFiles>(),
+            new DocumentServices
+            {
+                Renderer = services.GetRequiredService<DocumentRenderer>(),
+                Mapper = services.GetRequiredService<DocumentMapper>(),
+                Exporter = services.GetRequiredService<DocumentExporter>(),
+                Attachments = services.GetRequiredService<IAttachments>(),
+                Settings = services.GetRequiredService<ISettingsStore>(),
+            },
+            window.Page,
+            window,
+            new ShellServices { SettingsFile = Composition.SettingsFile(), Associations = associations });
+    }
+
+    /// <summary>
+    /// Builds the window and its view model, applies the settings, and starts the session.
+    /// </summary>
+    /// <param name="services">The app's services.</param>
+    /// <param name="args">The command line's paths.</param>
+    /// <returns>The window.</returns>
+    private MainWindow OpenWindow(ServiceProvider services, string[] args)
+    {
+        ISettingsStore settings = services.GetRequiredService<ISettingsStore>();
+        SettingsLoad load = settings.Load();
+        this.RequestedThemeVariant = VariantFor(load.Settings.Theme);
+        _ = services.GetRequiredService<DocumentMapper>().WarmUpAsync();
+        MainWindow window = new MainWindow();
+        window.Page.Start(services.GetRequiredService<PageResourceServer>());
+        window.Page.ApplySettings(load.Settings);
+        MainWindowViewModel viewModel = CreateViewModel(services, window);
+        viewModel.NoticeBar.ShowUntilDismissed(Notices.Settings(load));
+        window.DataContext = viewModel;
+        settings.Changed += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            this.RequestedThemeVariant = VariantFor(settings.Current.Theme);
+            window.Page.ApplySettings(settings.Current);
+            viewModel.Refresh();
+        });
+        IAppStateStore state = services.GetRequiredService<IAppStateStore>();
+        KeepOutlineLayout(state, window);
+        Task started = StartAsync(state, window, viewModel, args);
+        if (OperatingSystem.IsWindows())
+        {
+            JoinWindows(services, started, window, viewModel);
+        }
+
+        return window;
     }
 
     #endregion Private Methods

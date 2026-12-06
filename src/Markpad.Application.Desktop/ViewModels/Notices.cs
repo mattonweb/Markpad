@@ -3,8 +3,11 @@ namespace Markpad.Application.Desktop.ViewModels;
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
+using Markpad.Application.Desktop.Bridge;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
@@ -62,9 +65,10 @@ internal static class Notices
     /// file too long for Live Preview, or its disk state.
     /// </summary>
     /// <param name="tab">The tab.</param>
+    /// <param name="shown">How the page shows it.</param>
     /// <param name="outcome">How its render or map went, or <see langword="null"/> when it has none yet.</param>
     /// <returns>The notice, or an empty string.</returns>
-    public static string Shown(TabSnapshot tab, RenderOutcome? outcome)
+    public static string Shown(TabSnapshot tab, PageMode shown, RenderOutcome? outcome)
     {
         ArgumentNullException.ThrowIfNull(tab);
         if (outcome == RenderOutcome.NestedTooDeeply)
@@ -73,14 +77,54 @@ internal static class Notices
                 + "Markpad shows nothing rather than risk running out of memory.";
         }
 
-        if (tab.Mode == TabMode.LivePreview && TabPresenter.IsTooLongToPreview(tab))
+        if (tab.Mode == TabMode.LivePreview && shown == PageMode.Source)
         {
-            return "This file is over 1 MB, so Markpad shows it as Markdown source: Live Preview is unavailable.";
+            return "This file is longer than Live Preview shows, so Markpad shows it as Markdown source. "
+                + "The previewSizeThreshold setting sets the limit.";
         }
 
         return tab.ReadOnly
             ? "Some characters in this file could not be read in its encoding, so Markpad opened it read-only."
             : Disk(tab);
+    }
+
+    /// <summary>
+    /// Says which keys of the settings file Markpad ignored, or that it could not read the file at all (PRD UI-3).
+    /// </summary>
+    /// <param name="load">The settings as read.</param>
+    /// <returns>The notice, or an empty string when every key was used.</returns>
+    public static string Settings(SettingsLoad load)
+    {
+        ArgumentNullException.ThrowIfNull(load);
+        if (load.Unreadable)
+        {
+            return "settings.json is not valid JSON, so Markpad is using its default settings. "
+                + "Markpad will not change the file until it is fixed.";
+        }
+
+        string ignored = string.Join("; ", load.Issues.Select(static issue => $"\"{issue.Key.Value}\" {issue.Reason}"));
+        return load.Issues.IsEmpty
+            ? string.Empty
+            : $"Markpad ignored part of settings.json and used the default instead: {ignored}.";
+    }
+
+    /// <summary>
+    /// Says why settings were not saved.
+    /// </summary>
+    /// <param name="status">How saving went.</param>
+    /// <returns>The notice, or an empty string when they were saved.</returns>
+    public static string SettingsSave(SettingsSaveStatus status)
+    {
+        return status switch
+        {
+            SettingsSaveStatus.Unreadable =>
+                "settings.json is not valid JSON, so Markpad did not change it. "
+                + "Fix the file, or delete it, and try again.",
+            SettingsSaveStatus.Failed =>
+                "Windows refused to write settings.json, so the settings are unchanged.",
+            _ =>
+                string.Empty,
+        };
     }
 
     /// <summary>

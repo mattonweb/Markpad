@@ -1,5 +1,6 @@
 namespace Markpad.Adapter.Settings.Contracts;
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -10,19 +11,21 @@ using System.Threading.Tasks;
 public interface IAppStateStore
 {
     /// <summary>
-    /// Reads the state. Entries that are not fully qualified paths are skipped.
+    /// Reads the state. Entries that are not fully qualified paths are skipped, and an outline layout that cannot be
+    /// used reads as <see cref="OutlineLayout.Default"/>.
     /// </summary>
     /// <param name="cancellationToken">A token that cancels the read.</param>
     /// <returns>The state, or <see cref="AppState.Empty"/> when there is none or it cannot be read.</returns>
     Task<AppState> ReadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Writes the state. The file is written beside the old one and then moved over it, so a crash mid-write leaves
-    /// the previous state.
+    /// Changes part of the state: reads the file, applies the change, and writes it back, one update at a time, so
+    /// the recent files and the outline never write over each other. The file is written beside the old one and then
+    /// moved over it, so a crash mid-write leaves the previous state.
     /// </summary>
-    /// <param name="state">The state.</param>
-    /// <param name="cancellationToken">A token that cancels the write before the file is replaced.</param>
+    /// <param name="change">Gives the new state from the state on disk.</param>
+    /// <param name="cancellationToken">A token that cancels the update before the file is replaced.</param>
     /// <returns><see langword="true"/> when the state is on disk; <see langword="false"/> when it could not be
     /// written and the previous state remains.</returns>
-    Task<bool> WriteAsync(AppState state, CancellationToken cancellationToken = default);
+    Task<bool> UpdateAsync(Func<AppState, AppState> change, CancellationToken cancellationToken = default);
 }

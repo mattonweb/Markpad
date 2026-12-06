@@ -49,4 +49,9 @@ internal enum ShortcutCommand
     /// Ctrl+Shift+E: switch the selected tab between Live Preview and Source.
     /// </summary>
     ToggleSource,
+
+    /// <summary>
+    /// Ctrl+Comma: open the settings.
+    /// </summary>
+    Settings,
 }

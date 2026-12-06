@@ -1,0 +1,93 @@
+namespace Markpad.Adapter.Settings.Contracts;
+
+/// <summary>
+/// The settings the user chose, from <c>settings.json</c> (docs/SDD.md section 7). Each one that the file leaves out,
+/// or gives a value Markpad cannot use, has its default (PRD UI-3).
+/// </summary>
+public sealed record AppSettings
+{
+    /// <summary>
+    /// The settings of a first run, with no settings file.
+    /// </summary>
+    public static readonly AppSettings Default = new AppSettings
+    {
+        OpenMode = OpenMode.LivePreview,
+        NewTabMode = NewTabMode.Markdown,
+        RestoreSession = true,
+        Theme = ThemeChoice.System,
+        AllowRemoteImages = true,
+        AttachmentFolder = AttachmentFolderName.Default,
+        Autosave = false,
+        EditorFontFamily = EditorFontFamily.Default,
+        EditorFontSize = EditorFontSize.Default,
+        LineNumbers = true,
+        WordWrap = true,
+        SourceSideView = false,
+        PreviewSizeThreshold = PreviewSizeThreshold.Default,
+    };
+
+    /// <summary>
+    /// Gets the mode a Markdown file opens in (PRD OPEN-7).
+    /// </summary>
+    required public OpenMode OpenMode { get; init; }
+
+    /// <summary>
+    /// Gets what a new untitled tab holds (PRD TAB-2).
+    /// </summary>
+    required public NewTabMode NewTabMode { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether tabs and unsaved text are kept across restarts (PRD SESS-8).
+    /// </summary>
+    required public bool RestoreSession { get; init; }
+
+    /// <summary>
+    /// Gets the theme (PRD UI-1).
+    /// </summary>
+    required public ThemeChoice Theme { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether images on the web load (PRD GFM-11).
+    /// </summary>
+    required public bool AllowRemoteImages { get; init; }
+
+    /// <summary>
+    /// Gets the folder pasted and dropped images go in outside a vault (PRD IMG-9).
+    /// </summary>
+    required public AttachmentFolderName AttachmentFolder { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a modified document saves itself after a pause (PRD SAVE-9).
+    /// </summary>
+    required public bool Autosave { get; init; }
+
+    /// <summary>
+    /// Gets the editor's font family in Source and plain-text modes (PRD UI-4).
+    /// </summary>
+    required public EditorFontFamily EditorFontFamily { get; init; }
+
+    /// <summary>
+    /// Gets the editor's font size in Source and plain-text modes (PRD UI-4).
+    /// </summary>
+    required public EditorFontSize EditorFontSize { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether Source and plain-text modes show line numbers (PRD EDIT-3).
+    /// </summary>
+    required public bool LineNumbers { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the editor wraps long lines (PRD EDIT-3).
+    /// </summary>
+    required public bool WordWrap { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether Source mode shows the rendered view beside the source (PRD EDIT-1).
+    /// </summary>
+    required public bool SourceSideView { get; init; }
+
+    /// <summary>
+    /// Gets the longest text Live Preview shows (PRD QUAL-2).
+    /// </summary>
+    required public PreviewSizeThreshold PreviewSizeThreshold { get; init; }
+}

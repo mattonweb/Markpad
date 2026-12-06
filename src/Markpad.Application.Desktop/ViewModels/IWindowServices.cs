@@ -48,6 +48,13 @@ internal interface IWindowServices
     Task<bool> ConfirmOpenAsync(string target);
 
     /// <summary>
+    /// Shows the settings window, which edits the settings it is given (PRD UI-2).
+    /// </summary>
+    /// <param name="editor">The settings window's state.</param>
+    /// <returns>How the user closed the window.</returns>
+    Task<SettingsChoice> ShowSettingsAsync(SettingsViewModel editor);
+
+    /// <summary>
     /// Opens a web or mail address in the user's default handler.
     /// </summary>
     /// <param name="address">The address.</param>

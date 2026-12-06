@@ -2,6 +2,7 @@
   <Project Path="Markpad.Adapter.Documents/Markpad.Adapter.Documents.csproj" />
   <Project Path="Markpad.Adapter.Markdown/Markpad.Adapter.Markdown.csproj" />
   <Project Path="Markpad.Adapter.Settings/Markpad.Adapter.Settings.csproj" />
+  <Project Path="Markpad.Adapter.Shell/Markpad.Adapter.Shell.csproj" />
   <Project Path="Markpad.Application.Desktop/Markpad.Application.Desktop.csproj" />
   <Project Path="Markpad.Orchestrator.Export/Markpad.Orchestrator.Export.csproj" />
   <Project Path="Markpad.Orchestrator.Workspace/Markpad.Orchestrator.Workspace.csproj" />

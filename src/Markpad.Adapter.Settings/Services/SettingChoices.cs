@@ -1,0 +1,56 @@
+namespace Markpad.Adapter.Settings.Services;
+
+using System;
+using System.Collections.Frozen;
+using System.Collections.Generic;
+using System.Linq;
+using Markpad.Adapter.Settings.Contracts;
+
+/// <summary>
+/// The words <c>settings.json</c> spells each choice with, both ways. The schema lists the same words.
+/// </summary>
+internal static class SettingChoices
+{
+    /// <summary>
+    /// The open modes by their words.
+    /// </summary>
+    public static readonly FrozenDictionary<string, OpenMode> OpenModes = new Dictionary<string, OpenMode>
+    {
+        ["live"] = OpenMode.LivePreview,
+        ["read"] = OpenMode.Read,
+        ["source"] = OpenMode.Source,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The new-tab modes by their words.
+    /// </summary>
+    public static readonly FrozenDictionary<string, NewTabMode> NewTabModes = new Dictionary<string, NewTabMode>
+    {
+        ["markdown"] = NewTabMode.Markdown,
+        ["plain"] = NewTabMode.Plain,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The themes by their words.
+    /// </summary>
+    public static readonly FrozenDictionary<string, ThemeChoice> Themes = new Dictionary<string, ThemeChoice>
+    {
+        ["system"] = ThemeChoice.System,
+        ["light"] = ThemeChoice.Light,
+        ["dark"] = ThemeChoice.Dark,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the word for a choice.
+    /// </summary>
+    /// <typeparam name="TChoice">The choice's type.</typeparam>
+    /// <param name="choices">The choices by their words.</param>
+    /// <param name="choice">The choice.</param>
+    /// <returns>The word.</returns>
+    public static string WordFor<TChoice>(FrozenDictionary<string, TChoice> choices, TChoice choice)
+        where TChoice : struct, Enum
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        return choices.First(pair => EqualityComparer<TChoice>.Default.Equals(pair.Value, choice)).Key;
+    }
+}

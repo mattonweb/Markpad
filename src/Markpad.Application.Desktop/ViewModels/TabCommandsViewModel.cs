@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
@@ -67,9 +68,9 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     #region Public Methods
 
     /// <summary>
-    /// Opens a file in a tab, or selects the tab that already shows it (PRD OPEN-6). Markdown opens in Live Preview,
-    /// or in Source mode when it is too long for Live Preview; any other text file opens as plain text (PRD OPEN-7,
-    /// PLAIN-1, QUAL-2).
+    /// Opens a file in a tab, or selects the tab that already shows it (PRD OPEN-6). Markdown opens in the mode the
+    /// <c>openMode</c> setting names, with Live Preview shown as Source when the text is too long for it; any other
+    /// text file opens as plain text (PRD OPEN-7, PLAIN-1, QUAL-2).
     /// </summary>
     /// <param name="path">The file.</param>
     /// <returns>A task that completes when the tab is shown or the notice says why not.</returns>
@@ -77,7 +78,7 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     {
         string extension = Path.GetExtension(path.Value).ToUpperInvariant();
         bool markdown = extension is ".MD" or ".MARKDOWN" or ".MDOWN" or ".MKD";
-        TabMode mode = markdown ? TabMode.LivePreview : TabMode.PlainText;
+        TabMode mode = markdown ? this.MarkdownMode() : TabMode.PlainText;
         OpenOutcome outcome = await this._workspace.OpenAsync(path, mode).ConfigureAwait(true);
         if (outcome.Tab is TabSnapshot tab)
         {
@@ -107,6 +108,32 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
         }
 
         await this.OpenDocumentAsync(new DocumentPath(full)).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Asks about each tab with unsaved changes, as closing it would, before the app quits without keeping the
+    /// session (PRD SESS-8). Each tab is selected while it is asked about, so the user sees which one it is.
+    /// </summary>
+    /// <returns><see langword="true"/> when every such tab was saved or let go; <see langword="false"/> when the
+    /// user chose Cancel, and the app keeps running.</returns>
+    public async Task<bool> ConfirmQuitAsync()
+    {
+        if (this._bars.Tabs.SelectedTab is { } selected)
+        {
+            await this._parts.Presenter.FlushAsync(selected.Id).ConfigureAwait(true);
+        }
+
+        TabViewModel[] unsaved = this._bars.Tabs.Tabs.Where(this.IsModified).ToArray();
+        foreach (TabViewModel tab in unsaved)
+        {
+            this._bars.Tabs.SelectedTab = tab;
+            if (!await this.ConfirmCloseAsync(tab).ConfigureAwait(true))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -156,12 +183,14 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Opens an empty untitled Markdown tab (PRD TAB-2).
+    /// Opens an empty untitled tab: Markdown in the <c>openMode</c> setting's mode, or plain text, as the
+    /// <c>newTabMode</c> setting says (PRD TAB-2).
     /// </summary>
     [RelayCommand]
     private void NewTab()
     {
-        this._bars.Tabs.Select(this._workspace.CreateUntitled(TabMode.LivePreview));
+        bool plain = this._parts.Settings.Current.NewTabMode == NewTabMode.Plain;
+        this._bars.Tabs.Select(this._workspace.CreateUntitled(plain ? TabMode.PlainText : this.MarkdownMode()));
     }
 
     /// <summary>
@@ -410,6 +439,31 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
         {
             await this._show(item).ConfigureAwait(true);
         }
+    }
+
+    /// <summary>
+    /// Gets the mode a Markdown file or tab opens in: the <c>openMode</c> setting (PRD OPEN-7).
+    /// </summary>
+    /// <returns>The mode.</returns>
+    private TabMode MarkdownMode()
+    {
+        return this._parts.Settings.Current.OpenMode switch
+        {
+            OpenMode.Read => TabMode.Read,
+            OpenMode.Source => TabMode.Source,
+            _ => TabMode.LivePreview,
+        };
+    }
+
+    /// <summary>
+    /// Gets whether a tab has unsaved changes.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns><see langword="true"/> when its text differs from its file's.</returns>
+    private bool IsModified(TabViewModel tab)
+    {
+        TabSnapshot? snapshot = this.Find(tab.Id);
+        return snapshot is not null && snapshot.Modified;
     }
 
     /// <summary>

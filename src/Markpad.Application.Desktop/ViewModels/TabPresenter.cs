@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.Services;
 using Markpad.Orchestrator.Workspace.Contracts;
@@ -17,12 +18,6 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// </summary>
 internal sealed class TabPresenter
 {
-    /// <summary>
-    /// The longest text Live Preview shows, in characters: about 1 MB, the default of the <c>previewSizeThreshold</c>
-    /// setting that arrives in milestone 8 (PRD QUAL-2). A longer Markdown text shows in Source mode.
-    /// </summary>
-    private const int PreviewLimit = 1_000_000;
-
     /// <summary>
     /// How long a save waits for the page's last edits. The page answers at once unless its process has hung.
     /// </summary>
@@ -37,6 +32,11 @@ internal sealed class TabPresenter
     /// Renders documents.
     /// </summary>
     private readonly DocumentRenderer _renderer;
+
+    /// <summary>
+    /// Gives the longest text Live Preview shows: the <c>previewSizeThreshold</c> setting (PRD QUAL-2).
+    /// </summary>
+    private readonly ISettingsStore _settings;
 
     /// <summary>
     /// The tabs whose text the page holds.
@@ -60,12 +60,15 @@ internal sealed class TabPresenter
     /// </summary>
     /// <param name="page">The document page.</param>
     /// <param name="renderer">Renders documents.</param>
-    public TabPresenter(IDocumentPage page, DocumentRenderer renderer)
+    /// <param name="settings">Gives the longest text Live Preview shows.</param>
+    public TabPresenter(IDocumentPage page, DocumentRenderer renderer, ISettingsStore settings)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(renderer);
+        ArgumentNullException.ThrowIfNull(settings);
         this._page = page;
         this._renderer = renderer;
+        this._settings = settings;
     }
 
     #endregion Constructors
@@ -78,7 +81,7 @@ internal sealed class TabPresenter
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <returns>The page's mode.</returns>
-    public static PageMode PageModeOf(TabSnapshot tab)
+    public PageMode PageModeOf(TabSnapshot tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
         return tab.Mode switch
@@ -86,19 +89,19 @@ internal sealed class TabPresenter
             TabMode.Read => PageMode.Read,
             TabMode.Source => PageMode.Source,
             TabMode.PlainText => PageMode.PlainText,
-            _ => IsTooLongToPreview(tab) ? PageMode.Source : PageMode.LivePreview,
+            _ => this.IsTooLongToPreview(tab) ? PageMode.Source : PageMode.LivePreview,
         };
     }
 
     /// <summary>
-    /// Gets whether a tab's text is too long for Live Preview (PRD QUAL-2).
+    /// Gets whether a tab's text is too long for Live Preview, by the <c>previewSizeThreshold</c> setting (PRD QUAL-2).
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <returns><see langword="true"/> when Live Preview is unavailable for it.</returns>
-    public static bool IsTooLongToPreview(TabSnapshot tab)
+    public bool IsTooLongToPreview(TabSnapshot tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
-        return (tab.Text?.Value.Length ?? 0) > PreviewLimit;
+        return (tab.Text?.Value.Length ?? 0) > this._settings.Current.PreviewSizeThreshold.Characters;
     }
 
     /// <summary>
@@ -113,7 +116,7 @@ internal sealed class TabPresenter
     public async Task<RenderedDocument?> PresentAsync(TabSnapshot tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
-        PageMode mode = PageModeOf(tab);
+        PageMode mode = this.PageModeOf(tab);
         if (this._held.Add(tab.Id))
         {
             await this._page.LoadAsync(tab, mode).ConfigureAwait(true);

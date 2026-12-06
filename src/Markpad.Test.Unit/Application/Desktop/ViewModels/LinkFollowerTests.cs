@@ -120,6 +120,9 @@ public sealed class LinkFollowerTests
         public Task<bool> ConfirmOpenAsync(string target) => throw new NotSupportedException();
 
         /// <inheritdoc/>
+        public Task<SettingsChoice> ShowSettingsAsync(SettingsViewModel editor) => throw new NotSupportedException();
+
+        /// <inheritdoc/>
         public Task<bool> LaunchAsync(Uri address) => throw new NotSupportedException();
 
         /// <inheritdoc/>

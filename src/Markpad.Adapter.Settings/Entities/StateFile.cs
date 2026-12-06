@@ -21,4 +21,9 @@ internal sealed record StateFile
     /// Gets the recent files' paths, most recent first. A file written by hand may leave it out.
     /// </summary>
     public ImmutableArray<string?> RecentFiles { get; init; }
+
+    /// <summary>
+    /// Gets the outline's layout. A file written before milestone 8 has none.
+    /// </summary>
+    public OutlineEntry? Outline { get; init; }
 }

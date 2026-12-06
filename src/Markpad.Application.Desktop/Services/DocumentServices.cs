@@ -1,5 +1,6 @@
 namespace Markpad.Application.Desktop.Services;
 
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
@@ -27,4 +28,9 @@ internal sealed record DocumentServices
     /// Gets the service that saves pasted and dropped images.
     /// </summary>
     required public IAttachments Attachments { get; init; }
+
+    /// <summary>
+    /// Gets the settings in effect, which say how files open and how long a text Live Preview shows.
+    /// </summary>
+    required public ISettingsStore Settings { get; init; }
 }

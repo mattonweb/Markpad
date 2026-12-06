@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Platform;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.ViewModels;
@@ -33,6 +34,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// Whether the page is loading again after its process ended, so its next readiness is a restart.
     /// </summary>
     private bool _restarting;
+
+    /// <summary>
+    /// The script that hands the page the user's editor settings, sent again each time the page is ready.
+    /// </summary>
+    private string? _preferences;
 
     #region Constructors
 
@@ -73,6 +79,26 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         this.Web.NewWindowRequested += OnNewWindowRequested;
         this.Web.WebMessageReceived += this.OnWebMessageReceived;
         this.Web.ProcessTerminated += this.OnProcessTerminated;
+    }
+
+    /// <summary>
+    /// Applies the settings the page uses: its light or dark scheme, and the editor's line numbers, wrapping and font.
+    /// A page not ready yet gets them when it is.
+    /// </summary>
+    /// <param name="settings">The settings in effect.</param>
+    public void ApplySettings(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (OperatingSystem.IsWindows())
+        {
+            this._channel?.UseTheme(settings.Theme);
+        }
+
+        this._preferences = HostMessageWriter.Preferences(settings);
+        if (this._ready.Task.IsCompleted)
+        {
+            _ = this.Web.InvokeScript(this._preferences);
+        }
     }
 
     /// <inheritdoc/>
@@ -198,6 +224,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         PageMessage? message = PageMessageReader.Read(e.Body ?? string.Empty);
         if (message is PageReady)
         {
+            if (this._preferences is not null)
+            {
+                _ = this.Web.InvokeScript(this._preferences);
+            }
+
             this._ready.TrySetResult();
             message = this._restarting ? new PageRestarted() : null;
             this._restarting = false;

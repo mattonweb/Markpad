@@ -4,7 +4,7 @@ using System;
 using System.IO;
 
 /// <summary>
-/// The fully qualified folder that holds the app's state file.
+/// A fully qualified folder that holds one of the adapter's files: the app state or the settings.
 /// </summary>
 public readonly record struct StateFolder
 {

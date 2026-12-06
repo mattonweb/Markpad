@@ -13,4 +13,9 @@
     <InternalsVisibleTo Include="Markpad.Test.Unit" />
   </ItemGroup>
 
+  <!-- The settings file's schema ships beside the program, and a settings file Markpad writes names it. -->
+  <ItemGroup>
+    <None Include="Assets\settings.schema.json" Link="settings.schema.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

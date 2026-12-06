@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Orchestrator.Export.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
@@ -18,16 +19,24 @@ internal sealed class DocumentExporter
     /// </summary>
     private readonly IHtmlExporter _exporter;
 
+    /// <summary>
+    /// Gives the settings in effect, which say whether remote images load.
+    /// </summary>
+    private readonly ISettingsStore _settings;
+
     #region Constructors
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DocumentExporter"/> class.
     /// </summary>
     /// <param name="exporter">Exports documents.</param>
-    public DocumentExporter(IHtmlExporter exporter)
+    /// <param name="settings">Gives the settings in effect, which say whether remote images load.</param>
+    public DocumentExporter(IHtmlExporter exporter, ISettingsStore settings)
     {
         ArgumentNullException.ThrowIfNull(exporter);
+        ArgumentNullException.ThrowIfNull(settings);
         this._exporter = exporter;
+        this._settings = settings;
     }
 
     #endregion Constructors
@@ -35,7 +44,7 @@ internal sealed class DocumentExporter
     #region Public Methods
 
     /// <summary>
-    /// Exports a tab's text. Remote images stay links, as on screen, until the setting arrives in milestone 8.
+    /// Exports a tab's text. Remote images stay links when they load on screen, and are left out when they do not.
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <param name="target">Where to export it, and in which form.</param>
@@ -50,7 +59,7 @@ internal sealed class DocumentExporter
             Source = tab.Path,
             Target = target.Path,
             Form = target.Form,
-            AllowRemoteImages = true,
+            AllowRemoteImages = this._settings.Current.AllowRemoteImages,
         };
         ExportOutcome outcome = await Task.Run(() => this._exporter.ExportAsync(request)).ConfigureAwait(true);
         return NoticeFor(outcome, Path.GetFileName(target.Path.Value));

@@ -2,6 +2,12 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-05 (unattended session, Matt away): milestone 8 added shell integration and settings.**
+  `Markpad.Adapter.Shell` exists (registration, restart registration, the single-instance mutex and pipe), and
+  `Markpad.Adapter.Settings` now holds `settings.json` with a schema, beside `state.json`, which also keeps the
+  outline's layout. The window has a settings window, and a second start hands its files to the running one. No
+  package was added. `docs/SDD.md` section 12.8 records what differs from the design and what is not built yet. The
+  layout section below records the new project.
 - **2026-12-05 (unattended session, Matt away): milestone 7 added the Obsidian syntax.** Wikilinks, embeds, callouts,
   comments, tags and block identifiers render in Read mode and Live Preview, and wikilinks resolve across a vault.
   Pasted images go in the vault's attachment folder. No project or package was added; `Markpad.Orchestrator.Workspace`
@@ -92,7 +98,7 @@ tree, decline it and say why.
 | HtmlSanitizer | 11.0.75 | `Markpad.Adapter.Markdown` |
 | YamlDotNet | 18.1.0 | `Markpad.Adapter.Markdown` |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | Every adapter and orchestrator |
-| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Every adapter |
+| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Every adapter but `Markpad.Adapter.Shell` |
 | TestableIO.System.IO.Abstractions.TestingHelpers | 23.1.0 | `Markpad.Test.Unit` |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Application.Desktop`, both test projects |
 | Microsoft.Extensions.TimeProvider.Testing | 10.11.1 | `Markpad.Test.Unit` (`FakeTimeProvider`) |
@@ -116,7 +122,8 @@ docs/
   SDD.md                            phase 1 software design, with the milestones
 src/
   Markpad.slnx                      the one solution file
-  Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge (exe: Markpad.exe)
+  Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge, the settings window,
+                                    and the composition root (exe: Markpad.exe)
   Markpad.Orchestrator.Export/      HTML export, as one file or a file beside a folder, with no user interface
   Markpad.Orchestrator.Workspace/   the open tabs: text, versions, saving, changes on disk, the session store's timing,
                                     pasted and dropped images (into the vault's attachment folder in a vault)
@@ -124,9 +131,13 @@ src/
                                     session store, attachment writes
   Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties;
                                     the Obsidian syntax, and vault link resolution
-  Markpad.Adapter.Settings/         app state in state.json (the recent files); settings.json comes in milestone 8
+  Markpad.Adapter.Settings/         settings.json, read key by key, with its schema in Assets/; app state in
+                                    state.json (the recent files and the outline's layout)
+  Markpad.Adapter.Shell/            Windows only: per-user registration, restart registration, and the
+                                    single-instance mutex and pipe
   Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
-  Markpad.Test.Integration/         tests in a real temporary folder: atomic save, junctions, the watcher, the store
+  Markpad.Test.Integration/         tests in a real temporary folder: atomic save, junctions, the watcher, the store;
+                                    and the single-instance mutex and pipe
   web/                              npm workspace: render/ (math, diagrams, highlighting) and document/ (the page)
     WebBuild.targets                builds a web package and embeds it in the project that imports it
   .editorconfig                     house copy, see below

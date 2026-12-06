@@ -5,6 +5,7 @@ using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform;
+using Markpad.Adapter.Settings.Contracts;
 using Microsoft.Web.WebView2.Core;
 
 /// <summary>
@@ -18,6 +19,12 @@ internal sealed class WebView2ResourceChannel
     /// Answers each request.
     /// </summary>
     private readonly PageResourceServer _server;
+
+    /// <summary>
+    /// The native WebView2 object, once attached, and the color scheme its page's <c>prefers-color-scheme</c> reports.
+    /// </summary>
+    private (CoreWebView2? Core, CoreWebView2PreferredColorScheme Scheme) _page =
+        (null, CoreWebView2PreferredColorScheme.Auto);
 
     #region Constructors
 
@@ -57,7 +64,29 @@ internal sealed class WebView2ResourceChannel
 
         core.WebResourceRequested += this.OnWebResourceRequested;
         core.NewWindowRequested += OnNewWindowRequested;
+        core.Profile.PreferredColorScheme = this._page.Scheme;
+        this._page = (core, this._page.Scheme);
         return true;
+    }
+
+    /// <summary>
+    /// Sets the light or dark scheme the page follows, through <c>prefers-color-scheme</c> (PRD UI-1): the window's
+    /// theme setting, or Windows' own for <see cref="ThemeChoice.System"/>.
+    /// </summary>
+    /// <param name="theme">The theme setting.</param>
+    public void UseTheme(ThemeChoice theme)
+    {
+        CoreWebView2PreferredColorScheme scheme = theme switch
+        {
+            ThemeChoice.Light => CoreWebView2PreferredColorScheme.Light,
+            ThemeChoice.Dark => CoreWebView2PreferredColorScheme.Dark,
+            _ => CoreWebView2PreferredColorScheme.Auto,
+        };
+        this._page = (this._page.Core, scheme);
+        if (this._page.Core is not null)
+        {
+            this._page.Core.Profile.PreferredColorScheme = scheme;
+        }
     }
 
     #endregion Public Methods

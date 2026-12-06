@@ -20,11 +20,17 @@ internal static class SettingsTestHost
     public const string StatePath = @"C:\Users\gardener\AppData\Local\Markpad\state.json";
 
     /// <summary>
-    /// The adapter's options, naming the invented user's state folder.
+    /// The settings file the test host's options lead to.
+    /// </summary>
+    public const string SettingsPath = @"C:\Users\gardener\AppData\Roaming\Markpad\settings.json";
+
+    /// <summary>
+    /// The adapter's options, naming the invented user's state and settings folders, with no schema address.
     /// </summary>
     public static readonly SettingsOptions Options = new SettingsOptions
     {
         StateFolder = new StateFolder(@"C:\Users\gardener\AppData\Local\Markpad"),
+        SettingsFolder = new StateFolder(@"C:\Users\gardener\AppData\Roaming\Markpad"),
     };
 
     #endregion Public Fields

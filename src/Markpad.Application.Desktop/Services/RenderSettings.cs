@@ -1,6 +1,8 @@
 namespace Markpad.Application.Desktop.Services;
 
+using System;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.Pages;
 
 /// <summary>
@@ -9,12 +11,18 @@ using Markpad.Application.Desktop.Pages;
 internal static class RenderSettings
 {
     /// <summary>
-    /// Gets the render options: remote images load, as PRD open question 3 decided, until the setting arrives in
-    /// milestone 8; local images are served under the page's image host.
+    /// Gets the render options for the settings in effect: remote images load unless the <c>allowRemoteImages</c>
+    /// setting is off (PRD GFM-11), and local images are served under the page's image host.
     /// </summary>
-    public static RenderOptions Options { get; } = new RenderOptions
+    /// <param name="settings">The settings in effect.</param>
+    /// <returns>The options.</returns>
+    public static RenderOptions For(AppSettings settings)
     {
-        AllowRemoteImages = true,
-        ImageBaseAddress = PageAddresses.ImageBase,
-    };
+        ArgumentNullException.ThrowIfNull(settings);
+        return new RenderOptions
+        {
+            AllowRemoteImages = settings.AllowRemoteImages,
+            ImageBaseAddress = PageAddresses.ImageBase,
+        };
+    }
 }

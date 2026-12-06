@@ -115,6 +115,9 @@ internal sealed class Workspace : IWorkspace
     /// <inheritdoc/>
     public ImmutableArray<TabSnapshot> Tabs => this._book.All().Select(SessionMapper.ToSnapshot).ToImmutableArray();
 
+    /// <inheritdoc/>
+    public bool KeepsSession => this._options.RestoreSession;
+
     #endregion
 
     #region Public Methods

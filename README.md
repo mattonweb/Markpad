@@ -40,7 +40,8 @@ Then build and run the tests:
 dotnet test src/Markpad.slnx
 ```
 
-Run Markpad, optionally with files to open. It also brings back the tabs open when it last quit:
+Run Markpad, optionally with files to open. It also brings back the tabs open when it last quit, and when Markpad is
+already running, the files open in its window instead:
 
 ```powershell
 dotnet run --project src/Markpad.Application.Desktop -- notes.md
@@ -58,7 +59,15 @@ If PowerShell refuses to run `npm` because scripts are disabled, use `npm.cmd` i
 
 Markpad keeps your open tabs, and any text you have not saved, in `%LOCALAPPDATA%\Markpad\Session\`, so they come
 back after a quit, a crash or a Windows restart. That folder stays on your computer: Windows does not roam or sync it,
-and Markpad never logs what is in it.
+and Markpad never logs what is in it. Turn off "Keep tabs" in Settings, and quitting asks about unsaved tabs instead.
+
+## Settings
+
+Settings… in the window menu (Ctrl+,) covers the common ones. All of them live in
+`%APPDATA%\Markpad\settings.json`, described by `settings.schema.json` beside `Markpad.exe`. A value Markpad cannot use
+falls back to its default for that setting only, and Markpad says which. Make Markpad the default app… in the same
+menu adds Markpad to Explorer's Open with list for `.md`, `.markdown`, `.txt` and `.log`, for your user only, then
+opens Windows' Default apps, where you choose it.
 
 ## License
 

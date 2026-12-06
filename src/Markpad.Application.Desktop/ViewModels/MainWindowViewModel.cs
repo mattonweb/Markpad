@@ -54,12 +54,14 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// <param name="documents">Render, map and export documents, and save their pasted images.</param>
     /// <param name="page">The document page.</param>
     /// <param name="window">The window's dialogs and Windows' handlers.</param>
+    /// <param name="shell">The settings file and Windows' file associations, for the window's menu.</param>
     public MainWindowViewModel(
         IWorkspace workspace,
         IRecentFiles recent,
         DocumentServices documents,
         IDocumentPage page,
-        IWindowServices window)
+        IWindowServices window,
+        ShellServices shell)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(documents);
@@ -68,14 +70,21 @@ internal sealed class MainWindowViewModel : ObservableObject
         this._recent = recent;
         this.Start = new StartViewModel(recent);
         this.Outline = new OutlineViewModel(this.Reveal);
+        TabPresenter presenter = new TabPresenter(page, documents.Renderer, documents.Settings);
         this._parts = new WindowParts
         {
             Window = window,
-            Presenter = new TabPresenter(page, documents.Renderer),
-            Preview = new LivePreviewPresenter(page, documents.Mapper, this.FindShown, this.OnMapped),
+            Presenter = presenter,
+            Preview = new LivePreviewPresenter(
+                page,
+                documents.Mapper,
+                this.FindShown,
+                this.OnMapped,
+                presenter.PageModeOf),
             Saver = new TabSaver(workspace, window),
             Links = new LinkFollower(window, this.OpenLinkedFileAsync, this.Outline.RevealAnchor),
             Exporter = documents.Exporter,
+            Settings = documents.Settings,
         };
         this.Formatting = new FormattingViewModel(page, this.TabStrip, documents.Attachments, this.NoticeBar);
         this.Commands = new TabCommandsViewModel(
@@ -83,6 +92,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             this._parts,
             new WindowBars { Tabs = this.TabStrip, Notice = this.NoticeBar },
             this.ShowAsync);
+        this.Menu = new AppMenuViewModel(documents.Settings, shell, this._parts.Window, this.NoticeBar, this.Commands);
         this.TabStrip.SelectionChanged += this.OnSelectionChanged;
         this.TabStrip.Reordered += (_, _) =>
             this._workspace.Arrange(this.TabStrip.Order, this.TabStrip.SelectedTab?.Id);
@@ -119,6 +129,11 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// Gets the commands that act on files and tabs.
     /// </summary>
     public TabCommandsViewModel Commands { get; }
+
+    /// <summary>
+    /// Gets the window's menu: settings and Windows' default apps.
+    /// </summary>
+    public AppMenuViewModel Menu { get; }
 
     /// <summary>
     /// Gets the start screen.
@@ -162,11 +177,19 @@ internal sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Keeps every tab for the next start: the selected tab's last edits, the tab order, and the session store's
-    /// pending writes. Quitting never asks about unsaved work (PRD SESS-1, SAVE-4).
+    /// pending writes. Quitting never asks about unsaved work (PRD SESS-1, SAVE-4), unless the session is not kept,
+    /// when it asks about each unsaved tab first (PRD SESS-8).
     /// </summary>
-    /// <returns>A task that completes when everything is written.</returns>
-    public async Task QuitAsync()
+    /// <returns>
+    /// <see langword="true"/> when the app may quit; <see langword="false"/> when the user chose Cancel.
+    /// </returns>
+    public async Task<bool> QuitAsync()
     {
+        if (!this._workspace.KeepsSession && !await this.Commands.ConfirmQuitAsync().ConfigureAwait(true))
+        {
+            return false;
+        }
+
         if (this.TabStrip.SelectedTab is { } tab)
         {
             await this._parts.Presenter.FlushAsync(tab.Id).ConfigureAwait(true);
@@ -174,6 +197,21 @@ internal sealed class MainWindowViewModel : ObservableObject
 
         this._workspace.Arrange(this.TabStrip.Order, this.TabStrip.SelectedTab?.Id);
         await this._workspace.FlushAsync().ConfigureAwait(true);
+        return true;
+    }
+
+    /// <summary>
+    /// Shows the selected tab again from its text, after the page loaded again and lost every tab, or after the
+    /// settings changed how tabs show.
+    /// </summary>
+    public void Refresh()
+    {
+        this._parts.Presenter.Forget();
+        this._parts.Preview.Forget();
+        if (this.TabStrip.SelectedTab is { } tab)
+        {
+            _ = this.ShowAsync(tab);
+        }
     }
 
     #endregion Public Methods
@@ -237,9 +275,10 @@ internal sealed class MainWindowViewModel : ObservableObject
         }
 
         this._links = shown?.Links ?? [];
-        this.NoticeBar.Show(Notices.Shown(snapshot, shown?.Outcome), snapshot.Disk == DiskState.ChangedOnDisk);
+        PageMode mode = this._parts.Presenter.PageModeOf(snapshot);
+        this.NoticeBar.Show(Notices.Shown(snapshot, mode, shown?.Outcome), snapshot.Disk == DiskState.ChangedOnDisk);
         this.Outline.Show(shown?.Outline ?? []);
-        if (TabPresenter.PageModeOf(snapshot) == PageMode.LivePreview)
+        if (mode == PageMode.LivePreview)
         {
             // The page drops a tab's map when it takes the tab's text again or switches its mode.
             this._parts.Preview.Forget();
@@ -264,7 +303,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         this.Outline.Refresh(map.Outline);
         if (map.Outcome == RenderOutcome.NestedTooDeeply)
         {
-            this.NoticeBar.Show(Notices.Shown(snapshot, map.Outcome));
+            this.NoticeBar.Show(Notices.Shown(snapshot, PageMode.LivePreview, map.Outcome));
         }
     }
 
@@ -366,7 +405,7 @@ internal sealed class MainWindowViewModel : ObservableObject
                 this.RunShortcut(shortcut.Command);
                 break;
             case PageRestarted:
-                this.OnPageRestarted();
+                this.Refresh();
                 break;
         }
     }
@@ -387,24 +426,12 @@ internal sealed class MainWindowViewModel : ObservableObject
             ShortcutCommand.PreviousTab => this.TabStrip.PreviousTabCommand,
             ShortcutCommand.ToggleMode => this.Commands.ToggleModeCommand,
             ShortcutCommand.ToggleSource => this.Commands.ToggleSourceCommand,
+            ShortcutCommand.Settings => this.Menu.OpenSettingsCommand,
             _ => this.Commands.OpenFileCommand,
         };
         if (action.CanExecute(null))
         {
             action.Execute(null);
-        }
-    }
-
-    /// <summary>
-    /// Shows the selected tab again after the page loaded again and lost every tab.
-    /// </summary>
-    private void OnPageRestarted()
-    {
-        this._parts.Presenter.Forget();
-        this._parts.Preview.Forget();
-        if (this.TabStrip.SelectedTab is { } tab)
-        {
-            _ = this.ShowAsync(tab);
         }
     }
 

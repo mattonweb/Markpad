@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
@@ -17,6 +18,24 @@ using Markpad.Orchestrator.Workspace.Contracts;
 internal static class HostMessageWriter
 {
     #region Public Methods
+
+    /// <summary>
+    /// Writes the user's editor settings, for the page to apply to every tab.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string Preferences(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "preferences");
+            writer.WriteBoolean("lineNumbers", settings.LineNumbers);
+            writer.WriteBoolean("wordWrap", settings.WordWrap);
+            writer.WriteString("fontFamily", settings.EditorFontFamily.Value);
+            writer.WriteNumber("fontSize", settings.EditorFontSize.Pixels);
+        });
+    }
 
     /// <summary>
     /// Writes a tab's rendered HTML, for the page to show.

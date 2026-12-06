@@ -87,14 +87,14 @@ public sealed class AppStateStoreTests
     /// </summary>
     /// <returns>A task that completes when the test has run.</returns>
     [TestMethod]
-    public async Task WriteAsync_ThenRead_KeepsOrder()
+    public async Task UpdateAsync_ThenRead_KeepsOrder()
     {
         // Arrange (Given)
-        AppState written = new AppState { RecentFiles = [Seeds, Plan] };
+        IAppStateStore store = this._store!;
 
         // Act (When)
-        bool saved = await this._store!.WriteAsync(written);
-        AppState read = await this._store.ReadAsync();
+        bool saved = await store.UpdateAsync(state => state.WithRecentFiles([Seeds, Plan]));
+        AppState read = await store.ReadAsync();
 
         // Assert (Then)
         Assert.IsTrue(
@@ -148,6 +148,75 @@ public sealed class AppStateStoreTests
             new[] { Seeds },
             state.RecentFiles.ToArray(),
             "Only the fully qualified path should be kept.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a first run shows the outline at its default width.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task ReadAsync_NoFile_ShowsTheOutline()
+    {
+        // Arrange (Given)
+        IAppStateStore store = this._store!;
+
+        // Act (When)
+        AppState state = await store.ReadAsync();
+
+        // Assert (Then)
+        Assert.AreEqual(
+            OutlineLayout.Default,
+            state.Outline,
+            "A first run should show the outline at the default width.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that the outline's layout is read back as written, and that writing it keeps the recent
+    /// files another update wrote.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task UpdateAsync_Outline_KeepsTheRecentFiles()
+    {
+        // Arrange (Given)
+        IAppStateStore store = this._store!;
+        OutlineLayout hidden = new OutlineLayout { Shown = false, Width = new OutlineWidth(310) };
+        await store.UpdateAsync(state => state.WithRecentFiles([Plan]));
+
+        // Act (When)
+        await store.UpdateAsync(state => state.WithOutline(hidden));
+        AppState read = await store.ReadAsync();
+
+        // Assert (Then)
+        Assert.AreEqual(
+            hidden,
+            read.Outline,
+            "The outline should come back hidden, at the width it had.");
+        CollectionAssert.AreEqual(
+            new[] { Plan },
+            read.RecentFiles.ToArray(),
+            "Writing the outline should keep the recent files.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an outline width outside the kept range reads as the nearest width in it.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task ReadAsync_OutlineTooNarrow_IsWidened()
+    {
+        // Arrange (Given)
+        string json = "{ \"format\": 1, \"outline\": { \"shown\": true, \"width\": 3 } }";
+        this._fileSystem!.AddFile(SettingsTestHost.StatePath, new MockFileData(json));
+
+        // Act (When)
+        AppState state = await this._store!.ReadAsync();
+
+        // Assert (Then)
+        Assert.AreEqual(
+            OutlineWidth.Narrowest,
+            state.Outline.Width.Pixels,
+            "A width the splitter could not keep should come back as the narrowest.");
     }
 
     #endregion Public Methods

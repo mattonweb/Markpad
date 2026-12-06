@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 
 /// <summary>
 /// Renders a tab's session text for Read mode, off the user-interface thread. The workspace reads the file, so the
@@ -17,16 +18,24 @@ internal sealed class DocumentRenderer
     /// </summary>
     private readonly IMarkdownRenderer _renderer;
 
+    /// <summary>
+    /// Gives the settings in effect, which say whether remote images load.
+    /// </summary>
+    private readonly ISettingsStore _settings;
+
     #region Constructors
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DocumentRenderer"/> class.
     /// </summary>
     /// <param name="renderer">Renders the text.</param>
-    public DocumentRenderer(IMarkdownRenderer renderer)
+    /// <param name="settings">Gives the settings in effect, which say whether remote images load.</param>
+    public DocumentRenderer(IMarkdownRenderer renderer, ISettingsStore settings)
     {
         ArgumentNullException.ThrowIfNull(renderer);
+        ArgumentNullException.ThrowIfNull(settings);
         this._renderer = renderer;
+        this._settings = settings;
     }
 
     #endregion Constructors
@@ -49,7 +58,8 @@ internal sealed class DocumentRenderer
         CancellationToken cancellationToken = default)
     {
         MarkdownSource source = new MarkdownSource(text.Value);
-        return Task.Run(() => this._renderer.Render(source, location, RenderSettings.Options), cancellationToken);
+        RenderOptions options = RenderSettings.For(this._settings.Current);
+        return Task.Run(() => this._renderer.Render(source, location, options), cancellationToken);
     }
 
     #endregion Public Methods

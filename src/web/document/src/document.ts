@@ -6,7 +6,14 @@
 import morphdom from 'morphdom';
 import type * as Render from '@markpad/render';
 import { blockAt, visibleRange, type BlockBox } from './blocks';
-import type { HostMessage, PageMessage, RenderedMessage, SelectMessage, TabId } from './bridge';
+import type {
+  HostMessage,
+  PageMessage,
+  PreferencesMessage,
+  RenderedMessage,
+  SelectMessage,
+  TabId,
+} from './bridge';
 import { shortcutFor } from './changes';
 import { EditorTabs } from './editor';
 import { formatCommands, type FormatCommand } from './formatting';
@@ -64,6 +71,9 @@ const editors = new EditorTabs(editorElement, {
  */
 function receive(message: HostMessage): void {
   switch (message.type) {
+    case 'preferences':
+      prefer(message);
+      break;
     case 'rendered':
       void show(message);
       break;
@@ -95,6 +105,23 @@ function receive(message: HostMessage): void {
       editors.insert(message.tabId, message.text);
       break;
   }
+}
+
+/**
+ * Applies the user's editor settings: line numbers and wrapping in the editor, the font through the style sheet's
+ * properties, which only Source and plain text use.
+ * @param message The settings.
+ */
+function prefer(message: PreferencesMessage): void {
+  const style = document.documentElement.style;
+  if (message.fontFamily === '') {
+    style.removeProperty('--editor-font-family');
+  } else {
+    style.setProperty('--editor-font-family', message.fontFamily);
+  }
+
+  style.setProperty('--editor-font-size', `${message.fontSize}px`);
+  editors.prefer({ lineNumbers: message.lineNumbers, wordWrap: message.wordWrap });
 }
 
 /**

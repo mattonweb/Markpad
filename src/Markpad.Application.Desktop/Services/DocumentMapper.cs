@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 
 /// <summary>
 /// Maps a tab's session text for Live Preview, off the user-interface thread (docs/SDD.md section 4.4).
@@ -23,16 +24,24 @@ internal sealed class DocumentMapper
     /// </summary>
     private readonly ILivePreviewMapper _mapper;
 
+    /// <summary>
+    /// Gives the settings in effect, which say whether remote images load.
+    /// </summary>
+    private readonly ISettingsStore _settings;
+
     #region Constructors
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DocumentMapper"/> class.
     /// </summary>
     /// <param name="mapper">Maps the text.</param>
-    public DocumentMapper(ILivePreviewMapper mapper)
+    /// <param name="settings">Gives the settings in effect, which say whether remote images load.</param>
+    public DocumentMapper(ILivePreviewMapper mapper, ISettingsStore settings)
     {
         ArgumentNullException.ThrowIfNull(mapper);
+        ArgumentNullException.ThrowIfNull(settings);
         this._mapper = mapper;
+        this._settings = settings;
     }
 
     #endregion Constructors
@@ -57,7 +66,8 @@ internal sealed class DocumentMapper
         CancellationToken cancellationToken = default)
     {
         MarkdownSource source = new MarkdownSource(text.Value);
-        return Task.Run(() => this._mapper.Map(source, location, visible, RenderSettings.Options), cancellationToken);
+        RenderOptions options = RenderSettings.For(this._settings.Current);
+        return Task.Run(() => this._mapper.Map(source, location, visible, options), cancellationToken);
     }
 
     /// <summary>

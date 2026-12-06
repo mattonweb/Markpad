@@ -4,6 +4,7 @@ using System;
 using System.Text.Json;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Orchestrator.Workspace.Contracts;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -35,6 +36,57 @@ public sealed class HostMessageWriterTests
     private static readonly TabId Tab = new TabId(new Guid("4f1c2b7e-9a0d-4c3e-8b5f-6a7d8e9f0a1b"));
 
     #region Public Methods
+
+    /// <summary>
+    /// Unit test to verify that a preferences message carries the editor settings the page applies.
+    /// </summary>
+    [TestMethod]
+    public void Preferences_Message_CarriesTheEditorSettings()
+    {
+        // Arrange (Given)
+        AppSettings defaults = AppSettings.Default;
+        AppSettings settings = new AppSettings
+        {
+            OpenMode = defaults.OpenMode,
+            NewTabMode = defaults.NewTabMode,
+            RestoreSession = defaults.RestoreSession,
+            Theme = defaults.Theme,
+            AllowRemoteImages = defaults.AllowRemoteImages,
+            AttachmentFolder = defaults.AttachmentFolder,
+            Autosave = defaults.Autosave,
+            EditorFontFamily = new EditorFontFamily("'Cascadia Code', monospace"),
+            EditorFontSize = new EditorFontSize(16),
+            LineNumbers = false,
+            WordWrap = false,
+            SourceSideView = defaults.SourceSideView,
+            PreviewSizeThreshold = defaults.PreviewSizeThreshold,
+        };
+
+        // Act (When)
+        string script = HostMessageWriter.Preferences(settings);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "preferences",
+            ReadMember(script, "type"),
+            "The type should be preferences.");
+        Assert.AreEqual(
+            "false",
+            ReadMember(script, "lineNumbers"),
+            "Line numbers should be off.");
+        Assert.AreEqual(
+            "false",
+            ReadMember(script, "wordWrap"),
+            "Wrapping should be off.");
+        Assert.AreEqual(
+            "'Cascadia Code', monospace",
+            ReadMember(script, "fontFamily"),
+            "The font list should arrive as written.");
+        Assert.AreEqual(
+            "16",
+            ReadMember(script, "fontSize"),
+            "The font size should be 16.");
+    }
 
     /// <summary>
     /// Unit test to verify that document text cannot end the call early and become script: every character that

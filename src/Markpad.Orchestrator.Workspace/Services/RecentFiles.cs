@@ -176,13 +176,10 @@ internal sealed class RecentFiles : IRecentFiles
     /// </summary>
     private void QueueWrite()
     {
-        AppState state = new AppState
-        {
-            RecentFiles = this._files.Select(file => new RecentFile(file.Value)).ToImmutableArray(),
-        };
+        ImmutableArray<RecentFile> files = this._files.Select(file => new RecentFile(file.Value)).ToImmutableArray();
         this._write = this._write
             .ContinueWith(
-                _ => this._store.WriteAsync(state),
+                _ => this._store.UpdateAsync(state => state.WithRecentFiles(files)),
                 CancellationToken.None,
                 TaskContinuationOptions.None,
                 TaskScheduler.Default)

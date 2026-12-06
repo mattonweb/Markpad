@@ -1,0 +1,86 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Markpad.Application.Desktop.ViewModels"
+        x:Class="Markpad.Application.Desktop.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Settings"
+        Width="520" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <!--
+    The common settings (PRD UI-2). The rest are in settings.json, which Edit settings.json opens in a tab. Saved
+    settings take effect at once, except Keep tabs, which takes effect at the next start.
+  -->
+  <Window.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+  </Window.Styles>
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock Classes="heading" Text="Appearance" Margin="0" />
+    <Grid ColumnDefinitions="180,*" RowDefinitions="Auto">
+      <TextBlock Classes="label" Text="Theme" />
+      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding ThemeIndex}"
+                AutomationProperties.Name="Theme">
+        <ComboBoxItem Content="As Windows is" />
+        <ComboBoxItem Content="Light" />
+        <ComboBoxItem Content="Dark" />
+      </ComboBox>
+    </Grid>
+
+    <TextBlock Classes="heading" Text="Opening" />
+    <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+      <TextBlock Classes="label" Text="Open Markdown in" />
+      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding OpenModeIndex}"
+                AutomationProperties.Name="Open Markdown in">
+        <ComboBoxItem Content="Live Preview" />
+        <ComboBoxItem Content="Read" />
+        <ComboBoxItem Content="Source" />
+      </ComboBox>
+      <TextBlock Grid.Row="1" Classes="label" Text="New tabs hold" />
+      <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding NewTabIndex}"
+                AutomationProperties.Name="New tabs hold">
+        <ComboBoxItem Content="Markdown" />
+        <ComboBoxItem Content="Plain text" />
+      </ComboBox>
+    </Grid>
+    <CheckBox IsChecked="{Binding RestoreSession}"
+              Content="Keep tabs and unsaved text when Markpad quits (from the next start)" />
+
+    <TextBlock Classes="heading" Text="Editor, in Source and plain text" />
+    <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+      <TextBlock Classes="label" Text="Font" />
+      <TextBox Grid.Column="1" Text="{Binding FontFamily}" PlaceholderText="Consolas"
+               AutomationProperties.Name="Editor font" />
+      <TextBlock Grid.Row="1" Classes="label" Text="Font size" />
+      <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding FontSize}" Minimum="8" Maximum="48"
+                     Increment="1" FormatString="0" HorizontalAlignment="Left" Width="140"
+                     AutomationProperties.Name="Editor font size" />
+    </Grid>
+    <CheckBox IsChecked="{Binding LineNumbers}" Content="Show line numbers" />
+    <CheckBox IsChecked="{Binding WordWrap}" Content="Wrap long lines" />
+
+    <TextBlock Classes="heading" Text="Images" />
+    <CheckBox IsChecked="{Binding AllowRemoteImages}" Content="Load images from the web" />
+    <Grid ColumnDefinitions="180,*" RowDefinitions="Auto">
+      <TextBlock Classes="label" Text="Pasted images go in" />
+      <TextBox Grid.Column="1" Text="{Binding AttachmentFolder}" PlaceholderText="assets"
+               AutomationProperties.Name="Folder for pasted images, beside the document" />
+    </Grid>
+
+    <TextBlock Text="{Binding Problem}" IsVisible="{Binding !CanSave}" TextWrapping="Wrap"
+               Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+    <DockPanel Margin="0,10,0,0">
+      <Button x:Name="EditFileButton" DockPanel.Dock="Left" Content="Edit settings.json"
+              ToolTip.Tip="Open the settings file in a tab, for the settings this window does not show" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button x:Name="SaveButton" Content="_Save" IsDefault="True" IsEnabled="{Binding CanSave}" />
+        <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" />
+      </StackPanel>
+    </DockPanel>
+  </StackPanel>
+</Window>

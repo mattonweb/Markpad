@@ -45,7 +45,8 @@ export type ShortcutCommand =
   | 'nextTab'
   | 'previousTab'
   | 'toggleMode'
-  | 'toggleSource';
+  | 'toggleSource'
+  | 'settings';
 
 /** The user pressed an app shortcut while the page had focus. */
 export interface ShortcutMessage {
@@ -184,8 +185,22 @@ export interface InsertTextMessage {
   readonly text: string;
 }
 
+/** The user's editor settings, sent when the page is ready and whenever they change. */
+export interface PreferencesMessage {
+  readonly type: 'preferences';
+  readonly lineNumbers: boolean;
+  readonly wordWrap: boolean;
+
+  /** A CSS font list for Source and plain text, or an empty string for the page's own. */
+  readonly fontFamily: string;
+
+  /** The font size for Source and plain text, in CSS pixels. */
+  readonly fontSize: number;
+}
+
 /** A message the host sends. */
 export type HostMessage =
+  | PreferencesMessage
   | RenderedMessage
   | RevealMessage
   | LoadMessage

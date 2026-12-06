@@ -13,6 +13,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Orchestrator.Export.Contracts;
 
@@ -63,15 +64,15 @@ internal sealed partial class MainWindow : Window, IWindowServices
     };
 
     /// <summary>
-    /// The view model's quit, which keeps every tab for the next start; <see langword="null"/> until the user closes
-    /// the window. The window closes once it completes.
+    /// The quit the view model is running, which keeps the tabs or asks about unsaved ones; <see langword="null"/>
+    /// while none is. The window closes once one completes, unless the user cancelled it.
     /// </summary>
-    private Task? _quit;
+    private Task<bool>? _quit;
 
     /// <summary>
     /// The outline's width, as the splitter last left it, given back when the outline is shown again.
     /// </summary>
-    private GridLength _outlineWidth = new GridLength(240);
+    private GridLength _outlineWidth = new GridLength(OutlineWidth.Default.Pixels);
 
     #region Constructors
 
@@ -82,12 +83,53 @@ internal sealed partial class MainWindow : Window, IWindowServices
     {
         this.InitializeComponent();
         TabDragging.Attach(this.Tabs);
+        this.OutlineSplitter.DragCompleted += (_, _) => this.OutlineLayoutChanged?.Invoke(this, EventArgs.Empty);
         this.FitToScreen();
     }
 
     #endregion Constructors
 
+    #region Events
+
+    /// <summary>
+    /// Occurs when the user shows or hides the outline, or finishes dragging its edge.
+    /// </summary>
+    public event EventHandler? OutlineLayoutChanged;
+
+    #endregion Events
+
+    #region Properties
+
+    /// <summary>
+    /// Gets whether the outline is shown, and how wide it is or comes back.
+    /// </summary>
+    public OutlineLayout OutlineLayout
+    {
+        get
+        {
+            // The column's set width, which the splitter keeps in pixels; its measured width lags until layout runs.
+            bool shown = this.OutlineList.IsVisible;
+            GridLength column = shown ? this.ContentGrid.ColumnDefinitions[0].Width : this._outlineWidth;
+            double width = column.IsAbsolute ? column.Value : this.ContentGrid.ColumnDefinitions[0].ActualWidth;
+            double kept = Math.Clamp(double.IsFinite(width) ? width : 0, OutlineWidth.Narrowest, OutlineWidth.Widest);
+            return new OutlineLayout { Shown = shown, Width = new OutlineWidth(kept) };
+        }
+    }
+
+    #endregion Properties
+
     #region Public Methods
+
+    /// <summary>
+    /// Shows or hides the outline, at the width the layout gives, as the user last left it.
+    /// </summary>
+    /// <param name="layout">The layout.</param>
+    public void ApplyOutline(OutlineLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        this._outlineWidth = new GridLength(layout.Width.Pixels);
+        this.ShowOutline(layout.Shown);
+    }
 
     /// <inheritdoc/>
     public async Task<DocumentLocation?> PickDocumentAsync()
@@ -163,6 +205,13 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     /// <inheritdoc/>
+    public async Task<SettingsChoice> ShowSettingsAsync(SettingsViewModel editor)
+    {
+        SettingsWindow dialog = new SettingsWindow { DataContext = editor };
+        return await dialog.ShowDialog<SettingsChoice>(this).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
     public async Task<bool> LaunchAsync(Uri address)
     {
         return await this.Launcher.LaunchUriAsync(address).ConfigureAwait(true);
@@ -183,7 +232,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnClosing(e);
-        if (this._quit is { IsCompleted: true } || this.DataContext is not MainWindowViewModel viewModel)
+        if (this.HasQuit() || this.DataContext is not MainWindowViewModel viewModel)
         {
             return;
         }
@@ -191,7 +240,8 @@ internal sealed partial class MainWindow : Window, IWindowServices
         e.Cancel = true;
         if (this._quit is null)
         {
-            this._quit = this.QuitAsync(viewModel);
+            this._quit = viewModel.QuitAsync();
+            _ = this.CloseAfterQuitAsync(this._quit);
         }
     }
 
@@ -212,19 +262,43 @@ internal sealed partial class MainWindow : Window, IWindowServices
     #region Private Methods
 
     /// <summary>
-    /// Waits for the view model to keep every tab, then closes the window for good (PRD SAVE-4).
+    /// Gets whether the view model's quit has completed, so the window can close: it kept the tabs, or the user
+    /// answered for every unsaved one. A quit that failed lets the window close too, rather than trap the user.
     /// </summary>
-    /// <param name="viewModel">The window's view model.</param>
-    /// <returns>A task that completes when the tabs are kept.</returns>
-    private async Task QuitAsync(MainWindowViewModel viewModel)
+    /// <returns><see langword="true"/> when the window can close.</returns>
+    private bool HasQuit()
+    {
+        Task<bool>? quit = this._quit;
+        if (quit is null || !quit.IsCompleted)
+        {
+            return false;
+        }
+
+        return !quit.IsCompletedSuccessfully || quit.Result;
+    }
+
+    /// <summary>
+    /// Waits for the view model's quit, then closes the window for good (PRD SAVE-4), or keeps it open when the user
+    /// cancelled closing an unsaved tab (PRD SESS-4).
+    /// </summary>
+    /// <param name="quit">The view model's quit.</param>
+    /// <returns>A task that completes when the window is closing or stays open.</returns>
+    private async Task CloseAfterQuitAsync(Task<bool> quit)
     {
         try
         {
-            await viewModel.QuitAsync().ConfigureAwait(true);
+            await quit.ConfigureAwait(true);
         }
         finally
         {
-            Dispatcher.UIThread.Post(() => this.Close());
+            if (this.HasQuit())
+            {
+                Dispatcher.UIThread.Post(() => this.Close());
+            }
+            else
+            {
+                this._quit = null;
+            }
         }
     }
 
@@ -252,17 +326,25 @@ internal sealed partial class MainWindow : Window, IWindowServices
     /// <param name="e">The click.</param>
     private void OnSidePaneClick(object? sender, RoutedEventArgs e)
     {
-        ColumnDefinition pane = this.ContentGrid.ColumnDefinitions[0];
-        bool hiding = this.OutlineList.IsVisible;
-        if (hiding)
+        if (this.OutlineList.IsVisible)
         {
-            this._outlineWidth = pane.Width;
+            this._outlineWidth = new GridLength(this.OutlineLayout.Width.Pixels);
         }
 
-        pane.Width = hiding ? new GridLength(0) : this._outlineWidth;
-        this.OutlineList.IsVisible = !hiding;
-        this.OutlineSplitter.IsVisible = !hiding;
-        string tip = hiding ? "Show the outline" : "Hide the outline";
+        this.ShowOutline(!this.OutlineList.IsVisible);
+        this.OutlineLayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Shows the outline at the width it last had, or hides it.
+    /// </summary>
+    /// <param name="shown">Whether to show it.</param>
+    private void ShowOutline(bool shown)
+    {
+        this.ContentGrid.ColumnDefinitions[0].Width = shown ? this._outlineWidth : new GridLength(0);
+        this.OutlineList.IsVisible = shown;
+        this.OutlineSplitter.IsVisible = shown;
+        string tip = shown ? "Hide the outline" : "Show the outline";
         ToolTip.SetTip(this.SidePaneButton, tip);
         AutomationProperties.SetName(this.SidePaneButton, tip);
     }

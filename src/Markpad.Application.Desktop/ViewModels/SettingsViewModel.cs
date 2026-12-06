@@ -1,0 +1,204 @@
+namespace Markpad.Application.Desktop.ViewModels;
+
+using System;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Markpad.Adapter.Settings.Contracts;
+
+/// <summary>
+/// The settings window's state: the common settings, as the window edits them (PRD UI-2). The rest stay as the file
+/// has them. CommunityToolkit.Mvvm's source generator requires the partial properties, which the window binds both
+/// ways.
+/// </summary>
+internal sealed partial class SettingsViewModel : ObservableObject
+{
+    /// <summary>
+    /// The settings the window opened with, which keep the values it does not show.
+    /// </summary>
+    private readonly AppSettings _original;
+
+    #region Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SettingsViewModel"/> class.
+    /// </summary>
+    /// <param name="settings">The settings in effect.</param>
+    public SettingsViewModel(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        this._original = settings;
+        this.ThemeIndex = (int)settings.Theme;
+        this.OpenModeIndex = (int)settings.OpenMode;
+        this.NewTabIndex = (int)settings.NewTabMode;
+        this.RestoreSession = settings.RestoreSession;
+        this.AllowRemoteImages = settings.AllowRemoteImages;
+        this.LineNumbers = settings.LineNumbers;
+        this.WordWrap = settings.WordWrap;
+        this.FontFamily = settings.EditorFontFamily.Value;
+        this.FontSize = settings.EditorFontSize.Pixels;
+        this.AttachmentFolder = settings.AttachmentFolder.Value.Replace('\\', '/');
+    }
+
+    #endregion Constructors
+
+    #region Properties
+
+    /// <summary>
+    /// Gets or sets the theme, as the choice's place in the list: system, light, dark.
+    /// </summary>
+    [ObservableProperty]
+    public partial int ThemeIndex { get; set; }
+
+    /// <summary>
+    /// Gets or sets the mode Markdown opens in, as its place in the list: Live Preview, Read, Source.
+    /// </summary>
+    [ObservableProperty]
+    public partial int OpenModeIndex { get; set; }
+
+    /// <summary>
+    /// Gets or sets what a new tab holds, as its place in the list: Markdown, plain text.
+    /// </summary>
+    [ObservableProperty]
+    public partial int NewTabIndex { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether tabs are kept across restarts.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool RestoreSession { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether images on the web load.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool AllowRemoteImages { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the editor shows line numbers.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool LineNumbers { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the editor wraps long lines.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool WordWrap { get; set; }
+
+    /// <summary>
+    /// Gets or sets the editor's font list, or an empty string for its own font.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial string FontFamily { get; set; }
+
+    /// <summary>
+    /// Gets or sets the editor's font size, as the number box holds it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial decimal? FontSize { get; set; }
+
+    /// <summary>
+    /// Gets or sets the folder pasted images go in, beside the document.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial string AttachmentFolder { get; set; }
+
+    /// <summary>
+    /// Gets what keeps the settings from being saved, or an empty string when they can be.
+    /// </summary>
+    public string Problem
+    {
+        get
+        {
+            if (!TryCreate(() => _ = new EditorFontFamily(this.FontFamily)))
+            {
+                return "The editor font must be a list of font names, such as 'Cascadia Code', monospace.";
+            }
+
+            if (!TryCreate(() => _ = new EditorFontSize(WholeSize(this.FontSize))))
+            {
+                return $"The font size must be from {EditorFontSize.Smallest} to {EditorFontSize.Largest}.";
+            }
+
+            return TryCreate(() => _ = new AttachmentFolderName(this.AttachmentFolder))
+                ? string.Empty
+                : "The images folder must be a folder inside the document's folder, such as assets.";
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the settings can be saved.
+    /// </summary>
+    public bool CanSave => this.Problem.Length == 0;
+
+    #endregion Properties
+
+    #region Public Methods
+
+    /// <summary>
+    /// Builds the settings the window holds.
+    /// </summary>
+    /// <returns>The settings, or <see langword="null"/> when <see cref="Problem"/> says why they cannot be.</returns>
+    public AppSettings? Build()
+    {
+        if (!this.CanSave)
+        {
+            return null;
+        }
+
+        OpenMode openMode = (OpenMode)this.OpenModeIndex;
+        ThemeChoice theme = (ThemeChoice)this.ThemeIndex;
+        return new AppSettings
+        {
+            OpenMode = Enum.IsDefined(openMode) ? openMode : this._original.OpenMode,
+            NewTabMode = this.NewTabIndex == 1 ? NewTabMode.Plain : NewTabMode.Markdown,
+            RestoreSession = this.RestoreSession,
+            Theme = Enum.IsDefined(theme) ? theme : this._original.Theme,
+            AllowRemoteImages = this.AllowRemoteImages,
+            AttachmentFolder = new AttachmentFolderName(this.AttachmentFolder),
+            Autosave = this._original.Autosave,
+            EditorFontFamily = new EditorFontFamily(this.FontFamily),
+            EditorFontSize = new EditorFontSize(WholeSize(this.FontSize)),
+            LineNumbers = this.LineNumbers,
+            WordWrap = this.WordWrap,
+            SourceSideView = this._original.SourceSideView,
+            PreviewSizeThreshold = this._original.PreviewSizeThreshold,
+        };
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Gets the font size as a whole number of pixels; an empty box gives zero, which no size accepts.
+    /// </summary>
+    /// <param name="size">The number box's value.</param>
+    /// <returns>The size.</returns>
+    private static int WholeSize(decimal? size)
+    {
+        return size is null ? 0 : (int)Math.Clamp(Math.Round(size.Value), 0, int.MaxValue);
+    }
+
+    /// <summary>
+    /// Gets whether a setting's value type accepts what the window holds.
+    /// </summary>
+    /// <param name="create">Makes the value; it throws <see cref="ArgumentException"/> for one it refuses.</param>
+    /// <returns><see langword="true"/> when it accepts it.</returns>
+    private static bool TryCreate(Action create)
+    {
+        try
+        {
+            create();
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    #endregion Private Methods
+}

@@ -52,6 +52,6 @@ export function shortcutFor(press: KeyPress): ShortcutCommand | undefined {
     return undefined;
   }
 
-  const plain: Record<string, ShortcutCommand> = { o: 'open', n: 'newTab', w: 'closeTab' };
+  const plain: Record<string, ShortcutCommand> = { o: 'open', n: 'newTab', w: 'closeTab', ',': 'settings' };
   return plain[key];
 }

@@ -167,6 +167,7 @@
     <KeyBinding Gesture="Ctrl+Shift+E" Command="{Binding Commands.ToggleSourceCommand}" />
     <KeyBinding Gesture="Ctrl+Tab" Command="{Binding TabStrip.NextTabCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding TabStrip.PreviousTabCommand}" />
+    <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding Menu.OpenSettingsCommand}" />
   </Window.KeyBindings>
   <DockPanel>
     <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40" ColumnDefinitions="Auto,*,Auto,Auto"
@@ -183,6 +184,11 @@
             <MenuFlyout Placement="BottomEdgeAlignedLeft">
               <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding Commands.OpenFileCommand}"
                         ToolTip.Tip="Open a file" />
+              <Separator />
+              <MenuItem Header="_Settings…" InputGesture="Ctrl+OemComma" Command="{Binding Menu.OpenSettingsCommand}" />
+              <MenuItem Header="Make Markpad the _default app…" Command="{Binding Menu.MakeDefaultCommand}"
+                        IsVisible="{Binding Menu.CanMakeDefault}"
+                        ToolTip.Tip="Register Markpad with Windows, then choose it in Default apps" />
             </MenuFlyout>
           </Button.Flyout>
         </Button>

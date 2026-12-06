@@ -11,6 +11,11 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// </summary>
 internal sealed partial class NoticeBarViewModel : ObservableObject
 {
+    /// <summary>
+    /// A message the bar falls back to until it is dismissed, such as the settings Markpad ignored; empty for none.
+    /// </summary>
+    private string _lasting = string.Empty;
+
     #region Properties
 
     /// <summary>
@@ -52,8 +57,21 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
     /// <param name="offersReload">Whether to offer Reload and Keep Mine.</param>
     public void Show(string message, bool offersReload)
     {
-        this.Message = message;
+        ArgumentNullException.ThrowIfNull(message);
+        this.Message = message.Length > 0 ? message : this._lasting;
         this.OffersReload = offersReload && message.Length > 0;
+    }
+
+    /// <summary>
+    /// Shows a message that stays until the user dismisses it: another message replaces it for a while, and hiding
+    /// that one shows it again.
+    /// </summary>
+    /// <param name="message">The message.</param>
+    public void ShowUntilDismissed(string message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        this._lasting = message;
+        this.Show(message);
     }
 
     /// <summary>
@@ -76,6 +94,7 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
     [RelayCommand]
     private void Dismiss()
     {
+        this._lasting = string.Empty;
         this.Show(string.Empty);
     }
 

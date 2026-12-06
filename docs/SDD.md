@@ -687,8 +687,8 @@ opens the Default apps settings page for Markpad (PRD OPEN-3). Windows protects 
 never writes it.
 
 Registration runs from the installer's install hook and again from a menu command; unregistration runs from the
-uninstall hook. The instance pipe is named per Windows user session, and only accepts a file path from the same user.
-At startup, `Adapter.Shell` also registers with Windows' application restart service (`RegisterApplicationRestart`)
+uninstall hook. Milestone 8 built the menu command; the hooks come with the installer (section 12.8). The instance
+pipe is named per Windows user session, and only accepts a file path from the same user. At startup, `Adapter.Shell` also registers with Windows' application restart service (`RegisterApplicationRestart`)
 for PRD SESS-9.
 
 The File > Open dialog is asked to show hidden items, so folders such as `.claude` and `.github` are visible even
@@ -702,8 +702,9 @@ than a command-line argument, which the Application's startup will need to accep
 ## 7. Settings
 
 `settings.json` lives in `%APPDATA%\Markpad\`, with a JSON schema shipped beside the app and referenced from the file.
-App state (recent files, window positions, zoom) lives separately in `%LOCALAPPDATA%\Markpad\state.json`, so the
-user's settings file never changes on its own.
+App state (recent files and the outline's layout; window positions and zoom later) lives separately in
+`%LOCALAPPDATA%\Markpad\state.json`, so the user's settings file never changes on its own. Section 12.8 records how
+both files are read and written.
 
 Validation is per key (PRD UI-3):
 
@@ -732,8 +733,8 @@ options type per consumer.
   2026-12-04). Avalonia's `WindowDecorationProperties.ElementRole` marks the strip as the title bar and each button
   by its role, so Windows still handles dragging, double-click to maximize, Snap and the Windows 11 snap layouts.
   The window's menu sits at the strip's left, behind the Global Navigation glyph, and holds what is not about one
-  document, which today is Open. The button beside it hides the outline and shows it again at the width the
-  splitter left it; the window does not yet remember which between runs, until settings arrive in milestone 8.
+  document: Open, Settings and Make Markpad the default app. The button beside it hides the outline and shows it
+  again at the width the splitter left it, and `state.json` keeps both for the next start (section 12.8).
   The selected tab carries a chevron for the document's menu: Save, Save as, Export and Close. A tab's close button
   shows only while the pointer is over the tab, and keeps its space so tabs do not move. Untitled tabs are numbered
   from the second, each taking the lowest number no other untitled tab shows, so a restored session may renumber
@@ -1064,6 +1065,52 @@ not in the window. Where it differs from section 4.2 and the sections above:
 - **Not built yet:** scrolling to a heading in another note, hover previews of links, and what milestones 5 and 6
   left: the status bar, the side view and reopening a closed tab. No test covers the index visiting a junction's
   folder once, since the fake file system has no junctions.
+
+### 12.8 Milestone 8 as built
+
+Milestone 8 (2026-12-05) creates `Markpad.Adapter.Shell` and gives `Markpad.Adapter.Settings` the settings file. The
+window menu gains Settings… (Ctrl+,) and Make Markpad the default app…, and the window remembers whether the outline
+is shown and how wide it is. In the window, the settings window opened with the settings in effect, refused an
+images folder of `../elsewhere` with its reason, and closed on Escape without saving. Starting `Markpad.exe` with an
+invented file while Markpad ran opened the file in the running window, and the second process exited with 0 in about
+1.3 seconds. Hiding and showing the outline wrote it to `state.json`. Make Markpad the default app was not run,
+since it writes to the registry; unit tests cover it against a fake registry. Where it differs from sections 6, 7
+and 8:
+
+- **Settings are read with `JsonNode`, key by key**, not bound to an options type. A missing key takes its default;
+  a value of the wrong type or out of range takes its default and is reported; a key that is not a setting is
+  reported and kept. The report is a notice that stays until dismissed. A file that is not a JSON object is
+  unreadable: Markpad runs on the defaults, says so, and refuses to save over it. Saving writes the file's other keys
+  back as they were, leaves out every setting equal to its default, and adds `$schema` with the address of
+  `settings.schema.json` beside the program. The schema is written by hand; a unit test checks that its keys and
+  defaults are Markpad's.
+- **Settings take effect at once** through `ISettingsStore.Changed`: the theme, the page's color scheme, open mode,
+  new tab mode, remote images, the images folder, the editor's font, line numbers and wrapping, and the Live Preview
+  limit. `restoreSession` takes effect at the next start, since the workspace takes it when it is created, so
+  `Composition` reads it before registering the workspace. With it off, quitting asks about each unsaved tab and
+  Cancel keeps the window open. A file edited by hand is read at the next start.
+- **The settings window covers 10 of the 13 settings.** `autosave` and `sourceSideView` are read and kept but not
+  built, and `previewSizeThreshold` is in the file only. Edit settings.json opens the file in a tab, writing it first
+  when there is none.
+- **The editor's settings reach the page in a `preferences` message**, sent when the page is ready and on every
+  change. Line numbers and wrapping are CodeMirror compartments in every tab's state, so a change keeps each tab's
+  undo history. The font and size apply to Source and plain text only; Live Preview keeps its reading font, hides
+  line numbers, and always wraps.
+- **`state.json` holds the outline's layout** beside the recent files, and every write goes through
+  `IAppStateStore.UpdateAsync`, one at a time, so the two never overwrite each other. A width outside 120 to 1200
+  pixels reads as the nearest one. The window writes the layout when the outline is shown or hidden and when a drag
+  of its edge ends, not at quit. Window positions and zoom are not kept yet.
+- **Single instance.** `Program.Main` builds the services first. On Windows it claims a mutex named
+  `Local\Markpad`; a start that cannot claim it sends its arguments, made full paths, over the pipe
+  `Markpad-<session id>`, which accepts only the same user, and exits. A start whose send fails after 5 seconds runs
+  on its own rather than open nothing. The running instance opens the files once its own start has finished, then
+  restores and activates its window; the sender calls `AllowSetForegroundWindow` so Windows lets it come forward.
+- **Registration runs from the menu only.** It writes the keys section 6 lists and opens Default apps at Markpad.
+  The capabilities list `.md` and `.markdown` only, as PRD open question 4 decided; `.txt` and `.log` are in Open with.
+  Unregistration waits for the installer in milestone 9. The File > Open dialog's hidden items are unchanged.
+- **Restart registration** asks Windows to restart Markpad after an update or a restart of Windows, not after a crash
+  or a hang.
+- **Not built yet:** the status bar, the side view, autosave, and what milestone 7 left. Logging is not built.
 
 ## 13. Dependencies
 

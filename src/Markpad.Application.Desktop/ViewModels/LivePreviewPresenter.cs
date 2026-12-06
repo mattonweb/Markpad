@@ -49,6 +49,11 @@ internal sealed class LivePreviewPresenter
     private readonly Action<TabId, LivePreviewMap> _mapped;
 
     /// <summary>
+    /// Gets how the page shows a tab, which for a Live Preview tab too long to map is Source.
+    /// </summary>
+    private readonly Func<TabSnapshot, PageMode> _pageModeOf;
+
+    /// <summary>
     /// The part of each tab's text the page last reported in view.
     /// </summary>
     private readonly Dictionary<TabId, SourceRange> _views = [];
@@ -72,20 +77,24 @@ internal sealed class LivePreviewPresenter
     /// <param name="mapper">Maps the text.</param>
     /// <param name="findShown">Finds a tab's latest snapshot while it is the selected tab.</param>
     /// <param name="mapped">Takes each map once the page has it.</param>
+    /// <param name="pageModeOf">Gets how the page shows a tab.</param>
     public LivePreviewPresenter(
         IDocumentPage page,
         DocumentMapper mapper,
         Func<TabId, TabSnapshot?> findShown,
-        Action<TabId, LivePreviewMap> mapped)
+        Action<TabId, LivePreviewMap> mapped,
+        Func<TabSnapshot, PageMode> pageModeOf)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(mapper);
         ArgumentNullException.ThrowIfNull(findShown);
         ArgumentNullException.ThrowIfNull(mapped);
+        ArgumentNullException.ThrowIfNull(pageModeOf);
         this._page = page;
         this._mapper = mapper;
         this._findShown = findShown;
         this._mapped = mapped;
+        this._pageModeOf = pageModeOf;
     }
 
     #endregion Constructors
@@ -201,7 +210,7 @@ internal sealed class LivePreviewPresenter
     private async Task MapAsync(TabId tab)
     {
         TabSnapshot? snapshot = this._findShown(tab);
-        if (snapshot?.Text is not SessionText text || TabPresenter.PageModeOf(snapshot) != PageMode.LivePreview)
+        if (snapshot?.Text is not SessionText text || this._pageModeOf(snapshot) != PageMode.LivePreview)
         {
             return;
         }

@@ -5,8 +5,8 @@ using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 
 /// <summary>
-/// Saves pasted and dropped images into a tab's attachment folder: an <c>assets</c> folder beside the document (PRD
-/// IMG-9, docs/SDD.md section 4.5). The folder becomes a setting in milestone 8, and a vault's own in milestone 7.
+/// Saves pasted and dropped images into a tab's attachment folder (PRD IMG-9, docs/SDD.md section 4.5): the vault's
+/// own in an Obsidian vault, and otherwise the folder the <c>attachmentFolder</c> setting names beside the document.
 /// </summary>
 public interface IAttachments
 {

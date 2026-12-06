@@ -25,6 +25,13 @@ public interface IWorkspace
     ImmutableArray<TabSnapshot> Tabs { get; }
 
     /// <summary>
+    /// Gets a value indicating whether the tabs and their unsaved text are kept for the next start, as the
+    /// <c>restoreSession</c> setting said when the workspace started (PRD SESS-8). When they are not, quitting must
+    /// ask about unsaved changes first.
+    /// </summary>
+    bool KeepsSession { get; }
+
+    /// <summary>
     /// Opens a file in a new tab, or finds the tab that already shows it, through any link (PRD OPEN-13).
     /// </summary>
     /// <param name="path">The file's path, as the user gave it.</param>
