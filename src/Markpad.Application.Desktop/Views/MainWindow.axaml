@@ -219,10 +219,11 @@
       </StackPanel>
       <!--
         The tab strip and the New tab button take only the width they need, so the rest of the column stays title bar
-        that drags the window.
+        that drags the window. The grid is aligned left, so it is as wide as its content, and the New tab button's
+        column is sized first: when the tabs do not fit, the strip shrinks and scrolls, and the button stays beside it.
       -->
-      <DockPanel Grid.Column="1" LastChildFill="False" Margin="8,0,0,0">
-        <ListBox x:Name="Tabs" DockPanel.Dock="Left" ItemsSource="{Binding TabStrip.Tabs}"
+      <Grid Grid.Column="1" ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Margin="8,0,0,0">
+        <ListBox x:Name="Tabs" Grid.Column="0" ItemsSource="{Binding TabStrip.Tabs}"
                  SelectedItem="{Binding TabStrip.SelectedTab}" AutomationProperties.Name="Tabs"
                  ScrollViewer.HorizontalScrollBarVisibility="Hidden"
                  chrome:WindowDecorationProperties.ElementRole="User">
@@ -248,12 +249,12 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <Button DockPanel.Dock="Left" Classes="toolbar" VerticalAlignment="Center" Margin="4,0,0,0"
+        <Button Grid.Column="1" Classes="toolbar" VerticalAlignment="Center" Margin="4,0,0,0"
                 Command="{Binding Commands.NewTabCommand}" AutomationProperties.Name="New tab"
                 ToolTip.Tip="New tab (Ctrl+N)" chrome:WindowDecorationProperties.ElementRole="User">
           <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
         </Button>
-      </DockPanel>
+      </Grid>
       <StackPanel Grid.Column="2" Orientation="Horizontal">
         <!-- Every open tab, for when there are more than the strip can show, and Close all (TabListMenu shows it). -->
         <Button x:Name="TabListButton" Classes="toolbar" VerticalAlignment="Center" Margin="0,0,8,0"

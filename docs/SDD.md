@@ -1155,6 +1155,7 @@ screen was dark and the print light. Where it differs from section 4.5:
 - **A chevron at the right of the title bar lists every open tab**, as Obsidian's does, for when the strip cannot
   show them all: Close all, then each tab with a check on the selected one and a dot on unsaved ones. Close all
   closes the selected tab last, selects each unsaved tab while it asks about it, and stops at a tab the user keeps.
+  When the tabs do not fit, the strip shrinks and scrolls to the selected tab, and the New tab button stays beside it.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5), a choice of paper or margins for the PDF, and opening
   the PDF after writing it. A print dialog that is open while the tab changes keeps the preview it has.
 
