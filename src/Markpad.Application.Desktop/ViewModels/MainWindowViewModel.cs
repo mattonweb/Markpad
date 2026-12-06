@@ -410,6 +410,9 @@ internal sealed class MainWindowViewModel : ObservableObject
             case ImageInserted image:
                 _ = this.Formatting.InsertImageAsync(image);
                 break;
+            case BlockReported block:
+                this.Formatting.ShowBlock(block);
+                break;
             case ShortcutPressed shortcut:
                 this.RunShortcut(shortcut.Command);
                 break;

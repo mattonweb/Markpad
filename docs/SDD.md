@@ -518,6 +518,7 @@ malformed or of a type the host does not take.
 | Host to page | `livePreviewMap` | version, entries (section 4.4) |
 | Page to host | `visibleRange` | from, to |
 | Page to host | `mapNow` | which tab: the cursor left a line the newest map does not cover (section 4.4) |
+| Page to host | `block` | which tab, the cursor line's heading level (0 for none), when it changes |
 | Host to page | `flush` / page to host `flushed` | version (before every save) |
 | Host to page | `command` | command name (formatting, mode) |
 | Host to page | `insertText` | text, at the cursor |
@@ -988,7 +989,11 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   names does not exist yet.
 - **The toolbar is the window's**, an Avalonia bar above the page, and runs the page's commands through `command`
   messages. Its buttons take the focus when clicked so that focusing the WebView afterwards gives the editor the
-  keyboard again. The right-click menu is the page's own; cut, copy and paste are not in it, and their keys work.
+  keyboard again. As Quill's does (Matt, 2026-12-06), it offers the kind of line as one list, normal text and
+  headings 1 to 6, rather than a button for each heading, and the list shows the cursor's line as the page reports
+  it in `block` messages; a report changes the list without sending a command back. The groups (the list, inline
+  formats, blocks, inserts) sit centered over the page and wrap a group at a time. The right-click menu is the
+  page's own; cut, copy and paste are not in it, and their keys work.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
 - **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without

@@ -81,6 +81,31 @@ public sealed class PageMessageReaderTests
     }
 
     /// <summary>
+    /// Unit test to verify that the kind of line the cursor is on is read as the command that makes it.
+    /// </summary>
+    /// <param name="heading">The heading level the page sends, 0 for a line that is not a heading.</param>
+    /// <param name="expected">The name of the command expected.</param>
+    [TestMethod]
+    [DataRow(0, "Paragraph")]
+    [DataRow(1, "Heading1")]
+    [DataRow(4, "Heading4")]
+    [DataRow(6, "Heading6")]
+    public void Read_Block_ReadsFormat(int heading, string expected)
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"block\",\"tabId\":\"" + TabHex + "\",\"heading\":" + heading + "}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new BlockReported { Tab = Tab, Format = Enum.Parse<FormatCommand>(expected) },
+            message,
+            "The message should name the tab and the kind of line.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a pasted or dropped image is read with its tab, its name and its decoded bytes.
     /// </summary>
     /// <param name="name">The name field's JSON.</param>
@@ -281,6 +306,9 @@ public sealed class PageMessageReaderTests
         + "\"changes\":[{\"from\":4,\"to\":2,\"insert\":\"\"}]}")]
     [DataRow("{\"type\":\"viewState\",\"tabId\":\"" + TabHex + "\",\"cursor\":-3,\"scrollTop\":0}")]
     [DataRow("{\"type\":\"mapNow\"}")]
+    [DataRow("{\"type\":\"block\",\"tabId\":\"" + TabHex + "\",\"heading\":7}")]
+    [DataRow("{\"type\":\"block\",\"tabId\":\"" + TabHex + "\",\"heading\":-1}")]
+    [DataRow("{\"type\":\"block\",\"tabId\":\"" + TabHex + "\"}")]
     [DataRow("{\"type\":\"imageInserted\",\"tabId\":\"" + TabHex + "\",\"name\":null,\"data\":\"not base64\"}")]
     [DataRow("{\"type\":\"imageInserted\",\"tabId\":\"" + TabHex + "\",\"name\":null}")]
     public void Read_Malformed_ReturnsNull(string body)

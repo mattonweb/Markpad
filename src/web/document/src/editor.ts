@@ -11,7 +11,7 @@ import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@code
 import type { LivePreviewMapMessage, LoadMessage, TabId, TabMode, WireChange } from './bridge';
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
-import type { FormatCommand } from './formatting';
+import { headingLevelAt, type FormatCommand } from './formatting';
 import { ChangeHistory } from './history';
 import { imageInput, type PageImage } from './images';
 import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
@@ -45,6 +45,9 @@ export interface EditorHost extends PreviewHost {
 
   /** Sends an image the user pasted or dropped, for the host to save. */
   sendImage(tabId: TabId, image: PageImage): void;
+
+  /** Sends the heading level of the line the cursor is on, 0 for none, for the toolbar's block format list. */
+  sendBlock(tabId: TabId, heading: number): void;
 }
 
 /** One tab's editor state, and what the host has not heard about yet. */
@@ -89,6 +92,7 @@ export class EditorTabs {
   private batchTimer: number | undefined;
   private viewTimer: number | undefined;
   private settleTimer: number | undefined;
+  private reportedHeading: number | undefined;
   private readonly images = imageInput((image) => this.sendImage(image));
   private preferences = defaultPreferences;
 
@@ -155,6 +159,7 @@ export class EditorTabs {
       this.leaveCurrent();
       this.current = tabId;
       this.view.setState(next.state);
+      this.reportedHeading = undefined;
     }
 
     if (next.mode !== mode) {
@@ -168,6 +173,7 @@ export class EditorTabs {
     this.restoreScroll(next);
     this.view.focus();
     this.scheduleVisibleRange();
+    this.reportHeading();
   }
 
   /**
@@ -342,6 +348,10 @@ export class EditorTabs {
       this.flushForMap(tab);
     }
 
+    if (update.docChanged || update.selectionSet) {
+      this.reportHeading();
+    }
+
     if (update.docChanged || update.selectionSet || update.viewportChanged) {
       window.clearTimeout(this.viewTimer);
       this.viewTimer = window.setTimeout(() => this.sendViewState(), viewStateMilliseconds);
@@ -371,6 +381,15 @@ export class EditorTabs {
   private sendImage(image: PageImage): void {
     if (this.current !== undefined) {
       this.host.sendImage(this.current, image);
+    }
+  }
+
+  /** Tells the host the heading level of the shown tab's cursor line, when it differs from the last it heard. */
+  private reportHeading(): void {
+    const level = headingLevelAt(this.view.state);
+    if (this.current !== undefined && level !== this.reportedHeading) {
+      this.reportedHeading = level;
+      this.host.sendBlock(this.current, level);
     }
   }
 

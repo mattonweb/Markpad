@@ -1,6 +1,6 @@
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
-import { format, type FormatCommand } from './formatting';
+import { format, headingLevelAt, type FormatCommand } from './formatting';
 
 /**
  * Runs a command over a text with a selection marked by `[` and `]`, or a cursor marked by `|`.
@@ -73,5 +73,17 @@ describe('format', () => {
   it('fences the selected lines as code', () => {
     expect(run('[rows = 4]', 'codeBlock')).toBe('```\n[rows = 4]\n```');
     expect(run('|', 'codeBlock')).toBe('```\n|\n```\n');
+  });
+});
+
+describe('headingLevelAt', () => {
+  it('gives the level of the heading the cursor is on', () => {
+    const state = EditorState.create({ doc: '### Planting\nRows of beans', selection: { anchor: 5 } });
+    expect(headingLevelAt(state)).toBe(3);
+  });
+
+  it('gives 0 for a line that is not a heading', () => {
+    const state = EditorState.create({ doc: '# Garden\n#hashtag and rows', selection: { anchor: 12 } });
+    expect(headingLevelAt(state)).toBe(0);
   });
 });

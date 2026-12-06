@@ -94,6 +94,13 @@ export interface ImageInsertedMessage {
   readonly data: string;
 }
 
+/** The heading level of the line the cursor is on, 1 to 6 or 0 for none, after it changes, for the toolbar. */
+export interface BlockMessage {
+  readonly type: 'block';
+  readonly tabId: TabId;
+  readonly heading: number;
+}
+
 /** The print copy is laid out, with its images loaded and its drawings drawn: the answer to `print`. */
 export interface PrintReadyMessage {
   readonly type: 'printReady';
@@ -108,6 +115,7 @@ export type PageMessage =
   | ChangesMessage
   | FlushedMessage
   | ViewStateMessage
+  | BlockMessage
   | MapNowMessage
   | ImageInsertedMessage
   | PrintReadyMessage;

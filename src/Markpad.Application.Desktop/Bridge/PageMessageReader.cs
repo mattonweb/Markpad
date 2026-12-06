@@ -102,6 +102,8 @@ internal static class PageMessageReader
                     Cursor = new TextPosition(message.GetProperty("cursor").GetInt32()),
                     ScrollTop = new TextPosition(message.GetProperty("scrollTop").GetInt32()),
                 },
+            "block" =>
+                ReadBlock(message),
             "printReady" =>
                 new PrintReady(),
             _ =>
@@ -165,6 +167,24 @@ internal static class PageMessageReader
     {
         int version = message.GetProperty("version").GetInt32();
         return new Flushed { Tab = ReadTab(message), Version = version < 0 ? null : new TextVersion(version) };
+    }
+
+    /// <summary>
+    /// Reads the kind of line the cursor is on: a heading level from 1 to 6, or 0 for any other line.
+    /// </summary>
+    /// <param name="message">The message's root object.</param>
+    /// <returns>The message.</returns>
+    /// <exception cref="FormatException">The level is not 0 to 6.</exception>
+    private static BlockReported ReadBlock(JsonElement message)
+    {
+        int heading = message.GetProperty("heading").GetInt32();
+        if (heading is < 0 or > 6)
+        {
+            throw new FormatException("A heading level is 0 to 6.");
+        }
+
+        FormatCommand format = heading == 0 ? FormatCommand.Paragraph : FormatCommand.Heading1 + (heading - 1);
+        return new BlockReported { Tab = ReadTab(message), Format = format };
     }
 
     /// <summary>

@@ -65,6 +65,7 @@ const editors = new EditorTabs(editorElement, {
   sendVisibleRange: (tabId, from, to) => send({ type: 'visibleRange', tabId, from, to }),
   sendMapNow: (tabId) => send({ type: 'mapNow', tabId }),
   sendImage: (tabId, image) => send({ type: 'imageInserted', tabId, ...image }),
+  sendBlock: (tabId, heading) => send({ type: 'block', tabId, heading }),
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
 });

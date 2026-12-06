@@ -59,6 +59,16 @@ const headingMarker = /^#{1,6} /;
 const tableTemplate = '| Column | Column |\n| ------ | ------ |\n|        |        |\n';
 
 /**
+ * Gets the heading level of the line the main cursor is on, which the toolbar's block format list shows.
+ * @param state The editor state.
+ * @returns The level, 1 to 6, or 0 when the line is not a heading.
+ */
+export function headingLevelAt(state: EditorState): number {
+  const marker = headingMarker.exec(state.doc.lineAt(state.selection.main.head).text)?.[0];
+  return marker === undefined ? 0 : marker.length - 1;
+}
+
+/**
  * Gets the change a command makes.
  * @param state The editor state.
  * @param command The command.
