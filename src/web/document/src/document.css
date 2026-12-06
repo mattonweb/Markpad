@@ -7,11 +7,39 @@ body {
   margin: 0;
 }
 
-/* The view fills the window with its own background, in either theme, and keeps GitHub's reading width. */
+/*
+  The document reads as a page, as a word processor shows one: white paper on the light grey the window's active tab
+  and document bar share (MainWindow.axaml's MarkpadSurfaceBackground), so the three read as one surface. The page
+  keeps GitHub's reading width, and Read mode and Live Preview lay it out alike, so switching does not move the text.
+*/
+:root {
+  --markpad-surround: #f3f3f3;
+  --markpad-page-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 4px rgb(0 0 0 / 10%);
+  --markpad-page-width: min(1000px, calc(100% - 48px));
+  --markpad-page-margin: 24px;
+  --markpad-page-padding: 48px 56px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --markpad-surround: #2c2c2c;
+    --markpad-page-shadow: 0 0 0 1px #3d444d;
+  }
+}
+
+@media screen {
+  body {
+    background-color: var(--markpad-surround);
+  }
+}
+
 #read.markdown-body {
   box-sizing: border-box;
-  min-height: 100vh;
-  padding: 32px max(32px, calc((100% - 980px) / 2));
+  width: var(--markpad-page-width);
+  min-height: calc(100vh - 2 * var(--markpad-page-margin));
+  margin: var(--markpad-page-margin) auto;
+  padding: var(--markpad-page-padding);
+  box-shadow: var(--markpad-page-shadow);
 }
 
 #read.markdown-body .markpad-empty {
@@ -25,6 +53,11 @@ body {
 
 #editor .cm-editor {
   height: 100%;
+}
+
+/* Source mode and plain text are a code editor, not a page: they fill the view on the editor's own background. */
+#editor .cm-editor:not(.cm-live-preview) {
+  background-color: Canvas;
 }
 
 /* Source and plain text: the editor font and size from the user's settings, which set these properties. */
@@ -87,12 +120,23 @@ body {
   line-height: 1.5;
 }
 
+/*
+  Live Preview is the same page as the rendered view: the editor is the grey around it and its content the paper.
+  The content does not grow, so the auto margins centre it.
+*/
+#editor .cm-editor.cm-live-preview {
+  background-color: var(--markpad-surround);
+}
+
 #editor .cm-live-preview .cm-content {
   box-sizing: border-box;
-  width: 100%;
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 32px;
+  flex-grow: 0;
+  width: var(--markpad-page-width);
+  min-height: calc(100% - 2 * var(--markpad-page-margin));
+  margin: var(--markpad-page-margin) auto;
+  padding: var(--markpad-page-padding);
+  background-color: var(--bgColor-default, #ffffff);
+  box-shadow: var(--markpad-page-shadow);
 }
 
 #editor .cm-live-preview .cm-gutters {

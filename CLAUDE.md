@@ -6,7 +6,8 @@
   (Ctrl+P) and Export as PDF…, both of the tab as Read mode renders it, always in light colors. The document's
   commands moved from the tab's chevron to an Obsidian-style bar above the document, with a read/edit button and a ⋮
   menu. No project or package was added. `docs/SDD.md` section 12.9 records what differs from the design and what
-  is not built yet; the installer is the rest of milestone 9.
+  is not built yet; the installer is the rest of milestone 9. Later the same day, the document became a white page
+  on the selected tab's grey, and a chevron in the title bar lists every tab, with Close all.
 - **2026-12-05 (unattended session, Matt away): milestone 8 added shell integration and settings.**
   `Markpad.Adapter.Shell` exists (registration, restart registration, the single-instance mutex and pipe), and
   `Markpad.Adapter.Settings` now holds `settings.json` with a schema, beside `state.json`, which also keeps the

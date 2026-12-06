@@ -90,6 +90,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         WindowBars bars = new WindowBars { Tabs = this.TabStrip, Notice = this.NoticeBar };
         this.Commands = new TabCommandsViewModel(workspace, this._parts, bars, this.ShowAsync);
         this.Printing = new PrintViewModel(workspace, this._parts, bars, page, documents.Renderer);
+        this.TabList = new TabListViewModel(this.TabStrip, this.Commands.CloseTabCommand.ExecuteAsync);
         this.Menu = new AppMenuViewModel(documents.Settings, shell, this._parts.Window, this.NoticeBar, this.Commands);
         this.TabStrip.SelectionChanged += this.OnSelectionChanged;
         this.TabStrip.Reordered += (_, _) =>
@@ -132,6 +133,11 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// Gets the commands that print the selected tab and export it as PDF.
     /// </summary>
     public PrintViewModel Printing { get; }
+
+    /// <summary>
+    /// Gets the tab list behind the title bar's chevron: every open tab, and Close all.
+    /// </summary>
+    public TabListViewModel TabList { get; }
 
     /// <summary>
     /// Gets the window's menu: settings and Windows' default apps.

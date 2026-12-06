@@ -22,13 +22,13 @@
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="MarkpadChromeBackground" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="MarkpadChromeBackground" Color="#E8E8E8" />
           <SolidColorBrush x:Key="MarkpadChromeForeground" Color="#1A1A1A" />
           <SolidColorBrush x:Key="MarkpadChromeInactiveForeground" Color="#8A8A8A" />
           <SolidColorBrush x:Key="MarkpadCaptionHoverBackground" Color="#0F000000" />
           <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0A000000" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#FFF4CE" />
-          <SolidColorBrush x:Key="MarkpadTabSelectedBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MarkpadSurfaceBackground" Color="#F3F3F3" />
           <SolidColorBrush x:Key="MarkpadStartBackground" Color="#FAFAFA" />
           <SolidColorBrush x:Key="MarkpadCardBackground" Color="#FFFFFF" />
           <SolidColorBrush x:Key="MarkpadCardBorder" Color="#E3E3E3" />
@@ -40,7 +40,7 @@
           <SolidColorBrush x:Key="MarkpadCaptionHoverBackground" Color="#0FFFFFFF" />
           <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0AFFFFFF" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#433519" />
-          <SolidColorBrush x:Key="MarkpadTabSelectedBackground" Color="#2C2C2C" />
+          <SolidColorBrush x:Key="MarkpadSurfaceBackground" Color="#2C2C2C" />
           <SolidColorBrush x:Key="MarkpadStartBackground" Color="#1C1C1C" />
           <SolidColorBrush x:Key="MarkpadCardBackground" Color="#262626" />
           <SolidColorBrush x:Key="MarkpadCardBorder" Color="#333333" />
@@ -123,10 +123,10 @@
       <Setter Property="ToolTip.Tip" Value="{Binding ToolTip}" x:DataType="vm:TabViewModel" />
     </Style>
     <Style Selector="ListBox#Tabs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource MarkpadTabSelectedBackground}" />
+      <Setter Property="Background" Value="{DynamicResource MarkpadSurfaceBackground}" />
     </Style>
     <Style Selector="ListBox#Tabs ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource MarkpadTabSelectedBackground}" />
+      <Setter Property="Background" Value="{DynamicResource MarkpadSurfaceBackground}" />
     </Style>
     <Style Selector="Button.tabbutton">
       <Setter Property="Width" Value="24" />
@@ -247,6 +247,12 @@
         </Button>
       </DockPanel>
       <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <!-- Every open tab, for when there are more than the strip can show, and Close all (TabListMenu shows it). -->
+        <Button x:Name="TabListButton" Classes="toolbar" VerticalAlignment="Center" Margin="0,0,8,0"
+                IsVisible="{Binding TabStrip.HasTabs}" AutomationProperties.Name="All tabs" ToolTip.Tip="All tabs"
+                chrome:WindowDecorationProperties.ElementRole="User">
+          <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
+        </Button>
         <Button x:Name="MinimizeButton" Classes="caption" AutomationProperties.Name="Minimize" Click="OnMinimizeClick"
                 chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
           <TextBlock Text="&#xE921;" />
@@ -281,7 +287,12 @@
     -->
     <Panel>
       <views:StartView IsVisible="{Binding ShowsStartScreen}" />
-      <Grid x:Name="ContentGrid" ColumnDefinitions="240,Auto,*" IsVisible="{Binding TabStrip.HasTabs}">
+      <!--
+        Below the title bar, the outline, the document bar and the toolbar share the selected tab's grey, as the space
+        around the page does (document.css), so the tab, the bars and the page's surround read as one surface.
+      -->
+      <Grid x:Name="ContentGrid" ColumnDefinitions="240,Auto,*" IsVisible="{Binding TabStrip.HasTabs}"
+            Background="{DynamicResource MarkpadSurfaceBackground}">
         <ListBox x:Name="OutlineList" Grid.Column="0" ItemsSource="{Binding Outline.Headings}"
                  SelectedItem="{Binding Outline.SelectedHeading}"
                  Background="Transparent" AutomationProperties.Name="Outline">

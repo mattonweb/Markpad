@@ -1148,6 +1148,13 @@ screen was dark and the print light. Where it differs from section 4.5:
   mode, Export as HTML, Export as PDF, Print and Close. The chevron on the selected tab and the Source and Read
   buttons in the title bar are gone. A plain-text tab's bar has no read/edit button and no Source mode. Obsidian's
   back and forward buttons are not there, since Markpad keeps no navigation history yet.
+- **Read mode and Live Preview show the document as a page**, as a word processor does: white paper, at GitHub's
+  reading width with a shadow, on the light grey that the selected tab, the document bar, the formatting toolbar and
+  the outline share, below a darker title bar (light theme `#E8E8E8`, `#F3F3F3` and white). Source mode and plain
+  text stay a full-width editor. In the dark theme the page is GitHub's dark background on the tab's grey.
+- **A chevron at the right of the title bar lists every open tab**, as Obsidian's does, for when the strip cannot
+  show them all: Close all, then each tab with a check on the selected one and a dot on unsaved ones. Close all
+  closes the selected tab last, selects each unsaved tab while it asks about it, and stops at a tab the user keeps.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5), a choice of paper or margins for the PDF, and opening
   the PDF after writing it. A print dialog that is open while the tab changes keeps the preview it has.
 
