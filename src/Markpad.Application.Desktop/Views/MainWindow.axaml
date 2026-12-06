@@ -168,6 +168,7 @@
     <KeyBinding Gesture="Ctrl+Tab" Command="{Binding TabStrip.NextTabCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding TabStrip.PreviousTabCommand}" />
     <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding Menu.OpenSettingsCommand}" />
+    <KeyBinding Gesture="Ctrl+P" Command="{Binding Printing.PrintCommand}" />
   </Window.KeyBindings>
   <DockPanel>
     <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40" ColumnDefinitions="Auto,*,Auto,Auto"
@@ -231,6 +232,10 @@
                                 Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.SaveAsCommand}" />
                       <MenuItem Header="_Export…" ToolTip.Tip="Export as an HTML web page"
                                 Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.ExportHtmlCommand}" />
+                      <MenuItem Header="Export as P_DF…"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Printing.ExportPdfCommand}" />
+                      <MenuItem Header="_Print…" InputGesture="Ctrl+P"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Printing.PrintCommand}" />
                       <Separator />
                       <MenuItem Header="_Close" InputGesture="Ctrl+W"
                                 Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.CloseTabCommand}"

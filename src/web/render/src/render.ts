@@ -2,21 +2,23 @@
 // document's structure (docs/SDD.md section 4.1); this module never parses Markdown. The document page loads it
 // beside its own script, and exported HTML will load it too (milestone 4).
 import { highlightCode } from './code';
-import { drawDiagrams, redrawDiagrams } from './diagrams';
+import { drawDiagrams, redrawDiagrams, type DrawTarget } from './diagrams';
 import { drawMath } from './math';
 import './render.css';
 
 export { drawnSource, forgetDrawn } from './drawn';
+export type { DrawTarget } from './diagrams';
 
 /**
  * Draws math, code highlighting and diagrams under the root, skipping anything already drawn. Each library loads
  * the first time a document needs it, so a document with none of them loads none.
  * @param root The rendered HTML's container.
+ * @param target What the drawings are for: the screen, in the page's theme, or printing, in light colors.
  */
-export async function draw(root: ParentNode): Promise<void> {
+export async function draw(root: ParentNode, target: DrawTarget = 'screen'): Promise<void> {
   await drawMath(root);
   await highlightCode(root);
-  await drawDiagrams(root);
+  await drawDiagrams(root, target);
 }
 
 /**

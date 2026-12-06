@@ -1,6 +1,8 @@
 namespace Markpad.Application.Desktop.Pages;
 
 using System;
+using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -15,6 +17,16 @@ using Microsoft.Web.WebView2.Core;
 [SupportedOSPlatform("windows")]
 internal sealed class WebView2ResourceChannel
 {
+    /// <summary>
+    /// The width of A4 paper, in inches, as WebView2's print settings measure it.
+    /// </summary>
+    private const double A4Width = 8.27;
+
+    /// <summary>
+    /// The height of A4 paper, in inches.
+    /// </summary>
+    private const double A4Height = 11.69;
+
     /// <summary>
     /// Answers each request.
     /// </summary>
@@ -86,6 +98,56 @@ internal sealed class WebView2ResourceChannel
         if (this._page.Core is not null)
         {
             this._page.Core.Profile.PreferredColorScheme = scheme;
+        }
+    }
+
+    /// <summary>
+    /// Shows the print dialog with its preview of the page, as print media lays it out (PRD EXP-4). It returns at once;
+    /// the dialog prints or closes by itself.
+    /// </summary>
+    /// <returns>Whether the page exists to print.</returns>
+    public bool ShowPrintDialog()
+    {
+        if (this._page.Core is not CoreWebView2 core)
+        {
+            return false;
+        }
+
+        core.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);
+        return true;
+    }
+
+    /// <summary>
+    /// Writes the page as PDF, as print media lays it out (PRD EXP-4): on A4 where the region measures in metric and
+    /// Letter elsewhere, with backgrounds, and with the page's title, the date and the page numbers in the margins but
+    /// not the page's address, which is Markpad's own.
+    /// </summary>
+    /// <param name="path">The PDF file to write.</param>
+    /// <returns>Whether the file was written.</returns>
+    public async Task<bool> PrintToPdfAsync(string path)
+    {
+        if (this._page.Core is not CoreWebView2 core)
+        {
+            return false;
+        }
+
+        CoreWebView2PrintSettings settings = core.Environment.CreatePrintSettings();
+        settings.ShouldPrintBackgrounds = true;
+        settings.ShouldPrintHeaderAndFooter = true;
+        settings.FooterUri = string.Empty;
+        if (RegionInfo.CurrentRegion.IsMetric)
+        {
+            settings.PageWidth = A4Width;
+            settings.PageHeight = A4Height;
+        }
+
+        try
+        {
+            return await core.PrintToPdfAsync(path, settings).ConfigureAwait(true);
+        }
+        catch (Exception exception) when (exception is ArgumentException or COMException)
+        {
+            return false;
         }
     }
 

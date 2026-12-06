@@ -191,6 +191,25 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     /// <inheritdoc/>
+    public async Task<DocumentPath?> PickPdfTargetAsync(string suggestedName, string? folder)
+    {
+        FilePickerSaveOptions options = new FilePickerSaveOptions
+        {
+            Title = "Export as PDF",
+            SuggestedFileName = suggestedName,
+            SuggestedStartLocation = folder is null
+                ? null
+                : await this.StorageProvider.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
+            DefaultExtension = "pdf",
+            FileTypeChoices = [FilePickerFileTypes.Pdf],
+            ShowOverwritePrompt = true,
+        };
+        IStorageFile? file = await this.StorageProvider.SaveFilePickerAsync(options).ConfigureAwait(true);
+        string? path = file?.TryGetLocalPath();
+        return path is null ? null : new DocumentPath(path);
+    }
+
+    /// <inheritdoc/>
     public async Task<SaveChoice> AskSaveChangesAsync(string name)
     {
         SaveChangesWindow dialog = new SaveChangesWindow(name);

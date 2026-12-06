@@ -34,6 +34,14 @@ internal interface IWindowServices
     Task<DocumentPath?> PickSaveTargetAsync(string suggestedName, string? folder);
 
     /// <summary>
+    /// Asks the user where to export a document as PDF (PRD EXP-4).
+    /// </summary>
+    /// <param name="suggestedName">The file name the dialog suggests.</param>
+    /// <param name="folder">The folder the dialog starts in, or <see langword="null"/> for its own choice.</param>
+    /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
+    Task<DocumentPath?> PickPdfTargetAsync(string suggestedName, string? folder);
+
+    /// <summary>
     /// Asks whether to save a tab's changes before it closes (PRD SESS-4).
     /// </summary>
     /// <param name="name">The tab's name.</param>

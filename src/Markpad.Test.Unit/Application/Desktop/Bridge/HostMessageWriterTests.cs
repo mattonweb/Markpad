@@ -374,6 +374,33 @@ public sealed class HostMessageWriterTests
     }
 
     /// <summary>
+    /// Unit test to verify that a print message carries the document's title and HTML as written.
+    /// </summary>
+    [TestMethod]
+    public void Print_Document_CarriesTitleAndBody()
+    {
+        // Arrange (Given)
+        HtmlFragment body = new HtmlFragment("<h1 id=\"sowing\">Sowing</h1></script>");
+
+        // Act (When)
+        string script = HostMessageWriter.Print("Garden \"plan\"", body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "print",
+            ReadMember(script, "type"),
+            "The type should be print.");
+        Assert.AreEqual(
+            "Garden \"plan\"",
+            ReadMember(script, "title"),
+            "The title should arrive unchanged.");
+        Assert.AreEqual(
+            body.Value,
+            ReadMember(script, "body"),
+            "The HTML should arrive unchanged.");
+    }
+
+    /// <summary>
     /// Unit test to verify that close and flush messages carry only their type and tab.
     /// </summary>
     [TestMethod]

@@ -21,6 +21,12 @@ using Markpad.Orchestrator.Workspace.Contracts;
 internal sealed partial class DocumentView : UserControl, IDocumentPage
 {
     /// <summary>
+    /// How long the page has to lay out the print copy. A long document with many diagrams takes seconds; a page that
+    /// takes longer has stopped answering.
+    /// </summary>
+    private static readonly TimeSpan PrintTimeout = TimeSpan.FromSeconds(60);
+
+    /// <summary>
     /// Answers the page's requests, on Windows. Set by <see cref="Start"/>.
     /// </summary>
     private WebView2ResourceChannel? _channel;
@@ -39,6 +45,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// The script that hands the page the user's editor settings, sent again each time the page is ready.
     /// </summary>
     private string? _preferences;
+
+    /// <summary>
+    /// Completes when the page answers the latest <c>print</c> message.
+    /// </summary>
+    private TaskCompletionSource? _printReady;
 
     #region Constructors
 
@@ -157,6 +168,40 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         await this.RunWhenReadyAsync(HostMessageWriter.Flush(tab)).ConfigureAwait(true);
     }
 
+    /// <inheritdoc/>
+    public async Task<bool> PrepareToPrintAsync(string title, HtmlFragment body)
+    {
+        TaskCompletionSource printReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        this._printReady = printReady;
+        await this.RunWhenReadyAsync(HostMessageWriter.Print(title, body)).ConfigureAwait(true);
+        try
+        {
+            await printReady.Task.WaitAsync(PrintTimeout).ConfigureAwait(true);
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool ShowPrintDialog()
+    {
+        return OperatingSystem.IsWindows() && this._channel is not null && this._channel.ShowPrintDialog();
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> PrintToPdfAsync(DocumentPath target)
+    {
+        if (!OperatingSystem.IsWindows() || this._channel is null)
+        {
+            return false;
+        }
+
+        return await this._channel.PrintToPdfAsync(target.Value).ConfigureAwait(true);
+    }
+
     #endregion Public Methods
 
     #region Private Methods
@@ -214,14 +259,20 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <summary>
-    /// Reads a message from the page: readiness is handled here, and reported as a restart when the page loaded again;
-    /// everything else goes to the view model.
+    /// Reads a message from the page: readiness is handled here, and reported as a restart when the page loaded again,
+    /// and so is the print copy's; everything else goes to the view model.
     /// </summary>
     /// <param name="sender">The WebView.</param>
     /// <param name="e">The message.</param>
     private void OnWebMessageReceived(object? sender, WebMessageReceivedEventArgs e)
     {
         PageMessage? message = PageMessageReader.Read(e.Body ?? string.Empty);
+        if (message is PrintReady)
+        {
+            this._printReady?.TrySetResult();
+            return;
+        }
+
         if (message is PageReady)
         {
             if (this._preferences is not null)

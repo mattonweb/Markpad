@@ -102,6 +102,8 @@ internal static class PageMessageReader
                     Cursor = new TextPosition(message.GetProperty("cursor").GetInt32()),
                     ScrollTop = new TextPosition(message.GetProperty("scrollTop").GetInt32()),
                 },
+            "printReady" =>
+                new PrintReady(),
             _ =>
                 null,
         };
@@ -184,6 +186,7 @@ internal static class PageMessageReader
             "toggleMode" => new ShortcutPressed { Command = ShortcutCommand.ToggleMode },
             "toggleSource" => new ShortcutPressed { Command = ShortcutCommand.ToggleSource },
             "settings" => new ShortcutPressed { Command = ShortcutCommand.Settings },
+            "print" => new ShortcutPressed { Command = ShortcutCommand.Print },
             _ => null,
         };
     }

@@ -193,6 +193,24 @@ internal static class HostMessageWriter
         return TabScript("flush", tab);
     }
 
+    /// <summary>
+    /// Writes the script that lays out a document in the page's print copy, before the host prints it or writes it as
+    /// PDF (PRD EXP-4). The page answers <c>printReady</c>.
+    /// </summary>
+    /// <param name="title">The document's title, which the page takes as its own.</param>
+    /// <param name="body">The document's sanitized HTML, as Read mode renders it.</param>
+    /// <returns>The script.</returns>
+    public static string Print(string title, HtmlFragment body)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "print");
+            writer.WriteString("title", title);
+            writer.WriteString("body", body.Value);
+        });
+    }
+
     #endregion Public Methods
 
     #region Private Methods

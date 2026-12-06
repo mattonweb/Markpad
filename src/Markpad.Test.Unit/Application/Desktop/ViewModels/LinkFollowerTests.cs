@@ -114,6 +114,10 @@ public sealed class LinkFollowerTests
             throw new NotSupportedException();
 
         /// <inheritdoc/>
+        public Task<DocumentPath?> PickPdfTargetAsync(string suggestedName, string? folder) =>
+            throw new NotSupportedException();
+
+        /// <inheritdoc/>
         public Task<SaveChoice> AskSaveChangesAsync(string name) => throw new NotSupportedException();
 
         /// <inheritdoc/>

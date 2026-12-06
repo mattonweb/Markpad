@@ -1,11 +1,14 @@
 /*
-  The rendered view's look: GitHub's Markdown styles, KaTeX, and highlight.js's GitHub themes. Each follows Windows'
-  light or dark setting through prefers-color-scheme (PRD UI-1).
+  The rendered view's look: GitHub's Markdown styles, KaTeX, and highlight.js's GitHub themes. On screen each follows
+  Windows' light or dark setting through prefers-color-scheme (PRD UI-1). Paper is white, so printing and PDF always
+  take the light styles (PRD EXP-4): GitHub's combined sheet keeps its colors inside prefers-color-scheme queries,
+  which still match dark while printing.
 */
-@import 'github-markdown-css/github-markdown.css';
+@import 'github-markdown-css/github-markdown.css' screen;
+@import 'github-markdown-css/github-markdown-light.css' print;
 @import 'katex/dist/katex.css';
-@import 'highlight.js/styles/github.css' (prefers-color-scheme: light);
-@import 'highlight.js/styles/github-dark.css' (prefers-color-scheme: dark);
+@import 'highlight.js/styles/github.css' print, (prefers-color-scheme: light);
+@import 'highlight.js/styles/github-dark.css' screen and (prefers-color-scheme: dark);
 
 /* highlight.js themes paint their own background; GitHub's styles already paint the block's. */
 .markdown-body pre code.hljs {

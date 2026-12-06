@@ -37,6 +37,49 @@ body {
   display: none !important;
 }
 
+/*
+  Printing and PDF (PRD EXP-4) show only the print copy, in light colors on white paper. The page's own margins come
+  from the printer settings, so the copy has no padding of its own.
+*/
+#print {
+  display: none;
+}
+
+/*
+  White paper. Backgrounds print, so without this the page's margins, where the title and page numbers go, take the
+  WebView's own background, which is the window's grey.
+*/
+@page {
+  background-color: #ffffff;
+}
+
+@media print {
+  :root,
+  body {
+    color-scheme: light;
+    background-color: #ffffff;
+  }
+
+  #read,
+  #editor,
+  .markpad-menu {
+    display: none !important;
+  }
+
+  #print.markdown-body {
+    display: block;
+    padding: 0;
+  }
+
+  #print :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+
+  #print :is(img, tr, .markpad-diagram, .katex-display) {
+    break-inside: avoid;
+  }
+}
+
 /* Live Preview reads like the rendered view: GitHub's font and reading width, with no line numbers (PRD LIVE-6). */
 #editor .cm-live-preview .cm-scroller {
   font-family: inherit;

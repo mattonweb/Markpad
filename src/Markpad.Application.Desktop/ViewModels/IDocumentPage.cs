@@ -89,4 +89,28 @@ internal interface IDocumentPage
     /// <param name="tab">The tab.</param>
     /// <returns>A task that completes when the page has the message.</returns>
     Task FlushAsync(TabId tab);
+
+    /// <summary>
+    /// Lays out a document in the page's print copy, which printing and PDF show (PRD EXP-4), and waits until its
+    /// images are loaded and its drawings drawn.
+    /// </summary>
+    /// <param name="title">The document's title, which the PDF and the print dialog take.</param>
+    /// <param name="body">The document's sanitized HTML, as Read mode renders it.</param>
+    /// <returns>
+    /// <see langword="true"/> when the copy is ready; <see langword="false"/> when the page did not answer.
+    /// </returns>
+    Task<bool> PrepareToPrintAsync(string title, HtmlFragment body);
+
+    /// <summary>
+    /// Shows the print dialog for the print copy. It returns at once; the dialog prints or closes by itself.
+    /// </summary>
+    /// <returns>Whether the page can print here.</returns>
+    bool ShowPrintDialog();
+
+    /// <summary>
+    /// Writes the print copy as a PDF file.
+    /// </summary>
+    /// <param name="target">The PDF file.</param>
+    /// <returns>Whether the file was written.</returns>
+    Task<bool> PrintToPdfAsync(DocumentPath target);
 }

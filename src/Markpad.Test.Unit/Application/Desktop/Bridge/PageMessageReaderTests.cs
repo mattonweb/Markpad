@@ -44,6 +44,24 @@ public sealed class PageMessageReaderTests
     }
 
     /// <summary>
+    /// Unit test to verify that the page's answer to a print message is read.
+    /// </summary>
+    [TestMethod]
+    public void Read_PrintReady_IsPrintReady()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"printReady\"}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.IsInstanceOfType<PrintReady>(
+            message,
+            "The message should be the print copy's readiness.");
+    }
+
+    /// <summary>
     /// Unit test to verify that the page's request to map now is read with its tab.
     /// </summary>
     [TestMethod]
@@ -147,6 +165,7 @@ public sealed class PageMessageReaderTests
     [DataRow("previousTab", "PreviousTab")]
     [DataRow("toggleMode", "ToggleMode")]
     [DataRow("toggleSource", "ToggleSource")]
+    [DataRow("print", "Print")]
     public void Read_Shortcut_IsItsCommand(string name, string expected)
     {
         // Arrange (Given)

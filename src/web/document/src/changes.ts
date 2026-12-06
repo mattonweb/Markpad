@@ -52,6 +52,13 @@ export function shortcutFor(press: KeyPress): ShortcutCommand | undefined {
     return undefined;
   }
 
-  const plain: Record<string, ShortcutCommand> = { o: 'open', n: 'newTab', w: 'closeTab', ',': 'settings' };
+  // Ctrl+P goes to the host too: the browser's own print would print the page's print copy before the host fills it.
+  const plain: Record<string, ShortcutCommand> = {
+    o: 'open',
+    n: 'newTab',
+    w: 'closeTab',
+    p: 'print',
+    ',': 'settings',
+  };
   return plain[key];
 }

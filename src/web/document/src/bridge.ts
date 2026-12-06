@@ -46,7 +46,8 @@ export type ShortcutCommand =
   | 'previousTab'
   | 'toggleMode'
   | 'toggleSource'
-  | 'settings';
+  | 'settings'
+  | 'print';
 
 /** The user pressed an app shortcut while the page had focus. */
 export interface ShortcutMessage {
@@ -93,6 +94,11 @@ export interface ImageInsertedMessage {
   readonly data: string;
 }
 
+/** The print copy is laid out, with its images loaded and its drawings drawn: the answer to `print`. */
+export interface PrintReadyMessage {
+  readonly type: 'printReady';
+}
+
 /** A message the page sends. */
 export type PageMessage =
   | ReadyMessage
@@ -103,7 +109,8 @@ export type PageMessage =
   | FlushedMessage
   | ViewStateMessage
   | MapNowMessage
-  | ImageInsertedMessage;
+  | ImageInsertedMessage
+  | PrintReadyMessage;
 
 /** A tab's rendered HTML, to show in place of what the view shows now. */
 export interface RenderedMessage {
@@ -198,6 +205,16 @@ export interface PreferencesMessage {
   readonly fontSize: number;
 }
 
+/**
+ * A document's rendered HTML, to lay out in the print copy before the host prints it or writes it as PDF; the page
+ * answers `printReady`. The title becomes the page's, which the PDF and the print dialog use.
+ */
+export interface PrintMessage {
+  readonly type: 'print';
+  readonly title: string;
+  readonly body: string;
+}
+
 /** A message the host sends. */
 export type HostMessage =
   | PreferencesMessage
@@ -209,4 +226,5 @@ export type HostMessage =
   | FlushMessage
   | LivePreviewMapMessage
   | CommandMessage
-  | InsertTextMessage;
+  | InsertTextMessage
+  | PrintMessage;

@@ -10,6 +10,7 @@ import type {
   HostMessage,
   PageMessage,
   PreferencesMessage,
+  PrintMessage,
   RenderedMessage,
   SelectMessage,
   TabId,
@@ -17,6 +18,7 @@ import type {
 import { shortcutFor } from './changes';
 import { EditorTabs } from './editor';
 import { formatCommands, type FormatCommand } from './formatting';
+import { preparePrint } from './print';
 import './document.css';
 
 declare global {
@@ -35,6 +37,8 @@ const settleMilliseconds = 120;
 const view = document.getElementById('read') as HTMLElement;
 
 const editorElement = document.getElementById('editor') as HTMLElement;
+
+const printCopy = document.getElementById('print') as HTMLElement;
 
 /** Where the host serves the render package from, out of Markpad.Adapter.Markdown. Loaded at run time, not bundled. */
 const renderAddress = '/render/render.js';
@@ -104,6 +108,23 @@ function receive(message: HostMessage): void {
     case 'insertText':
       editors.insert(message.tabId, message.text);
       break;
+    case 'print':
+      void print(message);
+      break;
+  }
+}
+
+/**
+ * Lays out the print copy, then tells the host it can print. The host waits for the answer, so it is sent even when
+ * drawing fails.
+ * @param message The document's title and rendered HTML.
+ */
+async function print(message: PrintMessage): Promise<void> {
+  try {
+    document.title = message.title;
+    await preparePrint(printCopy, message.body, await renderReady);
+  } finally {
+    send({ type: 'printReady' });
   }
 }
 

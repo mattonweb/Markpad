@@ -36,6 +36,7 @@ describe('shortcutFor', () => {
     expect(shortcutFor(press('n'))).toBe('newTab');
     expect(shortcutFor(press('w'))).toBe('closeTab');
     expect(shortcutFor(press(','))).toBe('settings');
+    expect(shortcutFor(press('p'))).toBe('print');
     expect(shortcutFor(press('e'))).toBe('toggleMode');
     expect(shortcutFor(press('E', true))).toBe('toggleSource');
     expect(shortcutFor(press('Tab'))).toBe('nextTab');

@@ -54,4 +54,9 @@ internal enum ShortcutCommand
     /// Ctrl+Comma: open the settings.
     /// </summary>
     Settings,
+
+    /// <summary>
+    /// Ctrl+P: print the selected tab.
+    /// </summary>
+    Print,
 }

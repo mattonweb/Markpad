@@ -87,11 +87,9 @@ internal sealed class MainWindowViewModel : ObservableObject
             Settings = documents.Settings,
         };
         this.Formatting = new FormattingViewModel(page, this.TabStrip, documents.Attachments, this.NoticeBar);
-        this.Commands = new TabCommandsViewModel(
-            workspace,
-            this._parts,
-            new WindowBars { Tabs = this.TabStrip, Notice = this.NoticeBar },
-            this.ShowAsync);
+        WindowBars bars = new WindowBars { Tabs = this.TabStrip, Notice = this.NoticeBar };
+        this.Commands = new TabCommandsViewModel(workspace, this._parts, bars, this.ShowAsync);
+        this.Printing = new PrintViewModel(workspace, this._parts, bars, page, documents.Renderer);
         this.Menu = new AppMenuViewModel(documents.Settings, shell, this._parts.Window, this.NoticeBar, this.Commands);
         this.TabStrip.SelectionChanged += this.OnSelectionChanged;
         this.TabStrip.Reordered += (_, _) =>
@@ -129,6 +127,11 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// Gets the commands that act on files and tabs.
     /// </summary>
     public TabCommandsViewModel Commands { get; }
+
+    /// <summary>
+    /// Gets the commands that print the selected tab and export it as PDF.
+    /// </summary>
+    public PrintViewModel Printing { get; }
 
     /// <summary>
     /// Gets the window's menu: settings and Windows' default apps.
@@ -427,6 +430,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             ShortcutCommand.ToggleMode => this.Commands.ToggleModeCommand,
             ShortcutCommand.ToggleSource => this.Commands.ToggleSourceCommand,
             ShortcutCommand.Settings => this.Menu.OpenSettingsCommand,
+            ShortcutCommand.Print => this.Printing.PrintCommand,
             _ => this.Commands.OpenFileCommand,
         };
         if (action.CanExecute(null))

@@ -1112,6 +1112,39 @@ and 8:
   or a hang.
 - **Not built yet:** the status bar, the side view, autosave, and what milestone 7 left. Logging is not built.
 
+### 12.9 Milestone 9 (PDF) as built
+
+The first half of milestone 9 (2026-12-05) adds Print… (Ctrl+P) and Export as PDF… to the document menu on the
+selected tab (PRD EXP-4). The installer and the clean-machine checklist are the second half. In the window, an
+invented sample with an image, a table, a callout, math, highlighted code, a Mermaid diagram and task boxes was
+exported as PDF from Live Preview and came out as one Letter page with all of them, white paper, and the title, date
+and page number in the margins. Ctrl+P pressed in the page opened the print dialog with the same preview, and was
+cancelled. The window's theme setting could not be changed without writing the user's settings, so dark-theme printing
+was checked by printing a page with `render.css` from Edge with dark mode forced: the screen was dark and the print
+light. Where it differs from section 4.5:
+
+- **Both print the document as Read mode renders it, whatever mode its tab is in.** `PrintViewModel` flushes the
+  tab, renders its text with `DocumentRenderer`, and sends the page a `print` message with the title (the file name
+  without its extension) and the HTML. The page fills a print copy, `#print`, which only print media shows, then
+  answers `printReady` once Mermaid, KaTeX and highlight.js have drawn and every image has decoded; images there load
+  eagerly, since a hidden lazy image never loads. The host waits 60 seconds for the answer. The page takes the title
+  as its own, so the PDF's title, its header and the print dialog's suggested file name use it.
+- **The PDF comes from WebView2 directly**, through `CoreWebView2.PrintToPdfAsync` on the route A channel, not the
+  WebView's `PrintToPdfStreamAsync`, whose settings cannot print backgrounds or leave the page's address out of the
+  footer. Backgrounds print; the header has the date and title and the footer the page number. Paper is A4 where the
+  region measures in metric and Letter elsewhere; margins are WebView2's own. Print uses `ShowPrintUI` with the
+  browser's dialog, where the user picks the printer, paper and margins.
+- **Printing is always light.** `render.css` takes GitHub's combined sheet and the dark highlight.js theme for screen
+  only, and their light sheets for print, since the combined sheet's colors sit inside `prefers-color-scheme`
+  queries that still match dark while printing. Exported HTML prints light for the same reason. Mermaid draws the
+  print copy in its light theme, and never from the cache: a cached drawing repeats the ids its arrowheads point to,
+  which then find the hidden screen copy first and print no arrowheads. `@page` and the root are white, or the
+  margins print in the WebView's own background, which is the window's grey.
+- **Ctrl+P goes to the host** from the page as from the window: the browser's own print would print the print copy
+  before the host has filled it.
+- **Not built yet:** printing a plain-text tab (PRD PLAIN-5), a choice of paper or margins for the PDF, and opening
+  the PDF after writing it. A print dialog that is open while the tab changes keeps the preview it has.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
