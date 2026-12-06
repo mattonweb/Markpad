@@ -37,8 +37,11 @@ jobs:
         shell: bash
         run: |
           day=$(date -u +%Y.%m%d)
-          last=$(git tag --list "$day.*" | sed "s/^$day\.//" | grep -E '^[0-9]+$' | sort -n | tail -1)
-          tag="$day.$(( ${last:-0} + 1 ))"
+          # The highest build number already tagged today, or 0. One awk rather than grep, which exits 1 when
+          # nothing matches and would stop this step (bash runs with -e and pipefail) on the day's first release.
+          last=$(git tag --list "$day.*" \
+            | awk -F. 'NF == 3 && $3 ~ /^[0-9]+$/ && $3 + 0 > n { n = $3 + 0 } END { print n + 0 }')
+          tag="$day.$(( last + 1 ))"
           # Velopack and NuGet read versions as semantic versions, which drop the month's leading zero. The tag
           # keeps the canonical form; the two are the same version (devops-git-conventions, tags and releases).
           package=$(echo "$tag" | awk -F. '{ printf "%s.%d.%s", $1, $2, $3 }')
