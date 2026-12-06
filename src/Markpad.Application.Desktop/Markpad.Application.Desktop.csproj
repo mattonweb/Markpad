@@ -24,6 +24,7 @@
     <ProjectReference Include="..\Markpad.Adapter.Markdown\Markpad.Adapter.Markdown.csproj" />
     <ProjectReference Include="..\Markpad.Adapter.Settings\Markpad.Adapter.Settings.csproj" />
     <ProjectReference Include="..\Markpad.Adapter.Shell\Markpad.Adapter.Shell.csproj" />
+    <ProjectReference Include="..\Markpad.Adapter.Updates\Markpad.Adapter.Updates.csproj" />
     <ProjectReference Include="..\Markpad.Orchestrator.Export\Markpad.Orchestrator.Export.csproj" />
     <ProjectReference Include="..\Markpad.Orchestrator.Workspace\Markpad.Orchestrator.Workspace.csproj" />
   </ItemGroup>

@@ -79,6 +79,11 @@
       "minimum": 10000,
       "maximum": 10485760,
       "default": 1000000
+    },
+    "checkForUpdates": {
+      "description": "Look for a new version on GitHub at startup and once a day, download it, and install it when Markpad quits. Check for updates in the window menu works either way.",
+      "type": "boolean",
+      "default": true
     }
   }
 }

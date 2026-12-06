@@ -63,8 +63,9 @@ These settle disagreements about scope. A feature request that conflicts with on
    Closing a single tab with unsaved changes asks. Every one of these is tested.
 3. **Render what GitHub and Obsidian render.** Markpad supports GitHub Flavored Markdown and a named subset of
    Obsidian syntax (section 6.3), and invents no syntax of its own.
-4. **Offline and private.** Markpad makes no network request of its own. No telemetry, no update check in phase 1,
-   no diagram or math service. Remote images in a document are the one exception, and a setting turns them off.
+4. **Private.** Markpad sends nothing about the user or their documents anywhere: no telemetry, no diagram or math
+   service. It goes online for two things only, each with a setting that turns it off: the check for a new version
+   among its GitHub releases (section 6.13), and remote images in a document.
 5. **Small and fast.** One window of tabs, few settings, quick to start. A setting is added only when two reasonable
    people would want different behavior. Markpad opens files up to 10 MB and says so plainly for anything larger,
    rather than opening a huge file slowly or crashing on it.
@@ -96,7 +97,8 @@ These settle disagreements about scope. A feature request that conflicts with on
 - **Syntax highlighting for programming languages** in plain-text mode.
 - **Plugins or scripting.**
 - **Sync, accounts, cloud storage or image upload.**
-- **macOS and Linux builds.** The architecture allows them; phase 1 does not build, test or ship them.
+- **macOS and Linux releases.** The architecture allows them. Phase 1 builds a Linux package in the release
+  workflow, so the workflow is ready for it (UPD-5), but does not test or publish it; macOS is not built.
 - **Paid features and licensing.** A paid edition may come later; nothing in phase 1 depends on it.
 - **Vim key bindings, spell check, localization.** English only in phase 1, with user-facing strings kept in
   resources so translation is possible later.
@@ -297,6 +299,19 @@ restarting Windows all end the same way: the next start puts every tab back.
 | QUAL-4 | Must | Markpad writes a local log file and nothing else about the user. No telemetry. |
 | QUAL-5 | Must | The installer and app need no administrator rights, and the app runs on a Windows 11 machine with no .NET installed. |
 
+### 6.13 Releases and updates
+
+Matt's decision (2026-12-05): releases come only from a GitHub Actions workflow, and an installed Markpad keeps
+itself up to date from the repository's GitHub releases, in phase 1.
+
+| Id | Priority | Requirement |
+|---|---|---|
+| UPD-1 | Must | An installed Markpad looks for a newer release among the repository's GitHub releases shortly after it starts and then once a day, while the `checkForUpdates` setting is on, which it is by default. The request carries nothing about the user or their documents. |
+| UPD-2 | Must | Check for updates, in the window menu, looks whatever the setting says, and tells the user what it found: an update, that Markpad is the latest version, that this copy cannot update itself because the installer did not install it, or that the check failed. |
+| UPD-3 | Must | A newer release downloads in the background, then a notice says it is ready and offers Restart to update. Restarting quits Markpad as its Close button does, keeping or asking about unsaved tabs, installs the update, and starts Markpad again. |
+| UPD-4 | Must | An update the user does not restart for installs when Markpad next quits, without asking. A check or a download that fails never interrupts the user; the next check tries again. |
+| UPD-5 | Must | A release is built, tested, versioned, tagged and published by a GitHub Actions workflow that Matt runs, never from a developer's machine. It publishes the Windows installer and update packages. The workflow also builds the Linux package and keeps it with the run, unpublished, until Markpad works on Linux. |
+
 ## 7. Lessons from prior art
 
 Two MIT-licensed Markdown editors were reviewed on 2026-12-04 for what to adopt and what to avoid. No code was taken
@@ -352,6 +367,7 @@ from either.
   image, a task checkbox) without help, and the saved file differs only where they edited.
 - Installing on a clean Windows 11 machine, choosing Markpad as the default, and double-clicking a sample file works
   end to end.
+- A copy installed from one release finds the next release, downloads it, and is running it after a restart.
 - With a mix of saved, modified and untitled tabs open, in both plain text and Markdown, ending the Markpad process
   forcibly and then restarting Windows loses no text beyond the 2 seconds SESS-2 allows, and every tab comes back.
 
@@ -362,6 +378,6 @@ Decisions Matt owns. Each has a recommendation; the SDD assumes the recommendati
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Default open mode for double-click: Live Preview or Read? | Live Preview (OPEN-7). It reads like the rendered page, so a reader loses nothing, and it is the feature that brings non-technical users in. Undo and no autosave make a stray keystroke harmless. |
-| 2 | How phase 1 is installed: a zip with an in-app "register" command, an installer with updates (Velopack), or MSIX? | Velopack: per-user install, no administrator rights, and an update path later. Updates stay off in phase 1 (principle 4). Decided 2026-12-05: Velopack. |
+| 2 | How phase 1 is installed: a zip with an in-app "register" command, an installer with updates (Velopack), or MSIX? | Velopack: per-user install, no administrator rights, and an update path later. Decided 2026-12-05: Velopack, with releases from GitHub Actions and updates in phase 1 (section 6.13). |
 | 3 | Load remote images by default? | Yes, matching GitHub and Obsidian, with the setting to turn it off (GFM-11). |
 | 4 | When does Markpad offer itself as the default for `.txt`? | Once QUAL-6 (plain text under 1 second from a cold start) is met. Until then Markpad is in "Open with" for `.txt` (OPEN-2), and the default-apps command offers `.md` only. |

@@ -11,6 +11,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Markpad.Adapter.Settings.Contracts;
 using Markpad.Adapter.Shell.Contracts;
+using Markpad.Adapter.Updates.Contracts;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.Services;
 using Markpad.Application.Desktop.ViewModels;
@@ -48,7 +49,7 @@ internal sealed partial class App : Avalonia.Application
     {
         if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && this.Services is not null)
         {
-            desktop.MainWindow = this.OpenWindow(this.Services, desktop.Args ?? []);
+            desktop.MainWindow = this.OpenWindow(this.Services, desktop);
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -158,6 +159,31 @@ internal sealed partial class App : Avalonia.Application
     }
 
     /// <summary>
+    /// Checks for updates a short while after the window opens, so the check never slows the start, then once a day;
+    /// and has a downloaded update installed when Markpad quits, starting it again if the user chose to (PRD UPD-1,
+    /// UPD-3, UPD-4).
+    /// </summary>
+    /// <param name="updates">Finds, downloads and installs updates.</param>
+    /// <param name="viewModel">The window's updates.</param>
+    /// <param name="desktop">The app's lifetime, which says when Markpad quits.</param>
+    private static void KeepUpdated(
+        IAppUpdates updates,
+        UpdatesViewModel viewModel,
+        IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        DispatcherTimer daily = new DispatcherTimer { Interval = TimeSpan.FromDays(1) };
+        daily.Tick += (_, _) => _ = viewModel.CheckQuietlyAsync();
+        _ = DispatcherTimer.RunOnce(
+            () =>
+            {
+                _ = viewModel.CheckQuietlyAsync();
+                daily.Start();
+            },
+            TimeSpan.FromSeconds(10));
+        desktop.Exit += (_, _) => updates.InstallAtExit(viewModel.RestartsAfterQuit);
+    }
+
+    /// <summary>
     /// Builds the window's view model.
     /// </summary>
     /// <param name="services">The app's services.</param>
@@ -181,17 +207,23 @@ internal sealed partial class App : Avalonia.Application
             },
             window.Page,
             window,
-            new ShellServices { SettingsFile = Composition.SettingsFile(), Associations = associations });
+            new ShellServices
+            {
+                SettingsFile = Composition.SettingsFile(),
+                Associations = associations,
+                Updates = services.GetRequiredService<IAppUpdates>(),
+            });
     }
 
     /// <summary>
-    /// Builds the window and its view model, applies the settings, and starts the session.
+    /// Builds the window and its view model, applies the settings, starts the session, and keeps Markpad updated.
     /// </summary>
     /// <param name="services">The app's services.</param>
-    /// <param name="args">The command line's paths.</param>
+    /// <param name="desktop">The app's lifetime, with the command line's paths.</param>
     /// <returns>The window.</returns>
-    private MainWindow OpenWindow(ServiceProvider services, string[] args)
+    private MainWindow OpenWindow(ServiceProvider services, IClassicDesktopStyleApplicationLifetime desktop)
     {
+        string[] args = desktop.Args ?? [];
         ISettingsStore settings = services.GetRequiredService<ISettingsStore>();
         SettingsLoad load = settings.Load();
         this.RequestedThemeVariant = VariantFor(load.Settings.Theme);
@@ -216,6 +248,7 @@ internal sealed partial class App : Avalonia.Application
             JoinWindows(services, started, window, viewModel);
         }
 
+        KeepUpdated(services.GetRequiredService<IAppUpdates>(), viewModel.Menu.Updates, desktop);
         return window;
     }
 

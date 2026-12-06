@@ -10,8 +10,8 @@ using Markpad.Adapter.Shell.Contracts;
 using Markpad.Application.Desktop.Services;
 
 /// <summary>
-/// The window menu's commands that are not about documents: the settings window, and making Markpad the default app
-/// (PRD UI-2, OPEN-3).
+/// The window menu's commands that are not about documents: the settings window, making Markpad the default app, and
+/// checking for updates (PRD UI-2, OPEN-3, UPD-2).
 /// </summary>
 internal sealed partial class AppMenuViewModel : ObservableObject
 {
@@ -67,11 +67,17 @@ internal sealed partial class AppMenuViewModel : ObservableObject
         this._window = window;
         this._notice = notice;
         this._commands = commands;
+        this.Updates = new UpdatesViewModel(shell.Updates, settings, notice, window);
     }
 
     #endregion Constructors
 
     #region Properties
+
+    /// <summary>
+    /// Gets Check for updates, and the checks Markpad makes by itself.
+    /// </summary>
+    public UpdatesViewModel Updates { get; }
 
     /// <summary>
     /// Gets a value indicating whether Markpad can register itself with Windows' Default apps here.

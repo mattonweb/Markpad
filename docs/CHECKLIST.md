@@ -9,7 +9,9 @@ clean machine, and record the result at the end.
 - **A clean machine**: Windows 11, signed in as a **standard user** (not an administrator), with no .NET installed,
   no earlier Markpad, and no other Markdown editor set as the default. A virtual machine restored to a fresh snapshot
   is enough. Note the processor, memory and disk for the timings.
-- **The installer**: `MarkpadApp-win-Setup.exe`, built by `scripts/pack.ps1` (README, "Building the installer").
+- **The installer**: `MarkpadApp-win-Setup.exe` from the newest release on the repository's GitHub Releases page,
+  which the release workflow published (README, "Releases"). For the update checks, an earlier release's installer
+  too.
 - **Sample files**, invented and with nothing private in them, in an ordinary folder:
   - `sample.md`, about 100 KB, with headings, a table, a callout, math, highlighted code, a Mermaid diagram, task
     boxes, and an image in the same folder;
@@ -32,8 +34,8 @@ clean machine, and record the result at the end.
 ## Opening files (PRD OPEN-2 to OPEN-6, OPEN-10)
 
 - [ ] The window menu's "Make Markpad the default app…" opens Default apps at Markpad (PRD OPEN-3). Choosing
-  Markpad for `.md` there, then double-clicking `sample.md` in Explorer, opens it in Live Preview, rendered. This is the release
-  criterion in PRD section 8.
+  Markpad for `.md` there, then double-clicking `sample.md` in Explorer, opens it in Live Preview, rendered. This is
+  the release criterion in PRD section 8.
 - [ ] With Markpad running, double-clicking another file opens it as a tab in the same window, which comes to the
   front. Double-clicking a file that is already open selects its tab (PRD OPEN-6).
 - [ ] `notes.txt` and `server.log` open from "Open with" as plain text.
@@ -76,6 +78,19 @@ stopwatch or a screen recording, and note the first start after restarting apart
   Markpad brings back every tab, in order, with its text.
 - [ ] With "Automatically save my restartable apps and restart them when I sign back in" on (Settings > Accounts >
   Sign-in options), restarting Windows with Markpad open starts it again with its tabs.
+
+## Updates (PRD UPD-1 to UPD-4)
+
+Install an earlier release first, so a newer one exists.
+
+- [ ] About 10 seconds after Markpad starts, a notice says the newer version is ready, with Restart to update.
+- [ ] With an unsaved untitled tab open, Restart to update closes Markpad, which starts again on the newer version
+  with the tab and its text. Check for updates then says it is the latest version.
+- [ ] Install the earlier release again, wait for the notice, dismiss it, and quit. The next start is the newer
+  version, and Markpad was not started by the installer in between.
+- [ ] With Windows offline, Check for updates says it could not check; with the "Look for a new version" setting
+  off, no notice appears at startup, and Check for updates still works.
+- [ ] Open with and Default apps still point at Markpad after an update.
 
 ## Uninstall
 

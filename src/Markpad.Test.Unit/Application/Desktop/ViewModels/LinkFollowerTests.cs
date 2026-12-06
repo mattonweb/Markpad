@@ -131,6 +131,9 @@ public sealed class LinkFollowerTests
 
         /// <inheritdoc/>
         public Task<bool> LaunchAsync(FilePath path) => throw new NotSupportedException();
+
+        /// <inheritdoc/>
+        public void Close() => throw new NotSupportedException();
     }
 
     #endregion

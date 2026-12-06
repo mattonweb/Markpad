@@ -7,11 +7,13 @@ using System.Linq;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
+using Markpad.Adapter.Updates.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// The notice bar's messages: why a file did not open or save, what changed on disk, and why an image was not saved.
+/// The notice bar's messages: why a file did not open or save, what changed on disk, why an image was not saved, and
+/// what a check for updates found.
 /// </summary>
 internal static class Notices
 {
@@ -167,6 +169,38 @@ internal static class Notices
                 "Markpad did not add the image: it is larger than 50 MB.",
             _ =>
                 "Markpad could not save the image: Windows refused to write it in the assets folder.",
+        };
+    }
+
+    /// <summary>
+    /// Says that an update is downloaded and when it installs (PRD UPD-3).
+    /// </summary>
+    /// <param name="check">The check that found it.</param>
+    /// <returns>The notice.</returns>
+    public static string UpdateReady(UpdateCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        return $"Markpad {check.Version?.Value} is ready. It installs when you quit, or restart now.";
+    }
+
+    /// <summary>
+    /// Says what a check the user asked for found, when no update is ready (PRD UPD-2).
+    /// </summary>
+    /// <param name="check">The check.</param>
+    /// <returns>The notice.</returns>
+    public static string UpdateCheck(UpdateCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        return check.Status switch
+        {
+            UpdateStatus.UpToDate =>
+                $"Markpad {check.Version?.Value} is the latest version.",
+            UpdateStatus.NotInstalled =>
+                "Only Markpad installed by its installer updates itself. This copy was built or unzipped by hand.",
+            UpdateStatus.Ready =>
+                UpdateReady(check),
+            _ =>
+                "Markpad could not check for updates. Check the connection, then try again.",
         };
     }
 

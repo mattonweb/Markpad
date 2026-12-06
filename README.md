@@ -4,7 +4,7 @@ A Markdown viewer and editor for opening, editing and exporting `.md` files.
 
 - `docs/PRD.md` and `docs/SDD.md` — the phase 1 requirements and design, with the milestones that build them.
 - `docs/CHECKLIST.md` — the checks run by hand on a clean machine before a release.
-- `scripts/pack.ps1` — builds the installer.
+- `.github/workflows` — the build on every push, and the release workflow.
 - `src/Markpad.slnx` — the solution. Project names and pinned versions are in `CLAUDE.md`.
 - `src/web` — the document page and its drawing scripts, in TypeScript. `dotnet build` builds them.
 - `CLAUDE.md` — the working agreement for AI coding sessions in this repository.
@@ -58,20 +58,28 @@ cd src/web; npm run check; npm test
 
 If PowerShell refuses to run `npm` because scripts are disabled, use `npm.cmd` instead.
 
-## Building the installer
+## Installing and updating
 
-`scripts/pack.ps1` publishes Markpad for 64-bit Windows with the .NET runtime included, so it runs where no .NET is
-installed, and packs it with Velopack's `vpk`, a local .NET tool pinned in `dotnet-tools.json`. It needs what the
-build needs, Node included:
+Download `MarkpadApp-win-Setup.exe` from the newest release on this repository's Releases page. It installs Markpad
+for the current user, with no administrator rights, into `%LOCALAPPDATA%\MarkpadApp`, adds it to the Start menu,
+and registers it in Open with and Default apps. The installer is not signed yet, so Windows SmartScreen warns before
+it runs. Uninstalling from Installed apps removes the program and the registration, and keeps your tabs and
+settings.
 
-```powershell
-./scripts/pack.ps1 -Version 1.0.0
-```
+An installed Markpad looks for a newer release shortly after it starts and once a day, downloads it, and offers to
+restart into it; if you carry on, it installs when you quit. Check for updates in the window menu looks straight
+away. Turn off "Look for a new version" in Settings to stop the automatic checks. The check reads this repository's
+public releases and sends nothing about you or your documents.
 
-`artifacts\installer\MarkpadApp-win-Setup.exe` installs Markpad for the current user, with no administrator rights,
-into `%LOCALAPPDATA%\MarkpadApp`, adds it to the Start menu, and registers it in Open with and Default apps.
-Uninstalling from Installed apps removes the program and the registration, and keeps your tabs and settings. The
-installer is not signed, so Windows SmartScreen warns before it runs. Markpad does not update itself.
+## Releases
+
+Releases are made only by GitHub Actions, never from a developer's machine:
+
+- `.github/workflows/build.yml` builds and runs every test on each push to `main`.
+- `.github/workflows/release.yml`, run by hand from the Actions tab on `main`, gives the release the next version in
+  the form `YYYY.MMdd.N`, runs the build and tests, packs Markpad with [Velopack](https://velopack.io/) for Windows
+  and Linux, then tags the commit and publishes the release with the Windows installer and update packages. The
+  Linux package is kept with the workflow run and not published, since Markpad does not work on Linux yet.
 
 ## Where Markpad keeps your unsaved text
 

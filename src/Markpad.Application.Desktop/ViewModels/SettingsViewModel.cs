@@ -36,6 +36,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         this.FontFamily = settings.EditorFontFamily.Value;
         this.FontSize = settings.EditorFontSize.Pixels;
         this.AttachmentFolder = settings.AttachmentFolder.Value.Replace('\\', '/');
+        this.CheckForUpdates = settings.CheckForUpdates;
     }
 
     #endregion Constructors
@@ -106,6 +107,12 @@ internal sealed partial class SettingsViewModel : ObservableObject
     public partial string AttachmentFolder { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether Markpad looks for a new version by itself.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CheckForUpdates { get; set; }
+
+    /// <summary>
     /// Gets what keeps the settings from being saved, or an empty string when they can be.
     /// </summary>
     public string Problem
@@ -165,6 +172,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
             WordWrap = this.WordWrap,
             SourceSideView = this._original.SourceSideView,
             PreviewSizeThreshold = this._original.PreviewSizeThreshold,
+            CheckForUpdates = this.CheckForUpdates,
         };
     }
 

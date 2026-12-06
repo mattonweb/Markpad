@@ -208,6 +208,8 @@
               <MenuItem Header="Make Markpad the _default app…" Command="{Binding Menu.MakeDefaultCommand}"
                         IsVisible="{Binding Menu.CanMakeDefault}"
                         ToolTip.Tip="Register Markpad with Windows, then choose it in Default apps" />
+              <MenuItem Header="Check for _updates…" Command="{Binding Menu.Updates.CheckCommand}"
+                        ToolTip.Tip="Look for a new version of Markpad on GitHub" />
             </MenuFlyout>
           </Button.Flyout>
         </Button>
@@ -285,6 +287,8 @@
                   IsVisible="{Binding NoticeBar.OffersReload}" />
           <Button Content="Keep Mine" Command="{Binding Commands.KeepMineCommand}"
                   IsVisible="{Binding NoticeBar.OffersReload}" />
+          <Button Content="Restart to update" Command="{Binding Menu.Updates.RestartCommand}"
+                  IsVisible="{Binding NoticeBar.OffersRestart}" />
           <Button Content="Dismiss" Command="{Binding NoticeBar.DismissCommand}" />
         </StackPanel>
         <SelectableTextBlock Text="{Binding NoticeBar.Message}" TextWrapping="Wrap" VerticalAlignment="Center"

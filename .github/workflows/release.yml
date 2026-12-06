@@ -1,0 +1,144 @@
+# Makes a release of Markpad, when run by hand from main (docs/SDD.md section 12.10).
+#
+# It works out the next version in the house SortVer form, YYYY.MMdd.N (the build date in UTC and that day's
+# sequence), builds and tests, packs Markpad with Velopack for Windows and Linux, and only then tags the commit and
+# publishes the GitHub release. Installed copies of Markpad find their updates in the release's Windows files.
+# The Linux package is kept as this run's artifact and is not published: Markpad does not work on Linux yet.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_VERSION: 10.0.402
+  PACK_ID: MarkpadApp
+
+jobs:
+  version:
+    name: Work out the version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      package: ${{ steps.version.outputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: version
+        name: Next SortVer for today
+        shell: bash
+        run: |
+          day=$(date -u +%Y.%m%d)
+          last=$(git tag --list "$day.*" | sed "s/^$day\.//" | grep -E '^[0-9]+$' | sort -n | tail -1)
+          tag="$day.$(( ${last:-0} + 1 ))"
+          # Velopack and NuGet read versions as semantic versions, which drop the month's leading zero. The tag
+          # keeps the canonical form; the two are the same version (devops-git-conventions, tags and releases).
+          package=$(echo "$tag" | awk -F. '{ printf "%s.%d.%s", $1, $2, $3 }')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag (package version $package)"
+
+  test:
+    name: Build and test
+    needs: version
+    uses: ./.github/workflows/build.yml
+
+  windows:
+    name: Pack for Windows
+    needs: [version, test]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: src/web/.nvmrc
+      - run: dotnet tool restore
+      - name: Publish self-contained and ReadyToRun
+        run: >-
+          dotnet publish src/Markpad.Application.Desktop --configuration Release --runtime win-x64 --self-contained
+          -p:PublishReadyToRun=true -p:Version=${{ needs.version.outputs.package }}
+          -p:InformationalVersion=${{ needs.version.outputs.tag }} --output artifacts/publish
+      - name: Download the last release, so the pack can make a delta update from it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            dotnet vpk --skip-updates download github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --token "$GH_TOKEN" --channel win --outputDir artifacts/release
+          else
+            echo "No release yet, so this one has no delta."
+          fi
+      - name: Pack with Velopack
+        run: >-
+          dotnet vpk --skip-updates pack --runtime win-x64 --channel win --packId ${{ env.PACK_ID }}
+          --packVersion ${{ needs.version.outputs.package }} --packTitle Markpad --packAuthors "Matt Johnson"
+          --packDir artifacts/publish --mainExe Markpad.exe --shortcuts StartMenuRoot --outputDir artifacts/release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: markpad-win
+          path: artifacts/release
+          if-no-files-found: error
+
+  linux:
+    name: Pack for Linux
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: src/web/.nvmrc
+      - run: dotnet tool restore
+      - name: Publish self-contained and ReadyToRun
+        run: >-
+          dotnet publish src/Markpad.Application.Desktop --configuration Release --runtime linux-x64 --self-contained
+          -p:PublishReadyToRun=true -p:Version=${{ needs.version.outputs.package }}
+          -p:InformationalVersion=${{ needs.version.outputs.tag }} --output artifacts/publish
+      - name: Pack with Velopack
+        run: >-
+          dotnet vpk --skip-updates pack --runtime linux-x64 --channel linux --packId ${{ env.PACK_ID }}
+          --packVersion ${{ needs.version.outputs.package }} --packTitle Markpad --packAuthors "Matt Johnson"
+          --packDir artifacts/publish --mainExe Markpad --outputDir artifacts/release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: markpad-linux
+          path: artifacts/release
+          if-no-files-found: error
+
+  publish:
+    name: Tag and publish
+    needs: [version, windows, linux]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - run: dotnet tool restore
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: markpad-win
+          path: artifacts/release
+      - name: Tag the commit and publish the release with the Windows files
+        run: >-
+          dotnet vpk --skip-updates upload github --repoUrl ${{ github.server_url }}/${{ github.repository }}
+          --token ${{ github.token }} --channel win --outputDir artifacts/release --publish
+          --releaseName "Markpad ${{ needs.version.outputs.tag }}" --tag ${{ needs.version.outputs.tag }}
+          --targetCommitish ${{ github.sha }}

@@ -64,6 +64,7 @@ internal static class SettingsParser
                 static characters => new PreviewSizeThreshold(characters),
                 fallback.PreviewSizeThreshold,
                 reasons),
+            CheckForUpdates = Flag(file, SettingKeys.CheckForUpdates, fallback.CheckForUpdates, reasons),
         };
         return new SettingsLoad { Settings = settings, Issues = IssuesOf(file, reasons), Unreadable = false };
     }

@@ -2,11 +2,14 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
-- **2026-12-05: milestone 9 added the installer.** Matt chose Velopack (PRD open question 2). `scripts/pack.ps1`
-  builds `MarkpadApp-win-Setup.exe` into the gitignored `artifacts\installer`, with `vpk` as a local tool pinned in
-  `dotnet-tools.json`. The package id is `MarkpadApp` so uninstalling never deletes `%LOCALAPPDATA%\Markpad`. The
-  install hook registers Markpad and the uninstall hook unregisters it. `docs/CHECKLIST.md` is the manual checklist,
-  not yet run. No project was added. `docs/SDD.md` section 12.10 records what differs and what is not built yet.
+- **2026-12-05: milestone 9 added releases and updates.** Matt chose Velopack (PRD open question 2) and asked for
+  releases from GitHub Actions and updates in phase 1 (PRD section 6.13). The repository now has a pipeline:
+  `.github/workflows/build.yml` tests every push to `main`, and `release.yml`, which Matt runs by hand, versions,
+  packs Windows and Linux with `vpk` (pinned in `dotnet-tools.json`), tags the commit and publishes the Windows
+  release; the Linux package stays a run artifact. `Markpad.Adapter.Updates` exists, and an installed Markpad updates
+  itself from the GitHub releases. The package id is `MarkpadApp`, so uninstalling never deletes
+  `%LOCALAPPDATA%\Markpad`. `docs/CHECKLIST.md` is the manual checklist. Neither the workflows nor the checklist has
+  run. `docs/SDD.md` section 12.10 records what differs and what is not built yet.
 - **2026-12-05: milestone 9 added printing and PDF.** The document menu has Print…
   (Ctrl+P) and Export as PDF…, both of the tab as Read mode renders it, always in light colors. The document's
   commands moved from the tab's chevron to an Obsidian-style bar above the document, with a read/edit button and a ⋮
@@ -59,7 +62,8 @@ comments rather than by anything outside the repository.
 
 ## Working agreement — Matt commits; you never do
 
-All work happens on `main`. There are no feature branches, no pull requests and no pipeline. You change files in the
+All work happens on `main`. There are no feature branches and no pull requests. The pipeline is GitHub Actions: it
+builds and tests each push, and makes a release only when Matt runs the release workflow. You change files in the
 working tree, build and test, and stop. **Matt reviews the tree and makes every commit himself, under his own
 identity.** A hook (`.claude/hooks/git-guardrail`, `handback` profile) denies `git commit`, `git push`, `git merge`,
 `git rebase`, `git reset`, forced or destructive forms of the other git commands, and anything that rewrites history.
@@ -118,8 +122,9 @@ tree, decline it and say why.
 | Avalonia.Controls.WebView | 12.1.2 | `Markpad.Application.Desktop` |
 | Microsoft.Web.WebView2 | 1.0.4370.26 | `Markpad.Application.Desktop` (route A, without its WPF and WinForms parts) |
 | CommunityToolkit.Mvvm | 8.4.2 | `Markpad.Application.Desktop` |
-| Velopack | 1.2.161 | `Markpad.Application.Desktop` (the installer's hooks) |
-| vpk (local .NET tool) | 1.2.161 | `dotnet-tools.json`, run by `scripts/pack.ps1` (build only) |
+| Velopack | 1.2.161 | `Markpad.Application.Desktop` (the installer's hooks), `Markpad.Adapter.Updates` |
+| vpk (local .NET tool) | 1.2.161 | `dotnet-tools.json`, run by `.github/workflows/release.yml` (build only) |
+| GitHub Actions: checkout, setup-dotnet, setup-node, upload-artifact, download-artifact | v7.0.1, v6.1.0, v7.2.0, v7.0.2, v8.0.2, each pinned to its commit | `.github/workflows` |
 | github-markdown-css, highlight.js, katex, mermaid | 5.9.0, 11.12.0, 0.19.1, 12.4.1 | `src/web/render` |
 | morphdom | 2.7.8 | `src/web/document` |
 | codemirror, @codemirror/state, view, language, lang-markdown, commands, search | 6.0.2, 6.7.6, 6.44.2, 6.13.1, 6.5.3, 6.11.2, 6.7.3 | `src/web/document` |
@@ -130,13 +135,14 @@ tree, decline it and say why.
 
 ```
 Directory.Build.props               settings and analyzers every project shares
-dotnet-tools.json                   local .NET tools: vpk, which packs the installer
+dotnet-tools.json                   local .NET tools: vpk, which packs the releases
+.github/workflows/
+  build.yml                         builds and tests every push to main, on Windows
+  release.yml                       run by hand: versions, packs Windows and Linux, tags, publishes the Windows release
 docs/
   PRD.md                            phase 1 product requirements
   SDD.md                            phase 1 software design, with the milestones
   CHECKLIST.md                      the manual checklist for a clean machine
-scripts/
-  pack.ps1                          publishes Markpad and builds the installer into artifacts\installer (gitignored)
 src/
   Markpad.slnx                      the one solution file
   Markpad.Application.Desktop/      the Avalonia window, the document page's host and bridge, the settings window,
@@ -152,6 +158,7 @@ src/
                                     state.json (the recent files and the outline's layout)
   Markpad.Adapter.Shell/            Windows only: per-user registration, restart registration, and the
                                     single-instance mutex and pipe
+  Markpad.Adapter.Updates/          update checks against the GitHub releases, through Velopack, and installing at quit
   Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
   Markpad.Test.Integration/         tests in a real temporary folder: atomic save, junctions, the watcher, the store;
                                     and the single-instance mutex and pipe
@@ -176,7 +183,7 @@ explains the mechanism.
 | `code-csharp-standards` | House C# rules: file layout, type taxonomy, method shape, the 500-line ceiling, allowed language features. Its enforceable half is `src/.editorconfig` plus the analyzers |
 | `code-csharp-mstest` | How tests are written: naming, assertion patterns, structure |
 | `dotnet-solution-architecture` | Which projects exist and what each may reference: `{{solution}}.{{kind}}.{{name}}` naming, the four project kinds, the dependency rules, and the public surface of a class library. Read it before creating a project or adding a project reference |
-| `devops-git-conventions` | The commit-message form you draft for Matt. Its branch, pull-request and tag sections do not apply here; this repository has no branches and no pipeline |
+| `devops-git-conventions` | The commit-message form you draft for Matt, and the SortVer tag form the release workflow uses. Its branch and pull-request sections do not apply here; this repository has no branches, and the pipeline tags the commit Matt releases rather than every merge |
 
 ⛔ **Matt owns every skill. Never edit a file under `.claude/skills/`**, however wrong it looks; report the defect in
 your final message instead. Each skill there is a Windows junction to another repository, so an edit through it

@@ -6,8 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// The notice bar: one message at a time, and Reload and Keep Mine when the selected tab's file changed on disk while
-/// it had unsaved changes (PRD SAVE-5).
+/// The notice bar: one message at a time, with Reload and Keep Mine when the selected tab's file changed on disk while
+/// it had unsaved changes (PRD SAVE-5), and Restart to update when an update is ready (PRD UPD-3).
 /// </summary>
 internal sealed partial class NoticeBarViewModel : ObservableObject
 {
@@ -15,6 +15,11 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
     /// A message the bar falls back to until it is dismissed, such as the settings Markpad ignored; empty for none.
     /// </summary>
     private string _lasting = string.Empty;
+
+    /// <summary>
+    /// Whether the lasting message is an update's, which offers Restart to update.
+    /// </summary>
+    private bool _lastingOffersRestart;
 
     #region Properties
 
@@ -36,6 +41,12 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial bool OffersReload { get; private set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the bar offers Restart to update.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool OffersRestart { get; private set; }
 
     #endregion Properties
 
@@ -60,6 +71,7 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(message);
         this.Message = message.Length > 0 ? message : this._lasting;
         this.OffersReload = offersReload && message.Length > 0;
+        this.OffersRestart = message.Length == 0 && this._lastingOffersRestart;
     }
 
     /// <summary>
@@ -71,7 +83,25 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(message);
         this._lasting = message;
+        this._lastingOffersRestart = false;
         this.Show(message);
+    }
+
+    /// <summary>
+    /// Shows that an update is ready, with Restart to update, until the user dismisses it. A message showing for a
+    /// while, such as a file that changed on disk, stays until it goes, and the update's shows after it.
+    /// </summary>
+    /// <param name="message">The message.</param>
+    public void ShowUpdate(string message)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(message);
+        bool showingAWhile = this.Message.Length > 0 && this.Message != this._lasting;
+        this._lasting = message;
+        this._lastingOffersRestart = true;
+        if (!showingAWhile)
+        {
+            this.Show(string.Empty);
+        }
     }
 
     /// <summary>
@@ -95,6 +125,7 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
     private void Dismiss()
     {
         this._lasting = string.Empty;
+        this._lastingOffersRestart = false;
         this.Show(string.Empty);
     }
 

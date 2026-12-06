@@ -72,6 +72,10 @@
                AutomationProperties.Name="Folder for pasted images, beside the document" />
     </Grid>
 
+    <TextBlock Classes="heading" Text="Updates" />
+    <CheckBox IsChecked="{Binding CheckForUpdates}"
+              Content="Look for a new version at startup and once a day, and install it when Markpad quits" />
+
     <TextBlock Text="{Binding Problem}" IsVisible="{Binding !CanSave}" TextWrapping="Wrap"
                Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
     <DockPanel Margin="0,10,0,0">

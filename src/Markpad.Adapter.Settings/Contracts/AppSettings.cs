@@ -24,6 +24,7 @@ public sealed record AppSettings
         WordWrap = true,
         SourceSideView = false,
         PreviewSizeThreshold = PreviewSizeThreshold.Default,
+        CheckForUpdates = true,
     };
 
     /// <summary>
@@ -90,4 +91,10 @@ public sealed record AppSettings
     /// Gets the longest text Live Preview shows (PRD QUAL-2).
     /// </summary>
     required public PreviewSizeThreshold PreviewSizeThreshold { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether Markpad looks for a new version by itself, at startup and once a day (PRD
+    /// UPD-1). The window menu's Check for updates works either way.
+    /// </summary>
+    required public bool CheckForUpdates { get; init; }
 }

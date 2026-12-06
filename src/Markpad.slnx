@@ -4,6 +4,7 @@
     <Project Path="Markpad.Adapter.Markdown/Markpad.Adapter.Markdown.csproj" />
     <Project Path="Markpad.Adapter.Settings/Markpad.Adapter.Settings.csproj" />
     <Project Path="Markpad.Adapter.Shell/Markpad.Adapter.Shell.csproj" />
+    <Project Path="Markpad.Adapter.Updates/Markpad.Adapter.Updates.csproj" />
   </Folder>
   <Folder Name="/Deployables/">
     <Project Path="Markpad.Application.Desktop/Markpad.Application.Desktop.csproj" />

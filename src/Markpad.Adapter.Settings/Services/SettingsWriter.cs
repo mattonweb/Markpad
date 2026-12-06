@@ -76,6 +76,7 @@ internal static class SettingsWriter
             settings.PreviewSizeThreshold,
             fallback.PreviewSizeThreshold,
             static limit => limit.Characters);
+        Put(file, SettingKeys.CheckForUpdates, settings.CheckForUpdates, fallback.CheckForUpdates, Flag);
         return file.ToJsonString(Json);
     }
 

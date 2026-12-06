@@ -13,6 +13,8 @@ using Markpad.Adapter.Settings.Contracts;
 using Markpad.Adapter.Shell;
 using Markpad.Adapter.Shell.Configuration;
 using Markpad.Adapter.Shell.Contracts;
+using Markpad.Adapter.Updates;
+using Markpad.Adapter.Updates.Configuration;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.Services;
 using Markpad.Orchestrator.Export;
@@ -31,6 +33,11 @@ internal static class Composition
     /// </summary>
     private const string InstanceName = "Markpad";
 
+    /// <summary>
+    /// The GitHub repository whose releases hold Markpad's updates, which the release workflow publishes.
+    /// </summary>
+    private const string ReleasesRepository = "https://github.com/mattonweb/Markpad";
+
     #region Public Methods
 
     /// <summary>
@@ -46,6 +53,7 @@ internal static class Composition
         services.AddSettingsAdapter(CreateSettingsOptions());
         services.AddWorkspaceOrchestrator(new WorkspaceOptions { RestoreSession = ReadRestoreSession() });
         services.AddExportOrchestrator();
+        services.AddUpdatesAdapter(new UpdatesOptions { Repository = new Uri(ReleasesRepository) });
         if (OperatingSystem.IsWindows())
         {
             string program = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Markpad.exe");

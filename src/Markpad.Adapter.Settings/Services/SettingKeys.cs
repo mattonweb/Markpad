@@ -78,6 +78,11 @@ internal static class SettingKeys
     public const string PreviewSizeThreshold = "previewSizeThreshold";
 
     /// <summary>
+    /// Whether Markpad looks for a new version by itself.
+    /// </summary>
+    public const string CheckForUpdates = "checkForUpdates";
+
+    /// <summary>
     /// Every setting's key, in the order the schema lists them.
     /// </summary>
     public static readonly string[] Settings =
@@ -95,6 +100,7 @@ internal static class SettingKeys
         WordWrap,
         SourceSideView,
         PreviewSizeThreshold,
+        CheckForUpdates,
     ];
 
     /// <summary>

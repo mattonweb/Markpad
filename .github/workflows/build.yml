@@ -1,0 +1,32 @@
+# Builds Markpad and runs every test: on each push to main, and as the first step of a release (release.yml).
+# Windows only, since phase 1 runs on Windows; the release workflow also builds the Linux package.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.402
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: src/web/.nvmrc
+      - name: Build and run the .NET tests
+        run: dotnet test src/Markpad.slnx --configuration Release
+      - name: Check and test the TypeScript
+        working-directory: src/web
+        run: |
+          npm run check
+          npm test

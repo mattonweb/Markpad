@@ -30,7 +30,7 @@ with.
 | Window model | One window of tabs, one process | Matt's choice (2026-12-04), PRD section 6.7. One process owns the session store, recent files and settings without coordination between processes. |
 | Unsaved work | A session store holding every tab's unsaved text, written within 2 seconds | Matt's choice (2026-12-04), PRD SESS-1 to SESS-9. It replaces a separate crash-recovery store: a crash, a quit and a Windows restart all restore the same way. |
 | File size | 10 MB limit, checked before reading | Matt's choice (2026-12-04), PRD OPEN-10. It bounds every memory, bridge and rendering cost in this design. |
-| Packaging | Self-contained, ReadyToRun, per-user install | PRD QUAL-5. The installer is Velopack, as Matt decided PRD open question 2 (section 12.10). |
+| Packaging | Self-contained, ReadyToRun, per-user install, updated from GitHub releases | PRD QUAL-5 and section 6.13. Velopack installs and updates, as Matt decided PRD open question 2; a GitHub Actions workflow builds and publishes each release (section 12.10). |
 
 ### 1.1 Alternatives considered
 
@@ -67,6 +67,7 @@ by the milestone that first needs it (section 12), never ahead of it.
 | `Markpad.Adapter.Documents` | Adapter | Text files on disk: the size limit and text check, reading with encoding and line-ending detection, applying text changes while keeping each line's ending, atomic saving, watching for external changes, writing attachments, and the session store. |
 | `Markpad.Adapter.Settings` | Adapter | `settings.json` with per-key validation, plus app state such as recent files and window positions. |
 | `Markpad.Adapter.Shell` | Adapter | Windows shell integration: per-user handler registration, the default-apps page, restart registration, and the named pipe that forwards a file path to the running instance. The only project with Windows-only code. |
+| `Markpad.Adapter.Updates` | Adapter | Updates through Velopack: checking the repository's GitHub releases, downloading a newer one, and having it installed when Markpad quits. |
 | `Markpad.Orchestrator.Workspace` | Orchestrator | The open tabs and their document sessions across adapters: open, the edited text and its version, modified state, save (and recent files), external-change decisions, writing and restoring the session, pasted and dropped images, closing a tab. |
 | `Markpad.Orchestrator.Export` | Orchestrator | Export to HTML, as one file or a file beside a folder, with images embedded or copied, written atomically. References no UI assembly. |
 | `Markpad.Test.Unit` | Test | Unit tests for every project above. |
@@ -78,7 +79,8 @@ Application.Desktop
   ├──> Orchestrator.Export ─────> Adapter.Markdown, Adapter.Documents
   ├──> Adapter.Markdown          (rendering and Live Preview maps, one call per update)
   ├──> Adapter.Settings          (settings window)
-  └──> Adapter.Shell             (startup, registration commands)
+  ├──> Adapter.Shell             (startup, registration commands)
+  └──> Adapter.Updates           (update checks, installing at quit)
 ```
 
 No Adapter references another Adapter. Libraries from outside the solution play the Library role:
@@ -714,8 +716,8 @@ Validation is per key (PRD UI-3):
 
 Phase 1 settings: `openMode`, `newTabMode`, `restoreSession`, `theme`, `allowRemoteImages`, `attachmentFolder`,
 `autosave`, `editorFontFamily`, `editorFontSize`, `lineNumbers`, `wordWrap`, `sourceSideView`,
-`previewSizeThreshold`. The 10 MB file limit is not a setting. Each maps to a member of one
-options type per consumer.
+`previewSizeThreshold`, `checkForUpdates` (section 12.10). The 10 MB file limit is not a setting. Each maps to a
+member of one options type per consumer.
 
 ## 8. Application layer
 
@@ -1115,13 +1117,13 @@ and 8:
 ### 12.9 Milestone 9 (PDF) as built
 
 The first half of milestone 9 (2026-12-05) adds Print… (Ctrl+P) and Export as PDF… to the document menu (PRD
-EXP-4), which moves to a document bar above the document. The installer and the clean-machine checklist are the
-second half. In the window, an invented sample with an image, a table, a callout, math, highlighted code, a Mermaid
-diagram and task boxes was exported as PDF from Live Preview and came out as one Letter page with all of them, white
-paper, and the title, date and page number in the margins. Ctrl+P pressed in the page opened the print dialog with
-the same preview, and was cancelled. The window's theme setting could not be changed without writing the user's
-settings, so dark-theme printing was checked by printing a page with `render.css` from Edge with dark mode forced: the
-screen was dark and the print light. Where it differs from section 4.5:
+EXP-4), which moves to a document bar above the document. Releases, updates and the clean-machine checklist are the
+second half (section 12.10). In the window, an invented sample with an image, a table, a callout, math, highlighted
+code, a Mermaid diagram and task boxes was exported as PDF from Live Preview and came out as one Letter page with all
+of them, white paper, and the title, date and page number in the margins. Ctrl+P pressed in the page opened the
+print dialog with the same preview, and was cancelled. The window's theme setting could not be changed without
+writing the user's settings, so dark-theme printing was checked by printing a page with `render.css` from Edge with
+dark mode forced: the screen was dark and the print light. Where it differs from section 4.5:
 
 - **Both print the document as Read mode renders it, whatever mode its tab is in.** `PrintViewModel` flushes the
   tab, renders its text with `DocumentRenderer`, and sends the page a `print` message with the title (the file name
@@ -1162,37 +1164,65 @@ screen was dark and the print light. Where it differs from section 4.5:
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5), a choice of paper or margins for the PDF, and opening
   the PDF after writing it. A print dialog that is open while the tab changes keeps the preview it has.
 
-### 12.10 Milestone 9 (installer) as built
+### 12.10 Milestone 9 (releases and updates) as built
 
-The second half of milestone 9 (2026-12-05) builds the installer with Velopack, as Matt decided PRD open question 2,
-and writes the manual checklist, `docs/CHECKLIST.md`. `scripts/pack.ps1 -Version 0.9.0` published Markpad
-self-contained and ReadyToRun for 64-bit Windows and packed it into a 76 MB `MarkpadApp-win-Setup.exe`. A real HKCU
-key in the integration tests checked the registry deletes. The installer has not been run: installing on the
-development machine would move its registration, so installing, uninstalling and the rest of the checklist wait for
-a clean machine. Where it differs from section 6 and the plan:
+The second half of milestone 9 (2026-12-05) makes releases and keeps Markpad updated, as Matt decided PRD open
+question 2 and section 6.13: Velopack installs and updates Markpad, GitHub Actions builds and publishes every
+release, and an installed copy updates itself from the repository's GitHub releases. It also writes the manual
+checklist, `docs/CHECKLIST.md`. Velopack packed a 76 MB Windows installer from a local publish while this was built;
+the workflows have not run yet, and nothing has been installed: installing on the development machine would move its
+registration, so installing, updating and the rest of the checklist wait for the first release and a clean machine.
+Where it differs from section 6 and the plan:
 
+- **Two workflows.** `.github/workflows/build.yml` builds the solution and runs the .NET and TypeScript tests on
+  Windows, on each push to `main`. `.github/workflows/release.yml` runs only when Matt starts it on `main`. It works
+  out the version, runs the build workflow, publishes Markpad self-contained and ReadyToRun for `win-x64` and for
+  `linux-x64` and packs each with Velopack, then tags the commit and publishes the GitHub release with the Windows
+  files: the installer, the portable zip, the full and delta update packages, and `releases.win.json`, the feed an
+  installed copy reads. The Linux package is kept as the run's artifact: on Linux the window opens with no document,
+  since the page loads only through WebView2 (section 4.5), so it is built to keep the Linux job working, and is
+  published once the page has a Linux route. Every action is pinned to a commit.
+- **Versions are the house SortVer**, `YYYY.MMdd.N` (`devops-git-conventions`): the build date in UTC and that
+  day's sequence, which the workflow counts from the tags already there. The pipeline tags, never a person, but here
+  it tags the commit a person chose to release rather than every merge, since `main` takes Matt's commits directly.
+  Velopack reads versions as semantic versions, so the package version drops the month's leading zero (`2026.116.1`
+  for the tag `2026.0116.1`); the skill names the two forms the same version. The program carries the package form
+  as its version and the tag as its informational version.
+- **`Markpad.Adapter.Updates`** wraps Velopack's update manager, reading the repository's full releases, never its
+  prereleases, through `GithubSource` with no token. `IAppUpdates.PrepareAsync` checks and downloads in one call,
+  and a ready update is kept, so later checks report it without going online. A check never throws: anything Velopack
+  or the network throws becomes `UpdateStatus.Failed`, at the one boundary that catches `Exception`, and the next check
+  tries again. A copy not installed by Velopack (a build, or the portable zip) reports `NotInstalled` and never goes
+  online. `InstallAtExit` starts Velopack's updater, which waits for the process to end and installs silently.
+- **The window** checks 10 seconds after it opens, so the check never slows a start, then once a day, while the new
+  `checkForUpdates` setting is on (default on; in the settings window under Updates). Only a ready update shows,
+  as a notice with Restart to update, which closes the window as its Close button does, so unsaved tabs are kept or
+  asked about, then installs and starts Markpad again. Check for updates in the window menu checks whatever the
+  setting, and says what it found. An update the user leaves installs when Markpad quits, from the lifetime's `Exit`
+  event. Updates are never applied at startup.
 - **The package id is `MarkpadApp`, not `Markpad`.** Velopack installs into `%LOCALAPPDATA%\<package id>` and
   deletes that folder on uninstall, and `%LOCALAPPDATA%\Markpad` already holds the session store with the unsaved
   text, `state.json` and WebView2's profile. The two stay apart, so uninstalling keeps the user's tabs and settings.
-  The program, the shortcut and the entry in Installed apps are still named Markpad.
+  The program, the shortcut and the entry in Installed apps are still named Markpad. Updates keep the program at
+  `%LOCALAPPDATA%\MarkpadApp\current`, so the registration's path stays right across versions.
 - **`Program.Main` runs Velopack first**, before the services or the single-instance check, as Velopack requires.
   On Windows the install and update hooks register Markpad with `IFileAssociations.Register`, at the installed
   program's path, and the uninstall hook calls the new `Unregister`. Each builds its own services, and Velopack ends
   the process after the hook. A registration Windows refuses leaves Markpad installed, and the window menu registers
-  it again. Updates are off (PRD principle 4): Markpad never checks for one and applies none at startup.
+  it again.
 - **Unregistration** deletes the keys Markpad owns (both ProgIDs and `Software\Markpad`) and, from keys other
   programs share, only Markpad's own values (its `OpenWithProgids` entries and `RegisteredApplications\Markpad`),
   then tells Explorer. Missing keys and values are not errors.
 - **The shortcut is in the Start menu only**, with no desktop shortcut.
-- **`vpk` is a local .NET tool**, pinned in `dotnet-tools.json` at the repository root and restored by the script.
-  The installer and the portable zip go in `artifacts\installer`, which git ignores, with the release files an
-  update would need; nothing publishes them.
-- **Every start of a build that was not installed by Velopack** creates an empty `%LOCALAPPDATA%\velopack\velopack.log`,
-  Velopack's own; it is harmless and Markpad writes nothing else there. The portable zip runs no hooks, so a
-  portable copy registers only from the window menu.
+- **`vpk` is a local .NET tool**, pinned in `dotnet-tools.json` at the repository root, which the workflows restore.
+  There is no local script for releases. `vpk` cannot pack for Linux on Windows, so the Linux pack step is checked
+  only by the workflow.
+- **Every start of a build that was not installed by Velopack** creates an empty
+  `%LOCALAPPDATA%\velopack\velopack.log`, Velopack's own; it is harmless and Markpad writes nothing else there.
+  The portable zip runs no hooks, so a portable copy registers only from the window menu.
 - **Not built yet:** signing the installer, so SmartScreen warns before it runs (`docs/CHECKLIST.md` says to expect
-  it); an icon for the program, the shortcut and the installer; updates; and a release pipeline. The checklist has
-  not been run.
+  it); an icon for the program, the shortcut and the installer; release notes; a Linux route for the page, and so a
+  published Linux release; and macOS. The workflows and the checklist have not run.
 
 ## 13. Dependencies
 
@@ -1212,7 +1242,7 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | YamlDotNet | 18.1.0 | MIT | Adapter.Markdown (front matter) |
 | TestableIO.System.IO.Abstractions | 23.1.0 | MIT | Adapters |
 | Microsoft.Extensions.DependencyInjection, .Logging | 10.0.15, the line matching the .NET 10 runtime | MIT | All |
-| Velopack, and its `vpk` tool to build the installer | 1.2.161 | MIT | Application (PRD open question 2) |
+| Velopack, and its `vpk` tool to build the installer | 1.2.161 | MIT | Application (install hooks), Adapter.Updates; `vpk` in the release workflow |
 | MSTest, Microsoft.Extensions.TimeProvider.Testing | 4.5.3, 10.11.1 (latest on the .NET 10 line, 2026-12-05) | MIT | Tests |
 
 **Web**, shipped inside the app: the render assets in section 4.3, plus:

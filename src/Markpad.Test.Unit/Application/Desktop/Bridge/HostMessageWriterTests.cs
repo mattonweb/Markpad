@@ -60,6 +60,7 @@ public sealed class HostMessageWriterTests
             WordWrap = false,
             SourceSideView = defaults.SourceSideView,
             PreviewSizeThreshold = defaults.PreviewSizeThreshold,
+            CheckForUpdates = defaults.CheckForUpdates,
         };
 
         // Act (When)
