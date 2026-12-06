@@ -389,3 +389,82 @@ body {
     border-top-color: #3d444d;
   }
 }
+
+/*
+  The box under the link at the cursor (links.ts), drawn like the right-click menu. The editor's own tooltip style
+  sets a border and background too, so these rules name the editor's container to win over it.
+*/
+#editor .cm-tooltip.cm-link-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 480px;
+  margin-top: 4px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid #d1d9e0;
+  border-radius: 6px;
+  background-color: #ffffff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+  color: #1f2328;
+  font: 13px 'Segoe UI', sans-serif;
+}
+
+.cm-link-box-address {
+  overflow: hidden;
+  margin-right: 6px;
+  color: #59636e;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-link-box button {
+  flex: none;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #0969da;
+  font: inherit;
+}
+
+.cm-link-box button:hover,
+.cm-link-box button:focus-visible {
+  background-color: #eff2f5;
+  outline: none;
+}
+
+.cm-link-box input {
+  width: 320px;
+  padding: 4px 6px;
+  border: 1px solid #d1d9e0;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: inherit;
+  font: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  #editor .cm-tooltip.cm-link-box {
+    border-color: #3d444d;
+    background-color: #212830;
+    color: #f0f6fc;
+  }
+
+  .cm-link-box-address {
+    color: #9198a1;
+  }
+
+  .cm-link-box button {
+    color: #4493f8;
+  }
+
+  .cm-link-box button:hover,
+  .cm-link-box button:focus-visible {
+    background-color: #3d444d;
+  }
+
+  .cm-link-box input {
+    border-color: #3d444d;
+    background-color: #0d1117;
+  }
+}

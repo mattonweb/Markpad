@@ -14,6 +14,7 @@ import { formatBindings, runFormat } from './bindings';
 import { activeFormats, headingLevelAt, type ActiveFormat, type FormatCommand } from './formatting';
 import { ChangeHistory } from './history';
 import { imageInput, type PageImage } from './images';
+import { linkBox } from './links';
 import { insertBlocks, pasteInput } from './paste';
 import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
 import { livePreview, previewEffect, type PreviewHost } from './preview';
@@ -97,10 +98,11 @@ export class EditorTabs {
   private viewTimer: number | undefined;
   private settleTimer: number | undefined;
   private reportedBlock: string | undefined;
-  private readonly images = imageInput((image) => this.forShown((tabId) => this.host.sendImage(tabId, image)));
-  private readonly pastes = pasteInput((html, text) =>
-    this.forShown((tabId) => this.host.sendPaste(tabId, html, text)),
-  );
+  private readonly markdownTools = [
+    imageInput((image) => this.forShown((tabId) => this.host.sendImage(tabId, image))),
+    pasteInput((html, text) => this.forShown((tabId) => this.host.sendPaste(tabId, html, text))),
+    linkBox((href) => this.host.followLink(href)),
+  ];
   private preferences = defaultPreferences;
 
   /**
@@ -311,9 +313,9 @@ export class EditorTabs {
   private languageFor(mode: EditorMode): Extension {
     switch (mode) {
       case 'livePreview':
-        return [formatBindings, this.images, this.pastes, markdown(), livePreview(this.host)];
+        return [formatBindings, this.markdownTools, markdown(), livePreview(this.host)];
       case 'source':
-        return [formatBindings, this.images, this.pastes, markdown(), syntaxHighlighting(defaultHighlightStyle)];
+        return [formatBindings, this.markdownTools, markdown(), syntaxHighlighting(defaultHighlightStyle)];
       default:
         return [];
     }

@@ -1017,6 +1017,12 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   on when the cursor's line starts with its marker, the same test its command uses to take the marker off. The on
   state is a style class, so a screen reader does not hear it yet; the buttons are not toggle buttons, since a
   toggle button changes its own state on a click before the page answers.
+- **A small box under the link at the cursor** (added 2026-12-06, after Quill's link tooltip) shows its address,
+  with Open, which follows it as Ctrl+click does, Edit, which changes the address in a field in the box (Enter
+  saves, Escape leaves it), and Remove, which keeps the link's text. It is the page's own, in `links.ts`, and covers
+  what the editor parses as a link: `[text](address)` and `<address>`. An address with a space or a parenthesis is
+  written in angle brackets. A reference link, a wikilink and a bare address get no box, and neither does a
+  selection, so selecting text does not make it come and go.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
 - **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without
