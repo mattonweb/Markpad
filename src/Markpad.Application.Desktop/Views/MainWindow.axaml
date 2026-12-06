@@ -110,11 +110,24 @@
     <Style Selector="Button.format">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="7,6" />
+      <Setter Property="Padding" Value="6,5" />
     </Style>
+    <!--
+      Each icon is drawn in its 20 by 20 frame, at the 20 pixels it was designed for. PathIcon's own template
+      stretches a shape to fill the icon, which would make a narrow B as tall as the frame and a wide list short.
+    -->
     <Style Selector="Button.format PathIcon">
-      <Setter Property="Width" Value="18" />
-      <Setter Property="Height" Value="18" />
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Template">
+        <ControlTemplate TargetType="PathIcon">
+          <Viewbox>
+            <Canvas Width="20" Height="20">
+              <Path Data="{TemplateBinding Data}" Fill="{TemplateBinding Foreground}" />
+            </Canvas>
+          </Viewbox>
+        </ControlTemplate>
+      </Setter>
     </Style>
     <!-- The toolbar's groups: a gap before each, so the list, inline formats, blocks and inserts read apart. -->
     <Style Selector="StackPanel.formatGroup">
