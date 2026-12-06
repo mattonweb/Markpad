@@ -177,7 +177,8 @@ internal static class PageMessageReader
     }
 
     /// <summary>
-    /// Reads the kind of line the cursor is on: a heading level from 1 to 6, or 0 for any other line.
+    /// Reads the kind of line the cursor is on, a heading level from 1 to 6 or 0 for any other line, and the formats
+    /// the cursor is in, by name. A name the host does not know is left out.
     /// </summary>
     /// <param name="message">The message's root object.</param>
     /// <returns>The message.</returns>
@@ -191,7 +192,37 @@ internal static class PageMessageReader
         }
 
         FormatCommand format = heading == 0 ? FormatCommand.Paragraph : FormatCommand.Heading1 + (heading - 1);
-        return new BlockReported { Tab = ReadTab(message), Format = format };
+        ActiveFormats formats = message.GetProperty("formats").EnumerateArray()
+            .Aggregate(ActiveFormats.None, static (all, name) => all | ActiveFormat(name.GetString()));
+        return new BlockReported { Tab = ReadTab(message), Format = format, Formats = formats };
+    }
+
+    /// <summary>
+    /// Reads one format the cursor is in, by the name of the command that makes it.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The format, or none for a name the host does not know.</returns>
+    private static ActiveFormats ActiveFormat(string? name)
+    {
+        return name switch
+        {
+            "bold" =>
+                ActiveFormats.Bold,
+            "italic" =>
+                ActiveFormats.Italic,
+            "code" =>
+                ActiveFormats.Code,
+            "bulletList" =>
+                ActiveFormats.BulletList,
+            "numberedList" =>
+                ActiveFormats.NumberedList,
+            "taskList" =>
+                ActiveFormats.TaskList,
+            "quote" =>
+                ActiveFormats.Quote,
+            _ =>
+                ActiveFormats.None,
+        };
     }
 
     /// <summary>

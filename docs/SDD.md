@@ -528,7 +528,7 @@ malformed or of a type the host does not take.
 | Host to page | `livePreviewMap` | version, entries (section 4.4) |
 | Page to host | `visibleRange` | from, to |
 | Page to host | `mapNow` | which tab: the cursor left a line the newest map does not cover (section 4.4) |
-| Page to host | `block` | which tab, the cursor line's heading level (0 for none), when it changes |
+| Page to host | `block` | which tab, the cursor line's heading level (0 for none) and the formats the cursor is in, when either changes |
 | Host to page | `flush` / page to host `flushed` | version (before every save) |
 | Host to page | `command` | command name (formatting, mode) |
 | Host to page | `insertText` | text, at the cursor; whether it is Markdown blocks, which go on lines of their own |
@@ -1011,6 +1011,12 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   and Linux lack; each carries its name for screen readers and its shortcut in its tooltip. The groups (the list,
   inline formats, blocks, inserts) sit centered over the page and wrap a group at a time. The right-click menu is the
   page's own; cut, copy and paste are not in it, and their keys work.
+- **The buttons show the formats the cursor is in** (added 2026-12-06, after Quill's toolbar): the `block` message
+  also names them, and their buttons show the icon in the accent color on a light tint. Bold, italic and code come
+  from the editor's Markdown parse, so the cursor anywhere in `**two words**` is in bold. A list, task or quote is
+  on when the cursor's line starts with its marker, the same test its command uses to take the marker off. The on
+  state is a style class, so a screen reader does not hear it yet; the buttons are not toggle buttons, since a
+  toggle button changes its own state on a click before the page answers.
 - **List continuation is CodeMirror's** (`@codemirror/lang-markdown`'s Enter), and Tab and Shift+Tab indent and
   outdent anywhere outside a table (PRD EDIT-7).
 - **Tables are found by their lines**, not the editor's syntax tree, since the editor parses CommonMark without

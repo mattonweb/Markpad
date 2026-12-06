@@ -31,6 +31,7 @@
           <SolidColorBrush x:Key="MarkpadChromeInactiveForeground" Color="#8A8A8A" />
           <SolidColorBrush x:Key="MarkpadCaptionHoverBackground" Color="#0F000000" />
           <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0A000000" />
+          <SolidColorBrush x:Key="MarkpadFormatOnBackground" Color="#14000000" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#FFF4CE" />
           <SolidColorBrush x:Key="MarkpadSurfaceBackground" Color="#F3F3F3" />
           <SolidColorBrush x:Key="MarkpadStartBackground" Color="#FAFAFA" />
@@ -44,6 +45,7 @@
           <SolidColorBrush x:Key="MarkpadChromeInactiveForeground" Color="#7A7A7A" />
           <SolidColorBrush x:Key="MarkpadCaptionHoverBackground" Color="#0FFFFFFF" />
           <SolidColorBrush x:Key="MarkpadCaptionPressedBackground" Color="#0AFFFFFF" />
+          <SolidColorBrush x:Key="MarkpadFormatOnBackground" Color="#1FFFFFFF" />
           <SolidColorBrush x:Key="MarkpadNoticeBackground" Color="#433519" />
           <SolidColorBrush x:Key="MarkpadSurfaceBackground" Color="#2C2C2C" />
           <SolidColorBrush x:Key="MarkpadStartBackground" Color="#1C1C1C" />
@@ -111,6 +113,13 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="6,5" />
+    </Style>
+    <!-- A button whose format the cursor is in shows as on, its icon in the accent color, as Quill's toolbar does. -->
+    <Style Selector="Button.format.on">
+      <Setter Property="Background" Value="{DynamicResource MarkpadFormatOnBackground}" />
+    </Style>
+    <Style Selector="Button.format.on PathIcon">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
     </Style>
     <!--
       Each icon is drawn in its 20 by 20 frame, at the 20 pixels it was designed for. PathIcon's own template
@@ -407,32 +416,39 @@
             <!-- Each button shows only its icon, so its name is set for screen readers and its tooltip says it. -->
             <StackPanel Classes="formatGroup">
               <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Bold"
+                      Classes.on="{Binding Formatting.IsBold}"
                       AutomationProperties.Name="Bold" ToolTip.Tip="Bold (Ctrl+B)">
                 <PathIcon Data="{StaticResource FormatBoldIcon}" />
               </Button>
               <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Italic"
+                      Classes.on="{Binding Formatting.IsItalic}"
                       AutomationProperties.Name="Italic" ToolTip.Tip="Italic (Ctrl+I)">
                 <PathIcon Data="{StaticResource FormatItalicIcon}" />
               </Button>
               <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Code"
+                      Classes.on="{Binding Formatting.IsCode}"
                       AutomationProperties.Name="Inline code" ToolTip.Tip="Inline code (Ctrl+`)">
                 <PathIcon Data="{StaticResource FormatCodeIcon}" />
               </Button>
             </StackPanel>
             <StackPanel Classes="formatGroup">
               <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="BulletList"
+                      Classes.on="{Binding Formatting.IsBulletList}"
                       AutomationProperties.Name="Bullet list" ToolTip.Tip="Bullet list (Ctrl+Shift+8)">
                 <PathIcon Data="{StaticResource FormatBulletListIcon}" />
               </Button>
               <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="NumberedList"
+                      Classes.on="{Binding Formatting.IsNumberedList}"
                       AutomationProperties.Name="Numbered list" ToolTip.Tip="Numbered list (Ctrl+Shift+7)">
                 <PathIcon Data="{StaticResource FormatNumberedListIcon}" />
               </Button>
               <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="TaskList"
+                      Classes.on="{Binding Formatting.IsTaskList}"
                       AutomationProperties.Name="Task list" ToolTip.Tip="Task list (Ctrl+Shift+9)">
                 <PathIcon Data="{StaticResource FormatTaskListIcon}" />
               </Button>
               <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Quote"
+                      Classes.on="{Binding Formatting.IsQuote}"
                       AutomationProperties.Name="Quote" ToolTip.Tip="Quote (Ctrl+Shift+Q)">
                 <PathIcon Data="{StaticResource FormatQuoteIcon}" />
               </Button>

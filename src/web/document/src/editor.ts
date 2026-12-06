@@ -11,7 +11,7 @@ import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@code
 import type { LivePreviewMapMessage, LoadMessage, TabId, TabMode, WireChange } from './bridge';
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
-import { headingLevelAt, type FormatCommand } from './formatting';
+import { activeFormats, headingLevelAt, type ActiveFormat, type FormatCommand } from './formatting';
 import { ChangeHistory } from './history';
 import { imageInput, type PageImage } from './images';
 import { insertBlocks, pasteInput } from './paste';
@@ -50,8 +50,8 @@ export interface EditorHost extends PreviewHost {
   /** Sends a paste's HTML and plain text, for the host to write as Markdown and insert. */
   sendPaste(tabId: TabId, html: string, text: string): void;
 
-  /** Sends the heading level of the line the cursor is on, 0 for none, for the toolbar's block format list. */
-  sendBlock(tabId: TabId, heading: number): void;
+  /** Sends the cursor line's heading level, 0 for none, and the formats the cursor is in, for the toolbar. */
+  sendBlock(tabId: TabId, heading: number, formats: readonly ActiveFormat[]): void;
 }
 
 /** One tab's editor state, and what the host has not heard about yet. */
@@ -96,7 +96,7 @@ export class EditorTabs {
   private batchTimer: number | undefined;
   private viewTimer: number | undefined;
   private settleTimer: number | undefined;
-  private reportedHeading: number | undefined;
+  private reportedBlock: string | undefined;
   private readonly images = imageInput((image) => this.forShown((tabId) => this.host.sendImage(tabId, image)));
   private readonly pastes = pasteInput((html, text) =>
     this.forShown((tabId) => this.host.sendPaste(tabId, html, text)),
@@ -166,7 +166,7 @@ export class EditorTabs {
       this.leaveCurrent();
       this.current = tabId;
       this.view.setState(next.state);
-      this.reportedHeading = undefined;
+      this.reportedBlock = undefined;
     }
 
     if (next.mode !== mode) {
@@ -180,7 +180,7 @@ export class EditorTabs {
     this.restoreScroll(next);
     this.view.focus();
     this.scheduleVisibleRange();
-    this.reportHeading();
+    this.reportBlock();
   }
 
   /**
@@ -358,7 +358,7 @@ export class EditorTabs {
     }
 
     if (update.docChanged || update.selectionSet) {
-      this.reportHeading();
+      this.reportBlock();
     }
 
     if (update.docChanged || update.selectionSet || update.viewportChanged) {
@@ -393,12 +393,14 @@ export class EditorTabs {
     }
   }
 
-  /** Tells the host the heading level of the shown tab's cursor line, when it differs from the last it heard. */
-  private reportHeading(): void {
+  /** Tells the host the shown tab's cursor line heading level and formats, when they differ from the last it heard. */
+  private reportBlock(): void {
     const level = headingLevelAt(this.view.state);
-    if (this.current !== undefined && level !== this.reportedHeading) {
-      this.reportedHeading = level;
-      this.host.sendBlock(this.current, level);
+    const formats = activeFormats(this.view.state);
+    const report = [level, ...formats].join(' ');
+    if (this.current !== undefined && report !== this.reportedBlock) {
+      this.reportedBlock = report;
+      this.host.sendBlock(this.current, level, formats);
     }
   }
 

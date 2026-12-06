@@ -1,8 +1,8 @@
 // The formatting commands of the toolbar, the right-click menu and the shortcuts (PRD LIVE-7, EDIT-6). Each turns the
 // editor state into a change of ordinary Markdown that touches only the characters it means to (LIVE-5), and applied
 // twice takes the formatting off again. Plain functions over CodeMirror's state, so they test without a browser.
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { EditorSelection, type EditorState, type Line, type TransactionSpec } from '@codemirror/state';
-
 /** The commands, by the name the host and the menu send. */
 export type FormatCommand =
   | 'bold'
@@ -55,6 +55,33 @@ const quoteMarker = /^(\s*)> ?/;
 /** A heading's marker. */
 const headingMarker = /^#{1,6} /;
 
+/** A format that marks whole lines: the family of markers a line can start with, and the marker of its own kind. */
+interface LineFormat {
+  readonly family: RegExp;
+  readonly kind: RegExp;
+}
+
+/** The formats that mark whole lines. */
+const lineFormats = {
+  bulletList: { family: listMarker, kind: /^[-*+] $/ },
+  numberedList: { family: listMarker, kind: /^\d+[.)] $/ },
+  taskList: { family: listMarker, kind: /^[-*+] \[[ xX]\] $/ },
+  quote: { family: quoteMarker, kind: /^> ?$/ },
+} as const satisfies Record<string, LineFormat>;
+
+/** The formats a toolbar button shows as on when the cursor is in them. */
+export type ActiveFormat = 'bold' | 'italic' | 'code' | keyof typeof lineFormats;
+
+/** The syntax nodes of the inline formats, with the format each is. */
+const inlineFormats: ReadonlyMap<string, ActiveFormat> = new Map<string, ActiveFormat>([
+  ['StrongEmphasis', 'bold'],
+  ['Emphasis', 'italic'],
+  ['InlineCode', 'code'],
+]);
+
+/** The most time finding the formats spends parsing up to the cursor before it settles for the tree it has. */
+const parseMilliseconds = 50;
+
 /** The table a new table starts from. */
 const tableTemplate = '| Column | Column |\n| ------ | ------ |\n|        |        |\n';
 
@@ -66,6 +93,46 @@ const tableTemplate = '| Column | Column |\n| ------ | ------ |\n|        |     
 export function headingLevelAt(state: EditorState): number {
   const marker = headingMarker.exec(state.doc.lineAt(state.selection.main.head).text)?.[0];
   return marker === undefined ? 0 : marker.length - 1;
+}
+
+/**
+ * Gets the formats the main cursor is in, which the toolbar shows as on. Bold, italic and code come from the Markdown
+ * parse, so the cursor anywhere in `**two words**` is in bold. A line format is on when the cursor's line starts with
+ * its marker, which is when its command would take the marker off.
+ * @param state The editor state.
+ * @returns The formats, each once.
+ */
+export function activeFormats(state: EditorState): ActiveFormat[] {
+  const head = state.selection.main.head;
+  const found = new Set<ActiveFormat>();
+  const tree = ensureSyntaxTree(state, head, parseMilliseconds) ?? syntaxTree(state);
+  const innermost = tree.resolveInner(head, -1);
+  for (let node: typeof innermost | null = innermost; node !== null; node = node.parent) {
+    const inline = inlineFormats.get(node.name);
+    if (inline !== undefined) {
+      found.add(inline);
+    }
+  }
+
+  const text = state.doc.lineAt(head).text;
+  for (const [name, lineFormat] of Object.entries(lineFormats)) {
+    if (startsWith(text, lineFormat)) {
+      found.add(name as ActiveFormat);
+    }
+  }
+
+  return [...found];
+}
+
+/**
+ * Tells whether a line starts with a line format's own marker, after any indent.
+ * @param text The line's text.
+ * @param lineFormat The format.
+ * @returns Whether it does.
+ */
+function startsWith(text: string, lineFormat: LineFormat): boolean {
+  const match = lineFormat.family.exec(text);
+  return match !== null && lineFormat.kind.test(match[0].slice(match[1]?.length ?? 0));
 }
 
 /**
@@ -85,13 +152,13 @@ export function format(state: EditorState, command: FormatCommand): TransactionS
     case 'paragraph':
       return setHeading(state, 0);
     case 'bulletList':
-      return toggleLines(state, listMarker, /^[-*+] $/, () => '- ');
+      return toggleLines(state, lineFormats.bulletList, () => '- ');
     case 'numberedList':
-      return toggleLines(state, listMarker, /^\d+[.)] $/, (index) => `${index + 1}. `);
+      return toggleLines(state, lineFormats.numberedList, (index) => `${index + 1}. `);
     case 'taskList':
-      return toggleLines(state, listMarker, /^[-*+] \[[ xX]\] $/, () => '- [ ] ');
+      return toggleLines(state, lineFormats.taskList, () => '- [ ] ');
     case 'quote':
-      return toggleLines(state, quoteMarker, /^> ?$/, () => '> ');
+      return toggleLines(state, lineFormats.quote, () => '> ');
     case 'link':
       return wrapLink(state, '[', 'link', 'https://');
     case 'image':
@@ -213,20 +280,18 @@ function setHeading(state: EditorState, level: number): TransactionSpec | null {
  * Starts each line the selection touches with a marker, replacing another marker of the same family, or takes the
  * marker off when every line already has it.
  * @param state The editor state.
- * @param family Matches the family's markers, with the indent first.
- * @param kind Matches a marker of this command's kind, without its indent.
+ * @param lineFormat The command's format: its family of markers, and its own marker.
  * @param markerFor Gives the marker for the line at an index.
  * @returns The change.
  */
 function toggleLines(
   state: EditorState,
-  family: RegExp,
-  kind: RegExp,
+  lineFormat: LineFormat,
   markerFor: (index: number) => string,
 ): TransactionSpec {
   const lines = selectedLines(state);
-  const found = lines.map((line) => family.exec(line.text));
-  const off = found.every((match) => match !== null && kind.test(match[0].slice(match[1]?.length ?? 0)));
+  const found = lines.map((line) => lineFormat.family.exec(line.text));
+  const off = lines.every((line) => startsWith(line.text, lineFormat));
   const changes = lines.map((line, index) => {
     const match = found[index];
     const indent = match?.[1]?.length ?? 0;

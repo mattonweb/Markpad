@@ -102,11 +102,14 @@ export interface PasteMessage {
   readonly text: string;
 }
 
-/** The heading level of the line the cursor is on, 1 to 6 or 0 for none, after it changes, for the toolbar. */
+/** The cursor line's heading level and the formats the cursor is in, after either changes, for the toolbar. */
 export interface BlockMessage {
   readonly type: 'block';
   readonly tabId: TabId;
+  /** The heading level, 1 to 6, or 0 for none. */
   readonly heading: number;
+  /** The formats, by their commands' names: bold, italic, code, bulletList, numberedList, taskList, quote. */
+  readonly formats: readonly string[];
 }
 
 /** The print copy is laid out, with its images loaded and its drawings drawn: the answer to `print`. */

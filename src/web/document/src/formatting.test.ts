@@ -1,6 +1,7 @@
+import { markdown } from '@codemirror/lang-markdown';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
-import { format, headingLevelAt, type FormatCommand } from './formatting';
+import { activeFormats, format, headingLevelAt, type FormatCommand } from './formatting';
 
 /**
  * Runs a command over a text with a selection marked by `[` and `]`, or a cursor marked by `|`.
@@ -85,5 +86,44 @@ describe('headingLevelAt', () => {
   it('gives 0 for a line that is not a heading', () => {
     const state = EditorState.create({ doc: '# Garden\n#hashtag and rows', selection: { anchor: 12 } });
     expect(headingLevelAt(state)).toBe(0);
+  });
+});
+
+describe('activeFormats', () => {
+  /**
+   * Gets the formats at a cursor marked by `|`, in Markdown as the editor parses it.
+   * @param marked The text with its cursor marked.
+   * @returns The formats, sorted.
+   */
+  function formatsAt(marked: string): string[] {
+    const cursor = marked.indexOf('|');
+    const extensions = [markdown()];
+    const state = EditorState.create({ doc: marked.replace('|', ''), selection: { anchor: cursor }, extensions });
+    return activeFormats(state).sort();
+  }
+
+  it('finds bold anywhere inside it, with italic inside that', () => {
+    expect(formatsAt('Sow **two *ro|ws* of** beans')).toEqual(['bold', 'italic']);
+  });
+
+  it('finds code', () => {
+    expect(formatsAt('Run `d|ig` first')).toEqual(['code']);
+  });
+
+  it('finds nothing in plain text', () => {
+    expect(formatsAt('Sow **beans** n|ow')).toEqual([]);
+  });
+
+  it('finds a bullet list item, but not a task as a bullet', () => {
+    expect(formatsAt('- Bea|ns')).toEqual(['bulletList']);
+    expect(formatsAt('- [ ] Bea|ns')).toEqual(['taskList']);
+  });
+
+  it('finds an indented numbered item', () => {
+    expect(formatsAt('1. Beans\n   2. Pe|as')).toEqual(['numberedList']);
+  });
+
+  it('finds a quote', () => {
+    expect(formatsAt('> Rows of **bea|ns**')).toEqual(['bold', 'quote']);
   });
 });

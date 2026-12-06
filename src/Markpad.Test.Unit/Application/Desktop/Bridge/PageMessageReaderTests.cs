@@ -93,16 +93,37 @@ public sealed class PageMessageReaderTests
     public void Read_Block_ReadsFormat(int heading, string expected)
     {
         // Arrange (Given)
-        string body = "{\"type\":\"block\",\"tabId\":\"" + TabHex + "\",\"heading\":" + heading + "}";
+        string body = "{\"type\":\"block\",\"tabId\":\"" + TabHex + "\",\"heading\":" + heading + ",\"formats\":[]}";
 
         // Act (When)
         PageMessage? message = PageMessageReader.Read(body);
 
         // Assert (Then)
         Assert.AreEqual(
-            new BlockReported { Tab = Tab, Format = Enum.Parse<FormatCommand>(expected) },
+            new BlockReported { Tab = Tab, Format = Enum.Parse<FormatCommand>(expected), Formats = ActiveFormats.None },
             message,
             "The message should name the tab and the kind of line.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that the formats the cursor is in are read by name, and a name the host does not know is
+    /// left out.
+    /// </summary>
+    [TestMethod]
+    public void Read_BlockFormats_ReadsKnownFormats()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"block\",\"tabId\":\"" + TabHex
+            + "\",\"heading\":0,\"formats\":[\"bold\",\"quote\",\"sparkle\"]}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            ActiveFormats.Bold | ActiveFormats.Quote,
+            (message as BlockReported)?.Formats,
+            "Bold and quote should be read, and the unknown name left out.");
     }
 
     /// <summary>

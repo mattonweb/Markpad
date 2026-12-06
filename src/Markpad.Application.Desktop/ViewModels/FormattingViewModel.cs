@@ -117,19 +117,70 @@ internal sealed partial class FormattingViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Gets the formats the cursor is in, as the page last reported them for the selected tab. Their buttons show as
+    /// on. CommunityToolkit.Mvvm's source generator requires the partial property.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBold), nameof(IsItalic), nameof(IsCode), nameof(IsBulletList))]
+    [NotifyPropertyChangedFor(nameof(IsNumberedList), nameof(IsTaskList), nameof(IsQuote))]
+    public partial ActiveFormats Formats { get; private set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the cursor is in bold text.
+    /// </summary>
+    public bool IsBold => this.Formats.HasFlag(ActiveFormats.Bold);
+
+    /// <summary>
+    /// Gets a value indicating whether the cursor is in italic text.
+    /// </summary>
+    public bool IsItalic => this.Formats.HasFlag(ActiveFormats.Italic);
+
+    /// <summary>
+    /// Gets a value indicating whether the cursor is in inline code.
+    /// </summary>
+    public bool IsCode => this.Formats.HasFlag(ActiveFormats.Code);
+
+    /// <summary>
+    /// Gets a value indicating whether the cursor is on an item of a bullet list.
+    /// </summary>
+    public bool IsBulletList => this.Formats.HasFlag(ActiveFormats.BulletList);
+
+    /// <summary>
+    /// Gets a value indicating whether the cursor is on an item of a numbered list.
+    /// </summary>
+    public bool IsNumberedList => this.Formats.HasFlag(ActiveFormats.NumberedList);
+
+    /// <summary>
+    /// Gets a value indicating whether the cursor is on a task.
+    /// </summary>
+    public bool IsTaskList => this.Formats.HasFlag(ActiveFormats.TaskList);
+
+    /// <summary>
+    /// Gets a value indicating whether the cursor is on a quote's line.
+    /// </summary>
+    public bool IsQuote => this.Formats.HasFlag(ActiveFormats.Quote);
+
     #endregion Public Properties
 
     #region Public Methods
 
     /// <summary>
-    /// Shows the kind of line the cursor is on, when the page reports it for the selected tab.
+    /// Shows the kind of line the cursor is on and the formats it is in, when the page reports them for the selected
+    /// tab.
     /// </summary>
     /// <param name="block">The page's report.</param>
     public void ShowBlock(BlockReported block)
     {
         ArgumentNullException.ThrowIfNull(block);
+        if (this._tabs.SelectedTab?.Id != block.Tab)
+        {
+            return;
+        }
+
+        this.Formats = block.Formats;
         BlockFormatItem? shown = Blocks.FirstOrDefault(item => item.Command == block.Format);
-        if (shown is not null && this._tabs.SelectedTab?.Id == block.Tab && shown != this._block)
+        if (shown is not null && shown != this._block)
         {
             this._block = shown;
             this.OnPropertyChanged(nameof(this.BlockFormat));

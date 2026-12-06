@@ -59,7 +59,8 @@ public sealed class FormattingViewModelTests
         formatting.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         // Act (When)
-        formatting.ShowBlock(new BlockReported { Tab = tab.Id, Format = FormatCommand.Heading3 });
+        formatting.ShowBlock(
+            new BlockReported { Tab = tab.Id, Format = FormatCommand.Heading3, Formats = ActiveFormats.None });
 
         // Assert (Then)
         Assert.AreEqual(
@@ -76,7 +77,7 @@ public sealed class FormattingViewModelTests
     }
 
     /// <summary>
-    /// Unit test to verify that a report for a tab that is not selected leaves the list as it was.
+    /// Unit test to verify that a report for a tab that is not selected leaves the list and the buttons as they were.
     /// </summary>
     [TestMethod]
     public void ShowBlock_OtherTab_KeepsShown()
@@ -89,13 +90,51 @@ public sealed class FormattingViewModelTests
         FormattingViewModel formatting = Create(page, strip);
 
         // Act (When)
-        formatting.ShowBlock(new BlockReported { Tab = other.Id, Format = FormatCommand.Heading1 });
+        formatting.ShowBlock(
+            new BlockReported { Tab = other.Id, Format = FormatCommand.Heading1, Formats = ActiveFormats.Bold });
 
         // Assert (Then)
         Assert.AreEqual(
             FormatCommand.Paragraph,
             formatting.BlockFormat?.Command,
             "The list should still show normal text.");
+        Assert.IsFalse(
+            formatting.IsBold,
+            "Bold should still show as off.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that the formats the page reports for the selected tab show their buttons as on, and only
+    /// those.
+    /// </summary>
+    [TestMethod]
+    public void ShowBlock_Formats_ShowsTheirButtonsOn()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+        TabViewModel tab = strip.Add(Snapshot());
+        strip.SelectedTab = tab;
+        FormattingViewModel formatting = Create(new RecordingPage(), strip);
+        ActiveFormats formats = ActiveFormats.Bold | ActiveFormats.Quote;
+
+        // Act (When)
+        formatting.ShowBlock(new BlockReported { Tab = tab.Id, Format = FormatCommand.Paragraph, Formats = formats });
+
+        // Assert (Then)
+        bool[] shown =
+        [
+            formatting.IsBold,
+            formatting.IsItalic,
+            formatting.IsCode,
+            formatting.IsBulletList,
+            formatting.IsNumberedList,
+            formatting.IsTaskList,
+            formatting.IsQuote,
+        ];
+        CollectionAssert.AreEqual(
+            new[] { true, false, false, false, false, false, true },
+            shown,
+            "Only Bold and Quote should show as on.");
     }
 
     /// <summary>
