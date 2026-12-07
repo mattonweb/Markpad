@@ -373,7 +373,8 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
 
     /// <summary>
     /// Flushes the page's last edits to a tab, then asks whether to save them when the tab has unsaved changes and
-    /// is not an empty untitled tab (PRD SESS-4).
+    /// is not an empty untitled tab (PRD SESS-4). A restored tab never shown loads its kept text first, so Save has
+    /// the text to write.
     /// </summary>
     /// <param name="tab">The tab.</param>
     /// <returns><see langword="true"/> when the tab may close.</returns>
@@ -381,6 +382,11 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     {
         await this._parts.Presenter.FlushAsync(tab.Id).ConfigureAwait(true);
         TabSnapshot? snapshot = this.Find(tab.Id);
+        if (snapshot is not null && snapshot.Modified && snapshot.Text is null)
+        {
+            snapshot = await this._workspace.LoadAsync(tab.Id).ConfigureAwait(true);
+        }
+
         if (snapshot is null || !snapshot.Modified || (snapshot.Path is null && snapshot.Text?.Value.Length == 0))
         {
             return true;

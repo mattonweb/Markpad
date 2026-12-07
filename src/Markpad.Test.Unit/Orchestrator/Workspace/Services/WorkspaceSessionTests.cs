@@ -140,6 +140,43 @@ public sealed class WorkspaceSessionTests
     }
 
     /// <summary>
+    /// Unit test to verify that a restored tab not yet loaded counts as modified when it had unsaved text, and not
+    /// when it had none, so its dot shows and closing it asks first (PRD SESS-4, SESS-6).
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task RestoreAsync_UnsavedTabNotSelected_IsModifiedBeforeLoading()
+    {
+        // Arrange (Given)
+        IWorkspace workspace = this._provider!.GetRequiredService<IWorkspace>();
+        TabSnapshot note = (await workspace.OpenAsync(DocumentsAdapterTestHost.Note, TabMode.Source)).Tab!;
+        TabSnapshot untitled = workspace.CreateUntitled(TabMode.PlainText);
+        workspace.Edit(untitled.Id, untitled.Version, Insert("Water the seedlings"));
+        TabSnapshot empty = workspace.CreateUntitled(TabMode.PlainText);
+        workspace.Arrange([untitled.Id, empty.Id, note.Id], note.Id);
+        await workspace.FlushAsync();
+        IWorkspace restarted = this.Restart();
+
+        // Act (When)
+        await restarted.RestoreAsync();
+
+        // Assert (Then)
+        TabSnapshot kept = restarted.Tabs[0];
+        Assert.IsNull(
+            kept.Text,
+            "The tab with unsaved text should not be loaded until it is selected.");
+        Assert.IsTrue(
+            kept.Modified,
+            "The tab with unsaved text should count as modified before it loads.");
+        Assert.IsFalse(
+            restarted.Tabs[1].Modified,
+            "An empty untitled tab should not count as modified.");
+        Assert.IsFalse(
+            restarted.Tabs[2].Modified,
+            "The file's tab should not count as modified.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a restored tab with unsaved text whose file changed while Markpad was closed shows
     /// the bar (PRD SESS-5).
     /// </summary>

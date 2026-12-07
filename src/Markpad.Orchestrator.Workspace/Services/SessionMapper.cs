@@ -52,7 +52,7 @@ internal static class SessionMapper
             Cursor = session.Cursor,
             ScrollTop = session.ScrollTop,
             Hash = session.Hash,
-            Unsaved = session.Text is null ? session.HadUnsavedText : session.Modified,
+            Unsaved = session.Modified,
         };
     }
 

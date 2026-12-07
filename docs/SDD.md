@@ -680,7 +680,9 @@ It lives in `%LOCALAPPDATA%\Markpad\Session\`, which Windows does not roam or sy
   quit.
 - **Restoring** (PRD SESS-1, SESS-5, SESS-6). At startup `Orchestrator.Workspace` reads `session.json` and recreates
   the tab strip. Only the selected tab's text is read at startup, from its `tabs/` file or from disk. Each other tab is
-  read when first selected. A restored tab with a path goes through the external-change table in section 5.5.
+  read when first selected. A restored tab with a path goes through the external-change table in section 5.5. Until
+  it is read, a tab counts as modified when `session.json` says it had unsaved text, so it shows its dot, and
+  closing it, or quitting with restore turned off, reads its text and asks about saving as for any other tab.
 - **Turning it off** (PRD SESS-8). With `restoreSession` false, the store is not written. Quitting then asks about
   each tab with unsaved changes, and nothing comes back at the next start.
 - **Restart after a Windows restart** (PRD SESS-9). `Adapter.Shell` registers Markpad with Windows' application

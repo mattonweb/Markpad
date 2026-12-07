@@ -96,11 +96,24 @@ internal sealed record DocumentSession
 
     /// <summary>
     /// Gets a value indicating whether the text differs from the text last loaded or saved. An untitled tab is
-    /// modified once it has any text. Strings compare their lengths before their characters.
+    /// modified once it has any text, and a restored tab not yet loaded is modified when its store says it had unsaved
+    /// text, so the tab shows its dot and closing it asks first. Strings compare their lengths before their
+    /// characters.
     /// </summary>
-    public bool Modified => this.Text is not null && (this.Baseline is null
-        ? this.Text.Text.Value.Length > 0
-        : this.Text.Text != this.Baseline.Text || !this.Text.LineEndings.Equals(this.Baseline.LineEndings));
+    public bool Modified
+    {
+        get
+        {
+            if (this.Text is null)
+            {
+                return this.HadUnsavedText;
+            }
+
+            return this.Baseline is null
+                ? this.Text.Text.Value.Length > 0
+                : this.Text.Text != this.Baseline.Text || !this.Text.LineEndings.Equals(this.Baseline.LineEndings);
+        }
+    }
 
     /// <summary>
     /// Gets the format a save writes.
