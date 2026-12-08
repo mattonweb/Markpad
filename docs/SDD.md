@@ -1263,6 +1263,21 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   canvas. The page writes to the clipboard itself with `navigator.clipboard`, during the click, so nothing goes
   through the host. In the window the buttons showed in place and the copies were checked with the page's
   clipboard functions replaced by recorders; a copy to the real clipboard was not made, to keep the user's.
+- **A slash menu in Live Preview** (added 2026-12-07, PRD LIVE-10) is a completion source, `slash.ts`, beside the
+  headings' in `completions.ts`, which now lists every source the editor has: CodeMirror's autocompletion takes one
+  list of sources, and a second `autocompletion` extension with its own list does not combine with the first. The
+  menu opens when the text before the cursor is `/` and letters, at the start of a line with nothing after the
+  cursor, outside fenced and indented code, HTML and comments, and only where Live Preview adds the `slashMenu`
+  facet. Its items keep their order while the filter matches them equally. Choosing one removes the `/` and its
+  letters and runs the toolbar's command in the same change, so one undo takes both back; callout (`> [!note]`),
+  math, Mermaid and the rule, which the toolbar lacks, are inserted as the toolbar inserts a table, with the cursor
+  inside and no sample content. Image removes the text and asks the host for a file, as the right-click menu does.
+  Two fixes to the toolbar's commands came with it: a block put on an empty line just under text now gets a blank
+  line before it, which kept a rule from turning the text above into a heading, and a heading or list marker put on
+  an empty line now leaves the cursor after it. The completion list, the headings' included, is drawn like the
+  right-click menu, in the window's font, with each block's Markdown at the right. In the window, a slash on a new
+  tab listed every block in order, `/rul`, `/h2`, `/cal` and `/merm` inserted their blocks with the cursor in place,
+  and a slash inside the Mermaid fence or in Source mode opened nothing.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 

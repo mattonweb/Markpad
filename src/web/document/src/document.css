@@ -504,3 +504,66 @@ body {
     background-color: #3d444d;
   }
 }
+
+/*
+  The completion list (completions.ts): the slash menu and the headings a link can point to, drawn like the
+  right-click menu. The editor's own style sets a monospace font, a short list and a blue selection, so these rules
+  name the editor's container to win over it.
+*/
+#editor .cm-tooltip.cm-tooltip-autocomplete {
+  padding: 4px;
+  border: 1px solid #d1d9e0;
+  border-radius: 6px;
+  background-color: #ffffff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
+
+#editor .cm-tooltip-autocomplete > ul {
+  min-width: 240px;
+  max-height: 320px;
+  font: 13px 'Segoe UI', sans-serif;
+}
+
+#editor .cm-tooltip-autocomplete > ul > li {
+  padding: 4px 12px;
+  border-radius: 4px;
+  color: #1f2328;
+}
+
+#editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background-color: #eff2f5;
+  color: #1f2328;
+}
+
+#editor .cm-completionMatchedText {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#editor .cm-completionDetail {
+  margin-left: 16px;
+  float: right;
+  color: #59636e;
+  font: 12px ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-style: normal;
+}
+
+@media (prefers-color-scheme: dark) {
+  #editor .cm-tooltip.cm-tooltip-autocomplete {
+    border-color: #3d444d;
+    background-color: #212830;
+  }
+
+  #editor .cm-tooltip-autocomplete > ul > li,
+  #editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+    color: #f0f6fc;
+  }
+
+  #editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+    background-color: #3d444d;
+  }
+
+  #editor .cm-completionDetail {
+    color: #9198a1;
+  }
+}

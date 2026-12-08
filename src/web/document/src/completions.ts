@@ -1,0 +1,41 @@
+// Every completion the editor offers, in one place. CodeMirror's autocompletion takes one list of sources for the
+// whole editor, and two `autocompletion` extensions that each set their own list do not combine, so a new source is
+// added here rather than in a module of its own. Markdown's own completions, such as HTML tags, stay off.
+import { autocompletion } from '@codemirror/autocomplete';
+import type { Extension } from '@codemirror/state';
+import type { TabId } from './bridge';
+import type { EditorHost } from './editorHost';
+import { completeHeading } from './headings';
+import { completeSlash } from './slash';
+
+export { slashMenu } from './slash';
+
+/** What the completions ask of the host. */
+export type CompletionHost = Pick<EditorHost, 'headingsOf' | 'sendPickImage'>;
+
+/**
+ * Gets the editor's completions: the headings while a link to one is typed (`headings.ts`), and in Live Preview the
+ * blocks after a slash that starts an empty line (`slash.ts`).
+ * @param host Gets the host, which gives the shown tab's headings and answers the slash menu's Image with a file
+ * dialog; a getter, since the editor builds its tools before it holds the host.
+ * @param shown Gets the shown tab, if any.
+ * @returns The extension.
+ */
+export function markdownCompletion(host: () => CompletionHost, shown: () => TabId | undefined): Extension {
+  return autocompletion({
+    override: [
+      (context) => {
+        const tabId = shown();
+        return completeHeading(context, tabId === undefined ? [] : host().headingsOf(tabId));
+      },
+      (context) =>
+        completeSlash(context, () => {
+          const tabId = shown();
+          if (tabId !== undefined) {
+            host().sendPickImage(tabId);
+          }
+        }),
+    ],
+    icons: false,
+  });
+}

@@ -196,6 +196,7 @@ Source.
 | LIVE-7 | Must | A formatting toolbar and the right-click menu offer bold, italic, heading level, bullet list, numbered list, task list, quote, link, image, table and code block, so no syntax has to be typed. Each inserts or removes ordinary Markdown. |
 | LIVE-8 | Should | Inside a table, Tab and Shift+Tab move between cells; commands add and remove rows and columns. Only the table being edited is realigned. |
 | LIVE-9 | Should | Typing Markdown shortcuts still works for people who know them: `# ` starts a heading, `- ` a list, `**` around a word makes it bold. |
+| LIVE-10 | Should | Typing `/` at the start of an empty line lists blocks to insert: heading, bullet, numbered and task list, quote, callout, code block, math block, Mermaid diagram, table, image and horizontal rule, narrowed by the letters typed after it. Choosing one replaces the `/` and those letters with the block's ordinary Markdown, as LIVE-7's commands do. A `/` inside code stays text. Live Preview only. |
 
 **Source mode and common editing**
 

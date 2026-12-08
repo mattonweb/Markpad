@@ -1,13 +1,7 @@
 // Offers the document's headings while a link to one is typed: after `](#` in a Markdown link, the anchor Markdig
 // gives the heading, and after `[[#` in a wikilink, the heading's text, as Obsidian links a heading. The host sends
 // the headings, with Markdig's anchors, so a link the editor completes is one the rendered page can follow.
-import {
-  autocompletion,
-  type Completion,
-  type CompletionContext,
-  type CompletionResult,
-} from '@codemirror/autocomplete';
-import type { Extension } from '@codemirror/state';
+import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import type { HeadingsMessage, TabId } from './bridge';
 
 /** One heading a link can point to. */
@@ -112,14 +106,4 @@ export function completeHeading(context: CompletionContext, headings: readonly H
 
   const options = headingOptions(headings, link);
   return options.length === 0 ? null : { from: context.pos - link.typed.length, options, filter: false };
-}
-
-/**
- * Offers headings while a link to one is typed. It is the editor's only completion: Markdown's own, such as HTML
- * tags, stays off.
- * @param headings Gets the shown tab's headings.
- * @returns The extension.
- */
-export function headingCompletion(headings: () => readonly Heading[]): Extension {
-  return autocompletion({ override: [(context) => completeHeading(context, headings())], icons: false });
 }

@@ -44,6 +44,11 @@ describe('format', () => {
     expect(run('Seed |plan', 'heading2')).toBe('## Seed |plan');
     expect(run('## Seed |plan', 'heading3')).toBe('### Seed |plan');
     expect(run('### Seed |plan', 'heading3')).toBe('Seed |plan');
+  });
+
+  it('puts the cursor after a marker it starts an empty line with', () => {
+    expect(run('Beds\n|', 'heading2')).toBe('Beds\n## |');
+    expect(run('|', 'taskList')).toBe('- [ ] |');
     expect(run('# Seed |plan', 'paragraph')).toBe('Seed |plan');
   });
 
@@ -69,6 +74,13 @@ describe('format', () => {
 
   it('inserts a table after the line, with a blank line between', () => {
     expect(run('Be|ds', 'table')).toBe('Beds\n\n| [Column] | Column |\n| ------ | ------ |\n|        |        |\n');
+  });
+
+  it('puts a table on an empty line under text after a blank line, and on one under a blank line in place', () => {
+    expect(run('Beds\n|', 'table')).toBe('Beds\n\n| [Column] | Column |\n| ------ | ------ |\n|        |        |\n');
+    expect(run('Beds\n\n|\nRows', 'table')).toBe(
+      'Beds\n\n| [Column] | Column |\n| ------ | ------ |\n|        |        |\n\nRows',
+    );
   });
 
   it('fences the selected lines as code', () => {

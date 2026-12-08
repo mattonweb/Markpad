@@ -2,7 +2,7 @@
 // editor state into a change of ordinary Markdown that touches only the characters it means to (LIVE-5), and applied
 // twice takes the formatting off again. Plain functions over CodeMirror's state, so they test without a browser.
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
-import { EditorSelection, type EditorState, type Line, type TransactionSpec } from '@codemirror/state';
+import { type ChangeSpec, EditorSelection, type EditorState, type Line, type TransactionSpec } from '@codemirror/state';
 /** The commands, by the name the host and the menu send. */
 export type FormatCommand =
   | 'bold'
@@ -269,7 +269,7 @@ function setHeading(state: EditorState, level: number): TransactionSpec | null {
     .map((line) => ({ line, marker: headingMarker.exec(line.text)?.[0] ?? '' }))
     .map(({ line, marker }) => ({ from: line.from, to: line.from + marker.length, insert: off ? '' : prefix }))
     .filter((change) => state.sliceDoc(change.from, change.to) !== change.insert);
-  return changes.length === 0 ? null : { changes, scrollIntoView: true };
+  return changes.length === 0 ? null : markLines(state, changes);
 }
 
 /**
@@ -295,7 +295,19 @@ function toggleLines(
     const to = line.from + (match?.[0].length ?? indent);
     return { from, to, insert: off ? '' : markerFor(index) };
   });
-  return { changes, scrollIntoView: true };
+  return markLines(state, changes);
+}
+
+/**
+ * Gets the change that puts markers at the start of lines or takes them off, with a cursor where a marker goes in
+ * moved after it, so the text typed next on an empty line follows its `# ` or `- `.
+ * @param state The editor state.
+ * @param changes The markers' changes.
+ * @returns The change.
+ */
+function markLines(state: EditorState, changes: readonly ChangeSpec[]): TransactionSpec {
+  const changeSet = state.changes(changes);
+  return { changes: changeSet, selection: state.selection.map(changeSet, 1), scrollIntoView: true };
 }
 
 /**
@@ -318,16 +330,17 @@ function wrapLink(state: EditorState): TransactionSpec {
 
 /**
  * Inserts a block on lines of its own after the cursor's line, with a blank line between it and any text, and
- * selects part of it.
+ * selects part of it. On an empty line it takes the line's place, after a blank line of its own when text is just
+ * above, which would otherwise take a rule for a heading's underline or a table for its paragraph's lines.
  * @param state The editor state.
  * @param block The block, ending with a line break.
  * @param selectFrom Where the selection starts in the block.
  * @param selectTo Where it ends.
  * @returns The change.
  */
-function insertBlock(state: EditorState, block: string, selectFrom: number, selectTo: number): TransactionSpec {
+export function insertBlock(state: EditorState, block: string, selectFrom: number, selectTo: number): TransactionSpec {
   const line = state.doc.lineAt(state.selection.main.head);
-  const before = line.length === 0 ? '' : '\n\n';
+  const before = separatorBefore(state, line);
   const at = line.length === 0 ? line.from : line.to;
   const start = at + before.length;
   return {
@@ -335,6 +348,22 @@ function insertBlock(state: EditorState, block: string, selectFrom: number, sele
     selection: EditorSelection.range(start + selectFrom, start + selectTo),
     scrollIntoView: true,
   };
+}
+
+/**
+ * Gets what goes before a block inserted on a line: a blank line after a line of text, one line break on an empty
+ * line just under text, and nothing on an empty line under a blank one or at the top.
+ * @param state The editor state.
+ * @param line The line.
+ * @returns The line breaks.
+ */
+function separatorBefore(state: EditorState, line: Line): string {
+  if (line.length > 0) {
+    return '\n\n';
+  }
+
+  const above = line.number > 1 ? state.doc.line(line.number - 1).text : '';
+  return above.trim() === '' ? '' : '\n';
 }
 
 /**
