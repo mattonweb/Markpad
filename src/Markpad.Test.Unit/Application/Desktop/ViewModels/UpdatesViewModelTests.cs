@@ -28,7 +28,8 @@ public sealed class UpdatesViewModelTests
     {
         // Arrange (Given)
         FakeUpdates updates = new FakeUpdates(UpdateStatus.Ready, "2026.1210.1");
-        UpdatesViewModel viewModel = Create(updates, checkForUpdates: false, new NoticeBarViewModel());
+        UpdatesViewModel viewModel =
+            Create(updates, checkForUpdates: false, new NoticeBarViewModel(_ => Task.FromResult(true)));
 
         // Act (When)
         await viewModel.CheckQuietlyAsync();
@@ -48,7 +49,7 @@ public sealed class UpdatesViewModelTests
     public async Task CheckQuietlyAsync_UpdateReady_OffersRestart()
     {
         // Arrange (Given)
-        NoticeBarViewModel notice = new NoticeBarViewModel();
+        NoticeBarViewModel notice = new NoticeBarViewModel(_ => Task.FromResult(true));
         UpdatesViewModel viewModel = Create(new FakeUpdates(UpdateStatus.Ready, "2026.1210.1"), true, notice);
 
         // Act (When)
@@ -72,7 +73,7 @@ public sealed class UpdatesViewModelTests
     public async Task CheckQuietlyAsync_UpToDate_SaysNothing()
     {
         // Arrange (Given)
-        NoticeBarViewModel notice = new NoticeBarViewModel();
+        NoticeBarViewModel notice = new NoticeBarViewModel(_ => Task.FromResult(true));
         UpdatesViewModel viewModel = Create(new FakeUpdates(UpdateStatus.UpToDate, "2026.1205.1"), true, notice);
 
         // Act (When)
@@ -92,7 +93,7 @@ public sealed class UpdatesViewModelTests
     public async Task Check_SettingOff_SaysLatestVersion()
     {
         // Arrange (Given)
-        NoticeBarViewModel notice = new NoticeBarViewModel();
+        NoticeBarViewModel notice = new NoticeBarViewModel(_ => Task.FromResult(true));
         UpdatesViewModel viewModel = Create(new FakeUpdates(UpdateStatus.UpToDate, "2026.1205.1"), false, notice);
 
         // Act (When)
@@ -119,7 +120,7 @@ public sealed class UpdatesViewModelTests
         UpdatesViewModel viewModel = new UpdatesViewModel(
             new FakeUpdates(UpdateStatus.Ready, "2026.1210.1"),
             new FakeSettings(checkForUpdates: true),
-            new NoticeBarViewModel(),
+            new NoticeBarViewModel(_ => Task.FromResult(true)),
             window);
 
         // Act (When)
@@ -141,7 +142,7 @@ public sealed class UpdatesViewModelTests
     public void ShowUpdate_OtherNoticeShowing_ShowsAfterIt()
     {
         // Arrange (Given)
-        NoticeBarViewModel notice = new NoticeBarViewModel();
+        NoticeBarViewModel notice = new NoticeBarViewModel(_ => Task.FromResult(true));
         notice.Show("The file changed on disk.");
 
         // Act (When)

@@ -283,7 +283,7 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
             .ConfigureAwait(true);
         if (target is not null)
         {
-            this._bars.Notice.Show(await this._parts.Exporter.ExportAsync(snapshot, target).ConfigureAwait(true));
+            await this._parts.Exporter.ExportAsync(snapshot, target, this._bars.Notice).ConfigureAwait(true);
         }
     }
 

@@ -67,6 +67,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(page);
         this._workspace = workspace;
         this._recent = recent;
+        this.NoticeBar = new NoticeBarViewModel(window.LaunchAsync);
         this.Start = new StartViewModel(recent);
         this.Outline = new OutlineViewModel(
             this.Reveal,
@@ -117,7 +118,7 @@ internal sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Gets the notice bar.
     /// </summary>
-    public NoticeBarViewModel NoticeBar { get; } = new NoticeBarViewModel();
+    public NoticeBarViewModel NoticeBar { get; }
 
     /// <summary>
     /// Gets the status bar under the page.

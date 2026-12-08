@@ -10,7 +10,7 @@ using Markpad.Orchestrator.Export.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// Exports the shown tab to HTML off the user-interface thread, and says how it went for the notice bar.
+/// Exports the shown tab to HTML off the user-interface thread, and says how it went on the notice bar.
 /// </summary>
 internal sealed class DocumentExporter
 {
@@ -48,11 +48,13 @@ internal sealed class DocumentExporter
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <param name="target">Where to export it, and in which form.</param>
-    /// <returns>The notice that says how the export went.</returns>
-    public async Task<string> ExportAsync(TabSnapshot tab, ExportTarget target)
+    /// <param name="notice">The notice bar, which says how the export went and offers to open what it wrote.</param>
+    /// <returns>A task that completes when the notice bar says how the export went.</returns>
+    public async Task ExportAsync(TabSnapshot tab, ExportTarget target, NoticeBarViewModel notice)
     {
         ArgumentNullException.ThrowIfNull(tab);
         ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(notice);
         ExportRequest request = new ExportRequest
         {
             Text = tab.Text ?? SessionText.Empty,
@@ -62,7 +64,15 @@ internal sealed class DocumentExporter
             AllowRemoteImages = this._settings.Current.AllowRemoteImages,
         };
         ExportOutcome outcome = await Task.Run(() => this._exporter.ExportAsync(request)).ConfigureAwait(true);
-        return NoticeFor(outcome, Path.GetFileName(target.Path.Value));
+        string message = NoticeFor(outcome, Path.GetFileName(target.Path.Value));
+        if (outcome.Status == ExportStatus.Exported)
+        {
+            notice.ShowExported(message, target.Path);
+        }
+        else
+        {
+            notice.Show(message);
+        }
     }
 
     #endregion Public Methods

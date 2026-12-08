@@ -362,6 +362,8 @@
                   IsVisible="{Binding NoticeBar.OffersReload}" />
           <Button Content="Keep Mine" Command="{Binding Commands.KeepMineCommand}"
                   IsVisible="{Binding NoticeBar.OffersReload}" />
+          <Button Content="Open" Command="{Binding NoticeBar.OpenExportedCommand}"
+                  IsVisible="{Binding NoticeBar.OffersOpen}" />
           <Button Content="Restart to update" Command="{Binding Menu.Updates.RestartCommand}"
                   IsVisible="{Binding NoticeBar.OffersRestart}" />
           <Button Content="Dismiss" Command="{Binding NoticeBar.DismissCommand}" />

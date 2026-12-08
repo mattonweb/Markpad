@@ -280,6 +280,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 | EXP-4 | Must | Print, and export to PDF, from the rendered view. PDF needs a browser engine, so it is the one export that requires the app. |
 | EXP-5 | Should | Copy the rendered view, or a selection of it, as rich text for pasting into email or a word processor. |
 | EXP-6 | Could | `markpad export <file.md> <output.html>` from a command line. |
+| EXP-7 | Should | The notice that an HTML or PDF export finished offers Open, which opens the exported file in its default app. |
 
 ### 6.11 Appearance and settings
 

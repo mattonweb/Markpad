@@ -1248,8 +1248,13 @@ dark mode forced: the screen was dark and the print light. Where it differs from
 - **The outline moved to the right of the document**, as Obsidian's right sidebar, so the document and its title
   start at the window's left edge whether the outline is shown or not. Its button moved with it, from beside the
   window menu to beside the tab list, and shows a panel docked right (Segoe Fluent Icons `E90D`).
-- **Not built yet:** printing a plain-text tab (PRD PLAIN-5), a choice of paper or margins for the PDF, and opening
-  the PDF after writing it. A print dialog that is open while the tab changes keeps the preview it has.
+- **The notice after an export offers Open** (added 2026-12-07, PRD EXP-7), for HTML and PDF alike, which opens the
+  file the export wrote in its default app, through the same launcher as a link to a file, without asking first: the
+  user chose the file a moment before. For the HTML-with-folder form it opens the HTML file. The notice bar holds the
+  file until its message changes or is dismissed, and keeps the message after opening; when Windows refuses, the
+  message says `Windows could not open` and the file's name. An export that was refused offers nothing.
+- **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
+  dialog that is open while the tab changes keeps the preview it has.
 
 ### 12.10 Milestone 9 (releases and updates) as built
 

@@ -159,9 +159,14 @@ internal sealed partial class PrintViewModel : ObservableObject
             return;
         }
 
-        bool written = await this._page.PrintToPdfAsync(pdf).ConfigureAwait(true);
-        this._bars.Notice.Show(
-            written ? $"Exported {name}." : $"Markpad could not export {name}: Windows refused to write it.");
+        if (await this._page.PrintToPdfAsync(pdf).ConfigureAwait(true))
+        {
+            this._bars.Notice.ShowExported($"Exported {name}.", pdf);
+        }
+        else
+        {
+            this._bars.Notice.Show($"Markpad could not export {name}: Windows refused to write it.");
+        }
     }
 
     /// <summary>

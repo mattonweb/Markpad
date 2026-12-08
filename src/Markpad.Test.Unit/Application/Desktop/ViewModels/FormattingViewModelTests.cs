@@ -349,7 +349,7 @@ public sealed class FormattingViewModelTests
     /// <returns>The view model.</returns>
     private static FormattingViewModel Create(RecordingPage page, TabStripViewModel strip)
     {
-        WindowBars bars = new WindowBars { Tabs = strip, Notice = new NoticeBarViewModel() };
+        WindowBars bars = new WindowBars { Tabs = strip, Notice = new NoticeBarViewModel(_ => Task.FromResult(true)) };
         return Create(page, bars, new RecordingAttachments(), Unpicked);
     }
 
@@ -376,7 +376,11 @@ public sealed class FormattingViewModelTests
     /// <returns>The bars.</returns>
     private static WindowBars Bars()
     {
-        return new WindowBars { Tabs = new TabStripViewModel(), Notice = new NoticeBarViewModel() };
+        return new WindowBars
+        {
+            Tabs = new TabStripViewModel(),
+            Notice = new NoticeBarViewModel(_ => Task.FromResult(true)),
+        };
     }
 
     /// <summary>
