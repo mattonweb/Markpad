@@ -102,6 +102,25 @@ internal sealed class LivePreviewBlocks
     }
 
     /// <summary>
+    /// Finds where a block's text ends. A fence with no closing fence runs to the end of the text, or of the quote or
+    /// list item it is in, but Markdig ends its span one character past its opening fence's markers; so its end is
+    /// that of its last line, or of its opening line when it has no other.
+    /// </summary>
+    /// <param name="block">The block.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>The offset just past the block's last character.</returns>
+    private static int BlockEnd(Block block, string text)
+    {
+        if (block is not LeafBlock leaf || block is not IFencedBlock fence || fence.ClosingFencedCharCount > 0)
+        {
+            return block.Span.End + 1;
+        }
+
+        int lastLine = leaf.Lines.Count == 0 ? -1 : leaf.Lines.Lines[leaf.Lines.Count - 1].Slice.End;
+        return Math.Max(LineEnd(text, block.Span.Start), lastLine + 1);
+    }
+
+    /// <summary>
     /// Finds the end of the line holding an offset.
     /// </summary>
     /// <param name="text">The text.</param>
@@ -291,7 +310,7 @@ internal sealed class LivePreviewBlocks
         int start = block.Span.Start;
         int lineStart = LineStart(text, start);
         bool alone = text.AsSpan(lineStart, start - lineStart).IsWhiteSpace();
-        SourceRange range = LivePreviewEntries.Range(alone ? lineStart : start, block.Span.End + 1);
+        SourceRange range = LivePreviewEntries.Range(alone ? lineStart : start, BlockEnd(block, text));
         return this._widgets.Render(block, range, alone ? WidgetPlacement.Block : WidgetPlacement.Inline, scope);
     }
 

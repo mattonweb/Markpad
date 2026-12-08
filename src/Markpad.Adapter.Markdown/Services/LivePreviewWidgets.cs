@@ -86,7 +86,9 @@ internal sealed class LivePreviewWidgets
             return this.Make(scope.Writer.Html(node), null, range, placement, scope);
         }
 
-        string key = SourceKey + scope.Source.Value.Substring(node.Span.Start, node.Span.Length);
+        // Keyed by the text the widget replaces, not the node's span, which Markdig cuts short for a fence that is never
+        // closed: two such fences would otherwise share one widget.
+        string key = SourceKey + scope.Source.Value[range.From.Value..range.To.Value];
         if (this._cache.TryGetValue(key, out RenderedBody? cached))
         {
             return WidgetOf(cached, range, placement);

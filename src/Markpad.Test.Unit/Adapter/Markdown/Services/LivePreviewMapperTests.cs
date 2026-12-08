@@ -123,6 +123,65 @@ public sealed class LivePreviewMapperTests
     }
 
     /// <summary>
+    /// Unit test to verify that a fence never closed, which runs to the end of the text, is one block widget over all
+    /// its lines, as Read mode draws it, and leaves none of its text showing after the widget.
+    /// </summary>
+    /// <param name="fence">The text from the fence's opening line to the end.</param>
+    /// <param name="marker">What the widget's HTML holds.</param>
+    [TestMethod]
+    [DataRow("~~~tildes\nFenced with tildes.\n```\nBackticks do not close it.", "Backticks do not close it.")]
+    [DataRow("~~~tildes\r\nFenced with tildes.\r\n```\r\nLast line.\r\n", "Last line.")]
+    [DataRow("```js", "<pre")]
+    [DataRow("```js\nlet bed = 1;\n\n", "let bed = 1;")]
+    [DataRow("$$\nx^2\n", "x^2")]
+    public void Map_UnclosedFenceAtTheEnd_CoversToTheEnd(string fence, string marker)
+    {
+        // Arrange (Given)
+        string text = "Before the fence.\n\n" + fence;
+        int start = text.IndexOf(fence, StringComparison.Ordinal);
+
+        // Act (When)
+        LivePreviewMap map = this.MapWhole(text);
+
+        // Assert (Then)
+        LivePreviewWidget widget = map.Entries.OfType<LivePreviewWidget>().Single();
+        Assert.AreEqual(
+            start,
+            widget.Range.From.Value,
+            "The widget should start at the fence's opening line.");
+        Assert.IsTrue(
+            string.IsNullOrWhiteSpace(text[widget.Range.To.Value..]),
+            "The widget should cover the fence's text to the end, leaving none of it showing.");
+        StringAssert.Contains(widget.Html.Value, marker, "The widget should show the fence's content.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a fence never closed inside a quote ends with the quote, and that two such fences
+    /// that start alike each show their own content rather than sharing one widget.
+    /// </summary>
+    [TestMethod]
+    public void Map_UnclosedFencesInQuotes_EachEndWithTheirQuote()
+    {
+        // Arrange (Given)
+        const string First = "> ```json\n> {\"bed\": 1}";
+        const string Second = "> ```json\n> {\"bed\": 2}";
+        string text = First + "\n\nBetween.\n\n" + Second + "\n\nAfter.";
+
+        // Act (When)
+        LivePreviewMap map = this.MapWhole(text);
+
+        // Assert (Then)
+        LivePreviewWidget[] widgets = map.Entries.OfType<LivePreviewWidget>().ToArray();
+        Assert.HasCount(2, widgets, "Each quote's fence should be one widget.");
+        Assert.AreEqual(
+            "```json\n> {\"bed\": 1}",
+            text[widgets[0].Range.From.Value..widgets[0].Range.To.Value],
+            "The first fence should end with its quote.");
+        StringAssert.Contains(widgets[0].Html.Value, "1}", "The first widget should show its own content.");
+        StringAssert.Contains(widgets[1].Html.Value, "2}", "The second widget should show its own content.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a long document maps only the blocks near the view: the visible range and two screens
     /// either side.
     /// </summary>
