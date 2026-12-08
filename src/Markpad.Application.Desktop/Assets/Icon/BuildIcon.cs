@@ -74,6 +74,7 @@ namespace Markpad.Icon
         private static async Task<byte[]> DrawAsync(string edge, string profile, string source, int size)
         {
             string picture = Path.Combine(profile, $"{size}.png");
+            string page = await WritePageAsync(profile, source, size);
             ProcessStartInfo start = new ProcessStartInfo(edge)
             {
                 UseShellExecute = false,
@@ -87,12 +88,24 @@ namespace Markpad.Icon
             start.ArgumentList.Add($"--user-data-dir={profile}");
             start.ArgumentList.Add($"--window-size={size},{size}");
             start.ArgumentList.Add($"--screenshot={picture}");
-            start.ArgumentList.Add(new Uri(source).AbsoluteUri);
+            start.ArgumentList.Add(new Uri(page).AbsoluteUri);
             using Process edgeProcess = Process.Start(start)
                 ?? throw new InvalidOperationException("Edge did not start");
             await edgeProcess.StandardError.ReadToEndAsync();
             await edgeProcess.WaitForExitAsync();
             return await File.ReadAllBytesAsync(picture);
+        }
+
+        // Headless Edge can lay a page out wider than the window it was asked for (about 490 pixels at 256), and an
+        // SVG opened on its own is centered in that width, so the screenshot caught only part of it. This page pins
+        // the SVG to the top-left corner at exactly size by size pixels, whatever width Edge lays it out at.
+        private static async Task<string> WritePageAsync(string profile, string source, int size)
+        {
+            string page = Path.Combine(profile, $"{size}.html");
+            string picture = $"<img src=\"{new Uri(source).AbsoluteUri}\" width=\"{size}\" height=\"{size}\" "
+                + "style=\"display:block;position:fixed;left:0;top:0\">";
+            await File.WriteAllTextAsync(page, $"<!DOCTYPE html><html><body style=\"margin:0\">{picture}</body></html>");
+            return page;
         }
 
         // An icon file is a header, one 16-byte entry per size, then each picture; Windows reads PNG at every size.
