@@ -1253,6 +1253,16 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   user chose the file a moment before. For the HTML-with-folder form it opens the HTML file. The notice bar holds the
   file until its message changes or is dismissed, and keeps the message after opening; when Windows refuses, the
   message says `Windows could not open` and the file's name. An export that was refused offers nothing.
+- **Copy buttons in Read mode** (added 2026-12-07, PRD NAV-8) are one button, `copy.ts` in the page, that shows at
+  the top right of the code block or drawn diagram under the mouse. It sits in the body, outside `#read`, so morphdom
+  never removes it and a text selection never takes it in, and it hides once its block leaves the page or Read mode
+  ends. A code block copies its `code` element's text without the line break Markdig ends it with; math and a
+  diagram Mermaid could not draw get no button. A diagram is drawn again by the render package's `lightDrawing`, in
+  the light theme and out of the cache as printing draws it, then made a PNG at twice its size (no side over 8192
+  pixels) on white, from a `data:` address: Chromium draws Mermaid's HTML labels from one without tainting the
+  canvas. The page writes to the clipboard itself with `navigator.clipboard`, during the click, so nothing goes
+  through the host. In the window the buttons showed in place and the copies were checked with the page's
+  clipboard functions replaced by recorders; a copy to the real clipboard was not made, to keep the user's.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 

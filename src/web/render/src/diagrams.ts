@@ -65,6 +65,16 @@ export async function redrawDiagrams(root: ParentNode): Promise<void> {
 }
 
 /**
+ * Draws a diagram in light colors, as printing does, for copying it as an image (PRD NAV-8). The drawing stays out
+ * of the page and out of the cache.
+ * @param source The diagram's source.
+ * @returns The SVG markup, which Mermaid has sanitized.
+ */
+export function lightDrawing(source: string): Promise<string> {
+  return drawing(styleFor('print'), source);
+}
+
+/**
  * Gives how to draw for a target. The print copy sits beside the screen's copy of the same diagram, and a cached
  * drawing repeats the ids its arrowheads point to; those would find the hidden screen copy first and print no
  * arrowheads. So printing always draws anew, and its drawings stay out of the cache.

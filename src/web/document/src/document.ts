@@ -16,6 +16,7 @@ import type {
   TabId,
 } from './bridge';
 import { shortcutFor } from './changes';
+import { showCopyButtons } from './copy';
 import { EditorTabs } from './editor';
 import { formatCommands, type FormatCommand } from './formatting';
 import { TabHeadings } from './headings';
@@ -341,6 +342,7 @@ async function onThemeChanged(): Promise<void> {
 window.markpad = { receive };
 view.addEventListener('click', onLinkClick);
 view.addEventListener('auxclick', onLinkClick);
+showCopyButtons(view, renderReady);
 document.addEventListener('keydown', onKeyDown, { capture: true });
 window.addEventListener('scroll', onScroll, { passive: true });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void onThemeChanged());

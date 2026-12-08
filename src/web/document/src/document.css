@@ -95,7 +95,8 @@ body {
 
   #read,
   #editor,
-  .markpad-menu {
+  .markpad-menu,
+  .markpad-copy {
     display: none !important;
   }
 
@@ -466,5 +467,40 @@ body {
   .cm-link-box input {
     border-color: #3d444d;
     background-color: #0d1117;
+  }
+}
+
+/*
+  The copy button over a code block or diagram in Read mode (copy.ts), drawn like the link box's buttons. It sits in
+  the body, outside the rendered view, at the block's top right corner.
+*/
+.markpad-copy {
+  position: absolute;
+  z-index: 1;
+  padding: 2px 10px;
+  border: 1px solid #d1d9e0;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #1f2328;
+  font: 12px/1.5 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+
+.markpad-copy:hover,
+.markpad-copy:focus-visible {
+  background-color: #eff2f5;
+  outline: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .markpad-copy {
+    border-color: #3d444d;
+    background-color: #212830;
+    color: #f0f6fc;
+  }
+
+  .markpad-copy:hover,
+  .markpad-copy:focus-visible {
+    background-color: #3d444d;
   }
 }
