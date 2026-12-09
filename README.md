@@ -74,10 +74,11 @@ The installer is not code-signed yet, so Windows treats it as coming from an unk
 
 Updates do not show these warnings, because Markpad downloads them itself.
 
-On Linux, download the `.AppImage` file from the same release, make it executable with `chmod +x`, and run it. It needs WebKitGTK 4.1, which most desktops have; on Ubuntu and Debian the package is
-`libwebkit2gtk-4.1-0`. The Linux build is new and has been tried only in a container, so reports are welcome. It
-has no Open with registration, each start opens its own window, and files dropped on the page are not opened.
-It keeps its tabs in `~/.local/share/Markpad` and its settings in `~/.config/Markpad`.
+On Linux, download `MarkpadApp.AppImage` from the same release, make it executable with
+`chmod +x MarkpadApp.AppImage`, and run it. It needs WebKitGTK 4.1, which most desktops have; on Ubuntu and Debian
+the package is `libwebkit2gtk-4.1-0`. The Linux build is new and has been tried only in a container, so reports are
+welcome. It has no Open with registration, each start opens its own window, and files dropped on the page are not
+opened. It keeps its tabs in `~/.local/share/Markpad` and its settings in `~/.config/Markpad`.
 
 An installed Markpad looks for a newer release shortly after it starts and once a day, downloads it, and offers to
 restart into it; if you carry on, it installs when you quit. Check for updates in the window menu looks straight

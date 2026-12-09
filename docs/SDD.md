@@ -1419,8 +1419,10 @@ Where it differs from section 6 and the plan:
   puts it on `Setup.exe`.
 - **Not built yet:** release notes; and macOS.
 - **The workflows have run:** the first release, `2026.1206.1`, was published on 2026-12-06 (UTC) and installed. Its
-  first attempt failed in the version job, which now copes with a day that has no tag yet. The update path and the
-  rest of the checklist have not run.
+  first attempt failed in the version job, which now copes with a day that has no tag yet. `2026.1209.1` was the
+  first release with the Linux files, both channels in one release; its first attempt failed on a timing test that
+  a busy runner could not meet, whose ceiling was raised. An installed copy on Matt's laptop updated itself to it, the
+  first run of the update path. The rest of the checklist has not run.
 
 ### 12.11 Linux as built
 
@@ -1460,8 +1462,11 @@ manager. It has not run on a real Linux desktop. No project or package was added
 - **Releases.** The release workflow's Linux job downloads the last Linux release for a delta, as Windows' does,
   and the publish job adds the Linux files to the release. The AppImage needs WebKitGTK 4.1 on the machine; it does not
   carry it.
-- **Not built yet:** a single instance and desktop registration on Linux; Wayland without XWayland is untried; and the
-  update path on Linux has not run.
+- **The released AppImage runs.** `MarkpadApp.AppImage` from `2026.1209.1`, made executable and run in a fresh
+  container as a tester would (with `APPIMAGE_EXTRACT_AND_RUN=1`, since the container has no FUSE), shows the page
+  and its images, and Check for updates reads `releases.linux.json` and reports it is the latest version.
+- **Not built yet:** a single instance and desktop registration on Linux; Wayland without XWayland is untried; and
+  installing an update on Linux waits for a second Linux release.
 
 ## 13. Dependencies
 
