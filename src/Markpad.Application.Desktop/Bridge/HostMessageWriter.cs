@@ -2,6 +2,7 @@ namespace Markpad.Application.Desktop.Bridge;
 
 using System;
 using System.Buffers;
+using System.Collections.Generic;
 using System.Text;
 using System.Text.Json;
 using Markpad.Adapter.Documents.Contracts;
@@ -164,6 +165,31 @@ internal static class HostMessageWriter
             writer.WriteString("type", "select");
             writer.WriteString("tabId", tab.ToString());
             writer.WriteString("mode", ModeName(mode));
+        });
+    }
+
+    /// <summary>
+    /// Writes the script that gives the page the emoji shortcodes the editor suggests after a colon, each as its code
+    /// and its emoji in a pair, which keeps the list short.
+    /// </summary>
+    /// <param name="shortcodes">The shortcodes.</param>
+    /// <returns>The script.</returns>
+    public static string Emoji(IReadOnlyList<EmojiShortcode> shortcodes)
+    {
+        ArgumentNullException.ThrowIfNull(shortcodes);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "emoji");
+            writer.WriteStartArray("emoji");
+            foreach (EmojiShortcode shortcode in shortcodes)
+            {
+                writer.WriteStartArray();
+                writer.WriteStringValue(shortcode.Code);
+                writer.WriteStringValue(shortcode.Emoji);
+                writer.WriteEndArray();
+            }
+
+            writer.WriteEndArray();
         });
     }
 

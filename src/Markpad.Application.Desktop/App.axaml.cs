@@ -234,7 +234,9 @@ internal sealed partial class App : Avalonia.Application
         this.RequestedThemeVariant = VariantFor(load.Settings.Theme);
         _ = services.GetRequiredService<DocumentMapper>().WarmUpAsync();
         MainWindow window = new MainWindow();
-        window.Page.Start(services.GetRequiredService<PageResourceServer>());
+        window.Page.Start(
+            services.GetRequiredService<PageResourceServer>(),
+            services.GetRequiredService<IEmojiCatalog>());
         window.Page.ApplySettings(load.Settings);
         MainWindowViewModel viewModel = CreateViewModel(services, window);
         viewModel.NoticeBar.ShowUntilDismissed(Notices.Settings(load));

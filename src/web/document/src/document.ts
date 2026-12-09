@@ -20,6 +20,7 @@ import { shortcutFor } from './changes';
 import { showCopyButtons } from './copy';
 import { EditorTabs } from './editor';
 import { formatCommands, type FormatCommand, type TableSize } from './formatting';
+import { EmojiShortcodes } from './emoji';
 import { TabHeadings } from './headings';
 import { preparePrint } from './print';
 import './document.css';
@@ -62,6 +63,7 @@ function send(message: PageMessage): void {
 }
 
 const headings = new TabHeadings();
+const emoji = new EmojiShortcodes();
 const editors = new EditorTabs(editorElement, {
   sendChanges: (tabId, baseVersion, version, changes) =>
     send({ type: 'changes', tabId, baseVersion, version, changes }),
@@ -74,6 +76,7 @@ const editors = new EditorTabs(editorElement, {
   sendStatus: (tabId, status) => send({ type: 'selection', tabId, ...status }),
   sendPaste: (tabId, html, text) => send({ type: 'paste', tabId, html, text }),
   headingsOf: (tabId) => headings.of(tabId),
+  emojiOptions: () => emoji.all(),
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
 });
@@ -122,6 +125,9 @@ function receive(message: HostMessage): void {
       break;
     case 'headings':
       headings.remember(message);
+      break;
+    case 'emoji':
+      emoji.remember(message);
       break;
     case 'command':
       if ((formatCommands as readonly string[]).includes(message.command)) {

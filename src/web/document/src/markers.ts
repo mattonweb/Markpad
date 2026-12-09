@@ -22,7 +22,7 @@ const parseMilliseconds = 50;
  * @param side 1 for the text after it, where a selection starts; -1 for the text before it, where one ends.
  * @returns Whether it is.
  */
-function insideCode(state: EditorState, position: number, side: -1 | 1): boolean {
+export function insideCode(state: EditorState, position: number, side: -1 | 1): boolean {
   const tree = ensureSyntaxTree(state, position, parseMilliseconds) ?? syntaxTree(state);
   const innermost = tree.resolveInner(position, side);
   for (let node: typeof innermost | null = innermost; node !== null; node = node.parent) {

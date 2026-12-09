@@ -223,6 +223,12 @@ export interface HeadingsMessage {
   readonly headings: readonly { readonly text: string; readonly anchor: string }[];
 }
 
+/** The emoji shortcodes the editor suggests after a colon (PRD EDIT-13), each as its code and its emoji. */
+export interface EmojiMessage {
+  readonly type: 'emoji';
+  readonly emoji: readonly (readonly [string, string])[];
+}
+
 /** Runs a formatting command from the host's toolbar on the shown tab (PRD LIVE-7). */
 export interface CommandMessage {
   readonly type: 'command';
@@ -277,6 +283,7 @@ export type HostMessage =
   | FlushMessage
   | LivePreviewMapMessage
   | HeadingsMessage
+  | EmojiMessage
   | CommandMessage
   | InsertTextMessage
   | PrintMessage;

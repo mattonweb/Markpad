@@ -47,6 +47,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     private string? _preferences;
 
     /// <summary>
+    /// Lists the emoji shortcodes the editor suggests, sent to the page each time it is ready. Set by
+    /// <see cref="Start"/>.
+    /// </summary>
+    private IEmojiCatalog? _emoji;
+
+    /// <summary>
     /// Completes when the page answers the latest <c>print</c> message.
     /// </summary>
     private TaskCompletionSource? _printReady;
@@ -76,9 +82,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// Starts the WebView: the page loads once the native WebView exists and the channel can answer its requests.
     /// </summary>
     /// <param name="server">Answers the page's requests.</param>
-    public void Start(PageResourceServer server)
+    /// <param name="emoji">Lists the emoji shortcodes the editor suggests.</param>
+    public void Start(PageResourceServer server, IEmojiCatalog emoji)
     {
         ArgumentNullException.ThrowIfNull(server);
+        ArgumentNullException.ThrowIfNull(emoji);
+        this._emoji = emoji;
         if (OperatingSystem.IsWindows())
         {
             this._channel = new WebView2ResourceChannel(server);
@@ -298,6 +307,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
             if (this._preferences is not null)
             {
                 _ = this.Web.InvokeScript(this._preferences);
+            }
+
+            if (this._emoji is not null)
+            {
+                _ = this.Web.InvokeScript(HostMessageWriter.Emoji(this._emoji.List()));
             }
 
             this._ready.TrySetResult();

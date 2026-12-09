@@ -1,4 +1,5 @@
 // What the editor asks of the host, which the page provides by sending messages (docs/SDD.md section 4.5).
+import type { Completion } from '@codemirror/autocomplete';
 import type { TabId, WireChange } from './bridge';
 import type { ActiveFormat } from './formatting';
 import type { Heading } from './headings';
@@ -37,4 +38,10 @@ export interface EditorHost extends PreviewHost {
 
   /** Gets a tab's headings, as the host last sent them, for completing links to them. */
   headingsOf(tabId: TabId): readonly Heading[];
+
+  /**
+   * Gets the emoji shortcodes the host sent, as completions.
+   * @returns Them, or none before the host has sent any.
+   */
+  emojiOptions(): readonly Completion[];
 }

@@ -1301,6 +1301,17 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   the page reads is never a reason for a huge table. A `command` message without a size, as the slash menu and the
   right-click menu send, still inserts two columns and one row. The grid's top row is the header, so the rows
   count it, as Word's picker does.
+- **Emoji suggestions** (added 2026-12-08, PRD EDIT-13) come from Markdig's own table, the one the pipeline
+  renders with, so the editor never suggests a shortcode that stays text. `Markpad.Adapter.Markdown` lists it
+  through `IEmojiCatalog`, and `DocumentView` sends it in an `emoji` message each time the page is ready, as it does
+  the preferences, so a page that loads again has it too. The list is 1,603 pairs of code and emoji, under 60 KB
+  as JSON, sent once per load rather than with each tab. The page makes it into one completion list when it arrives
+  (`emoji.ts`), beside the heading and slash completions in `completions.ts`. It matches codes that start with what
+  is typed, then codes with a later word that does, rather than CodeMirror's fuzzy matching, which listed
+  `:registered:` for `:seed`. A shortcode starts at a colon after
+  the start of a line, a space or an opening bracket or quote, with two characters typed, so times and `note:` do
+  not open the list; inside code nothing is suggested. Choosing a suggestion writes the shortcode, not the emoji,
+  so the file stays as GitHub and Obsidian users write it.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 
