@@ -7,18 +7,21 @@ import type { TabId } from './bridge';
 import type { EditorHost } from './editorHost';
 import { completeEmoji } from './emoji';
 import { completeHeading } from './headings';
+import { completeLanguage } from './languages';
 import { completeSlash } from './slash';
 
 export { slashMenu } from './slash';
 
 /** What the completions ask of the host. */
-export type CompletionHost = Pick<EditorHost, 'headingsOf' | 'sendPickImage' | 'emojiOptions'>;
+export type CompletionHost = Pick<EditorHost, 'headingsOf' | 'sendPickImage' | 'emojiOptions' | 'languageOptions'>;
 
 /**
  * Gets the editor's completions: the headings while a link to one is typed (`headings.ts`), the emoji shortcodes
- * after a colon (`emoji.ts`), and in Live Preview the blocks after a slash that starts an empty line (`slash.ts`).
- * @param host Gets the host, which gives the shown tab's headings and the emoji shortcodes, and answers the slash
- * menu's Image with a file dialog; a getter, since the editor builds its tools before it holds the host.
+ * after a colon (`emoji.ts`), the languages after an opening fence (`languages.ts`), and in Live Preview the blocks
+ * after a slash that starts an empty line (`slash.ts`).
+ * @param host Gets the host, which gives the shown tab's headings, the emoji shortcodes and the code languages, and
+ * answers the slash menu's Image with a file dialog; a getter, since the editor builds its tools before it holds the
+ * host.
  * @param shown Gets the shown tab, if any.
  * @returns The extension.
  */
@@ -30,6 +33,7 @@ export function markdownCompletion(host: () => CompletionHost, shown: () => TabI
         return completeHeading(context, tabId === undefined ? [] : host().headingsOf(tabId));
       },
       (context) => completeEmoji(context, host().emojiOptions()),
+      (context) => completeLanguage(context, () => host().languageOptions()),
       (context) =>
         completeSlash(context, () => {
           const tabId = shown();

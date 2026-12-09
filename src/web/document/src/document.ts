@@ -3,6 +3,7 @@
 // the tab's text and sends its edits (editor.ts); in Live Preview it also draws the host's maps (preview.ts). The page
 // decides nothing about the document: every link that leaves the page goes to the host, which knows what each address
 // resolves to (PRD NAV-3).
+import type { Completion } from '@codemirror/autocomplete';
 import morphdom from 'morphdom';
 import type * as Render from '@markpad/render';
 import { blockAt, visibleRange, type BlockBox } from './blocks';
@@ -22,6 +23,7 @@ import { EditorTabs } from './editor';
 import { formatCommands, type FormatCommand, type TableSize } from './formatting';
 import { EmojiShortcodes } from './emoji';
 import { TabHeadings } from './headings';
+import { languageOptions } from './languages';
 import { preparePrint } from './print';
 import './document.css';
 
@@ -50,6 +52,9 @@ const renderAddress = '/render/render.js';
 /** The render package, typed from its source in the workspace. */
 const renderReady = import(/* @vite-ignore */ renderAddress) as Promise<typeof Render>;
 
+/** The code languages as completions, made the first time a fence asks for them, which loads highlight.js. */
+let languages: Promise<readonly Completion[]> | undefined;
+
 let shownTab: TabId | undefined;
 let readMode = true;
 let settleTimer: number | undefined;
@@ -77,6 +82,8 @@ const editors = new EditorTabs(editorElement, {
   sendPaste: (tabId, html, text) => send({ type: 'paste', tabId, html, text }),
   headingsOf: (tabId) => headings.of(tabId),
   emojiOptions: () => emoji.all(),
+  languageOptions: () =>
+    (languages ??= renderReady.then(async (render) => languageOptions(await render.codeLanguages()))),
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
 });

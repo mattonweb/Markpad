@@ -6,6 +6,7 @@ import { drawDiagrams, redrawDiagrams, type DrawTarget } from './diagrams';
 import { drawMath } from './math';
 import './render.css';
 
+export { codeLanguages, type CodeLanguage } from './code';
 export { drawnSource, forgetDrawn } from './drawn';
 export { lightDrawing } from './diagrams';
 export type { DrawTarget } from './diagrams';

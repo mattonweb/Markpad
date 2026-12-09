@@ -1312,6 +1312,16 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   the start of a line, a space or an opening bracket or quote, with two characters typed, so times and `note:` do
   not open the list; inside code nothing is suggested. Choosing a suggestion writes the shortcode, not the emoji,
   so the file stays as GitHub and Obsidian users write it.
+- **Code-language suggestions** (added 2026-12-08, PRD EDIT-14) come from the page itself, not the host: the
+  render package, which the page already loads to draw Read mode, lists highlight.js's common languages under
+  their names and aliases, with math and Mermaid (`codeLanguages` in `code.ts`). So the list is exactly what Read
+  mode highlights or draws, and no message carries it. highlight.js loads the first time a fence asks for the list,
+  as it does the first time a document has a code block. `languages.ts` lists languages only after an opening
+  fence, which it tells from a closing one by the syntax tree: the `FencedCode` block must start on the cursor's
+  line. It waits for one typed character, since a list open after a bare fence would take the Enter that starts
+  the block's first line. It matches names that start with what is typed, as the emoji suggestions do. The list
+  holds 109 names for 38 languages, and highlight.js's aliases are many and odd (`pluto` for Lua, `pm` for Perl),
+  so each language's own name comes before every alias: `p` lists `python` fifth rather than after `patch`.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 

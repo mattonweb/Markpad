@@ -44,4 +44,10 @@ export interface EditorHost extends PreviewHost {
    * @returns Them, or none before the host has sent any.
    */
   emojiOptions(): readonly Completion[];
+
+  /**
+   * Gets the languages a fenced code block can name, as completions, loading highlight.js the first time.
+   * @returns Them.
+   */
+  languageOptions(): Promise<readonly Completion[]>;
 }
