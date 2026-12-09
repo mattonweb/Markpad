@@ -79,7 +79,10 @@ export class EditorTabs {
   private reportedBlock: string | undefined;
   private readonly markdownTools = [
     formatBindings(() => this.forShown((tabId) => this.host.sendPickImage(tabId))),
-    imageInput((image) => this.forShown((tabId) => this.host.sendImage(tabId, image))),
+    imageInput(
+      (image) => this.forShown((tabId) => this.host.sendImage(tabId, image)),
+      (files) => this.current !== undefined && this.host.sendFiles(this.current, files),
+    ),
     pasteInput((html, text) => this.forShown((tabId) => this.host.sendPaste(tabId, html, text))),
     linkBox((href) => this.host.followLink(href)),
     markdownCompletion(() => this.host, () => this.current),
@@ -185,14 +188,16 @@ export class EditorTabs {
    * @param tabId The tab.
    * @param text The text.
    * @param blocks Whether the text is Markdown blocks, which go on lines of their own.
+   * @param below Whether the cursor goes to the line below the blocks, so an image shows at once.
    */
-  insert(tabId: TabId, text: string, blocks: boolean): void {
+  insert(tabId: TabId, text: string, blocks: boolean, below = false): void {
     const tab = this.tabs.get(tabId);
     if (tab === undefined || tab.mode === 'plainText') {
       return;
     }
 
-    const insertion = (state: EditorState) => (blocks ? insertBlocks(state, text) : state.replaceSelection(text));
+    const insertion = (state: EditorState) =>
+      blocks ? insertBlocks(state, text, below) : state.replaceSelection(text);
     if (this.current === tabId) {
       this.view.dispatch(insertion(this.view.state), { userEvent: 'input.paste', scrollIntoView: true });
       return;

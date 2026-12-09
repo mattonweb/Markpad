@@ -91,6 +91,7 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         if (OperatingSystem.IsWindows())
         {
             this._channel = new WebView2ResourceChannel(server);
+            this._channel.Dropped += (_, dropped) => this.MessageReceived?.Invoke(this, dropped);
         }
 
         this.Web.EnvironmentRequested += OnEnvironmentRequested;
@@ -183,6 +184,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     public async Task InsertBlocksAsync(TabId tab, string text)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.InsertBlocks(tab, text)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task InsertImageAsync(TabId tab, string markdown)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.InsertImage(tab, markdown)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>

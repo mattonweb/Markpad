@@ -423,7 +423,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             case MapRequested request:
                 _ = this._parts.Preview.MapNowAsync(request.Tab);
                 break;
-            case ImageInserted or HtmlPasted or ImagePickRequested:
+            case ImageInserted or FilesDropped or HtmlPasted or ImagePickRequested:
                 _ = this.Formatting.PasteAsync(message);
                 break;
             case BlockReported block:

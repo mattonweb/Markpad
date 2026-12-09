@@ -247,6 +247,8 @@ export interface InsertTextMessage {
   readonly text: string;
   /** Whether the text is Markdown blocks, which go on lines of their own, rather than text for the cursor. */
   readonly blocks: boolean;
+  /** Whether the cursor goes to the line below the blocks, so an inserted image shows at once (PRD IMG-11). */
+  readonly below?: boolean;
 }
 
 /** The user's editor settings, sent when the page is ready and whenever they change. */

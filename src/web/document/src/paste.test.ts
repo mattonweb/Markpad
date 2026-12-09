@@ -60,6 +60,19 @@ describe('insertBlocks', () => {
   it('adds nothing in an empty document', () => {
     expect(insertList('|')).toBe('- Beans\n- Peas|');
   });
+
+  it('puts the cursor on the line below an image, making one at the end of the document', () => {
+    const insertImage = (doc: string): string => {
+      const state = EditorState.create({ doc: doc.replace('|', ''), selection: { anchor: doc.indexOf('|') } });
+      const result = state.update(insertBlocks(state, '![train](train.jpg)', true)).state;
+      const head = result.selection.main.head;
+      return result.doc.sliceString(0, head) + '|' + result.doc.sliceString(head);
+    };
+    expect(insertImage('Trains\n|')).toBe('Trains\n\n![train](train.jpg)\n|');
+    expect(insertImage('Sow |now')).toBe('Sow\n\n![train](train.jpg)\n|\nnow');
+    expect(insertImage('Rows\n|\n\nBeds')).toBe('Rows\n\n![train](train.jpg)\n|\nBeds');
+    expect(insertImage('|\nBeds')).toBe('![train](train.jpg)\n|\nBeds');
+  });
 });
 
 describe('inCode', () => {

@@ -1,6 +1,8 @@
-// Pasting and dropping images (PRD IMG-9). The page reads the image, as PNG when it was pasted, and sends it to the
+// Pasting and dropping images (PRD IMG-9) and files (PRD IMG-11). A pasted image is read, as PNG, and sent to the
 // host, which saves it in the attachment folder and answers with the Markdown to insert at the cursor (docs/SDD.md
-// section 4.5).
+// section 4.5). Dropped files of any type go to the host with their paths, which only WebView2 can carry, so the
+// host links a file where it is when it is already the document's; without WebView2, dropped images are read and sent
+// as pasted ones are.
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
@@ -69,11 +71,16 @@ async function sendAll(files: File[], pasted: boolean, send: (image: PageImage) 
 }
 
 /**
- * Takes pasted and dropped images. A paste that also holds text, as a copy from a spreadsheet does, pastes the text.
+ * Takes pasted images and dropped files. A paste that also holds text, as a copy from a spreadsheet does, pastes the
+ * text.
  * @param send Sends each image to the host.
+ * @param sendFiles Sends dropped files to the host with their paths; answers false when it cannot, without WebView2.
  * @returns The extension.
  */
-export function imageInput(send: (image: PageImage) => void): Extension {
+export function imageInput(
+  send: (image: PageImage) => void,
+  sendFiles: (files: readonly File[]) => boolean,
+): Extension {
   return EditorView.domEventHandlers({
     paste: (event) => {
       const files = imagesIn(event.clipboardData?.files);
@@ -94,16 +101,26 @@ export function imageInput(send: (image: PageImage) => void): Extension {
       return true;
     },
     drop: (event, view) => {
-      const files = imagesIn(event.dataTransfer?.files);
-      if (files.length === 0) {
+      const dropped = [...(event.dataTransfer?.files ?? [])];
+      if (dropped.length === 0) {
+        return false;
+      }
+
+      const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
+      view.dispatch({ selection: { anchor: position ?? view.state.selection.main.head } });
+      view.focus();
+      const images = imagesIn(event.dataTransfer?.files);
+      if (sendFiles(dropped)) {
+        event.preventDefault();
+        return true;
+      }
+
+      if (images.length === 0) {
         return false;
       }
 
       event.preventDefault();
-      const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
-      view.dispatch({ selection: { anchor: position ?? view.state.selection.main.head } });
-      view.focus();
-      sendAll(files, false, send).catch((error: unknown) => console.error(error));
+      sendAll(images, false, send).catch((error: unknown) => console.error(error));
       return true;
     },
   });

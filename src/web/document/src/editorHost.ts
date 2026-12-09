@@ -24,6 +24,14 @@ export interface EditorHost extends PreviewHost {
   /** Sends an image the user pasted or dropped, for the host to save. */
   sendImage(tabId: TabId, image: PageImage): void;
 
+  /**
+   * Sends files dropped on a tab with their paths, so the host links each where it is or copies it (PRD IMG-11).
+   * @param tabId The tab.
+   * @param files The files.
+   * @returns Whether they were sent: false without WebView2, which alone carries a file's path.
+   */
+  sendFiles(tabId: TabId, files: readonly File[]): boolean;
+
   /** Asks the host for an image file to insert, when the user chooses Image in the right-click menu. */
   sendPickImage(tabId: TabId): void;
 

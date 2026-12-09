@@ -223,6 +223,105 @@ public sealed class AttachmentsTests
             "Nothing should be written.");
     }
 
+    /// <summary>
+    /// Unit test to verify that a dropped file already in the note's folder, or below it, is linked where it is and
+    /// nothing is copied: an image to show, and any other file by its whole name.
+    /// </summary>
+    /// <param name="dropped">The dropped file.</param>
+    /// <param name="expected">The Markdown expected.</param>
+    /// <param name="image">Whether the link shows an image.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow(@"C:\garden\notes\train-photo.jpg", "![train-photo](train-photo.jpg)", true)]
+    [DataRow(@"C:\garden\notes\photos\bed 1.png", "![bed 1](photos/bed%201.png)", true)]
+    [DataRow(@"C:\garden\notes\sowing.pdf", "[sowing.pdf](sowing.pdf)", false)]
+    public async Task LinkAsync_FileBesideNote_LinksWhereItIs(string dropped, string expected, bool image)
+    {
+        // Arrange (Given)
+        this._fileSystem!.AddFile(dropped, new MockFileData(Image));
+        TabId tab = await this.OpenNoteAsync();
+
+        // Act (When)
+        AttachOutcome outcome = await this._attachments!.LinkAsync(tab, new DocumentPath(dropped));
+
+        // Assert (Then)
+        Assert.AreEqual(expected, outcome.Markdown, "The link should lead to the file where it is.");
+        Assert.AreEqual(image, outcome.IsImage, "Only an image should be linked to show.");
+        Assert.IsFalse(this._fileSystem.Directory.Exists(@"C:\garden\notes\assets"), "Nothing should be copied.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that, in an Obsidian vault, a dropped file anywhere in the vault is linked where it is.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task LinkAsync_FileElsewhereInVault_LinksWhereItIs()
+    {
+        // Arrange (Given)
+        this._fileSystem!.Directory.CreateDirectory(@"C:\garden\.obsidian");
+        this._fileSystem.AddFile(@"C:\garden\files\beds.png", new MockFileData(Image));
+        TabId tab = await this.OpenNoteAsync();
+
+        // Act (When)
+        AttachOutcome outcome = await this._attachments!.LinkAsync(tab, new DocumentPath(@"C:\garden\files\beds.png"));
+
+        // Assert (Then)
+        Assert.AreEqual("![beds](../files/beds.png)", outcome.Markdown, "The link should read from the note's folder.");
+        Assert.AreEqual(@"C:\garden\files\beds.png", outcome.Path?.Value, "The file linked should be the one dropped.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a dropped file from outside the note's folder and vault is copied into the assets
+    /// folder and linked there, whatever its type.
+    /// </summary>
+    /// <param name="dropped">The dropped file.</param>
+    /// <param name="expected">The Markdown expected.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow(@"C:\downloads\sowing.pdf", "[sowing.pdf](assets/sowing.pdf)")]
+    [DataRow(@"C:\garden\files\beds.png", "![beds](assets/beds.png)")]
+    public async Task LinkAsync_FileFromOutside_CopiesIntoAssets(string dropped, string expected)
+    {
+        // Arrange (Given)
+        this._fileSystem!.AddFile(dropped, new MockFileData(Image));
+        TabId tab = await this.OpenNoteAsync();
+
+        // Act (When)
+        AttachOutcome outcome = await this._attachments!.LinkAsync(tab, new DocumentPath(dropped));
+
+        // Assert (Then)
+        Assert.AreEqual(expected, outcome.Markdown, "The link should lead to the copy in the assets folder.");
+        CollectionAssert.AreEqual(
+            Image,
+            await this._fileSystem.File.ReadAllBytesAsync(outcome.Path!.Value.Value),
+            "The copy should hold the dropped file's bytes.");
+        Assert.IsTrue(this._fileSystem.File.Exists(dropped), "The dropped file should stay where it was.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a dropped file is refused for an untitled tab, and when a file from outside cannot be
+    /// read.
+    /// </summary>
+    /// <param name="untitled">Whether the tab is untitled rather than the note.</param>
+    /// <param name="expected">The status expected.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow(true, AttachStatus.Untitled)]
+    [DataRow(false, AttachStatus.Refused)]
+    public async Task LinkAsync_CannotLink_Refuses(bool untitled, AttachStatus expected)
+    {
+        // Arrange (Given)
+        TabId note = await this.OpenNoteAsync();
+        TabId tab = untitled ? this._workspace!.CreateUntitled(TabMode.LivePreview).Id : note;
+
+        // Act (When)
+        AttachOutcome outcome = await this._attachments!.LinkAsync(tab, new DocumentPath(@"C:\downloads\missing.pdf"));
+
+        // Assert (Then)
+        Assert.AreEqual(expected, outcome.Status, "The file should be refused.");
+        Assert.AreEqual(string.Empty, outcome.Markdown, "A refused file has no link.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods

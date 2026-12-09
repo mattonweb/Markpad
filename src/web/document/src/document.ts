@@ -32,6 +32,9 @@ declare global {
     /** Injected by Avalonia's WebView: sends a string to the host's WebMessageReceived event. */
     invokeCSharpAction?: (body: string) => void;
 
+    /** WebView2's own bridge, on Windows: a message sent with files gives the host their paths. */
+    chrome?: { webview?: { postMessageWithAdditionalObjects?: (message: string, objects: readonly File[]) => void } };
+
     /** Called by the host, through InvokeScript, with each message for the page. */
     markpad: { receive(message: HostMessage): void };
   }
@@ -67,6 +70,22 @@ function send(message: PageMessage): void {
   window.invokeCSharpAction?.(JSON.stringify(message));
 }
 
+/**
+ * Sends dropped files to the host through WebView2, which gives the host each file's path (PRD IMG-11).
+ * @param tabId The tab the files were dropped on.
+ * @param files The files.
+ * @returns Whether they were sent: false without WebView2.
+ */
+function sendFiles(tabId: TabId, files: readonly File[]): boolean {
+  const webview = window.chrome?.webview;
+  if (webview?.postMessageWithAdditionalObjects === undefined) {
+    return false;
+  }
+
+  webview.postMessageWithAdditionalObjects(JSON.stringify({ type: 'filesDropped', tabId }), files);
+  return true;
+}
+
 const headings = new TabHeadings();
 const emoji = new EmojiShortcodes();
 const editors = new EditorTabs(editorElement, {
@@ -76,6 +95,7 @@ const editors = new EditorTabs(editorElement, {
   sendVisibleRange: (tabId, from, to) => send({ type: 'visibleRange', tabId, from, to }),
   sendMapNow: (tabId) => send({ type: 'mapNow', tabId }),
   sendImage: (tabId, image) => send({ type: 'imageInserted', tabId, ...image }),
+  sendFiles: (tabId, files) => sendFiles(tabId, files),
   sendPickImage: (tabId) => send({ type: 'pickImage', tabId }),
   sendBlock: (tabId, heading, formats) => send({ type: 'block', tabId, heading, formats }),
   sendStatus: (tabId, status) => send({ type: 'selection', tabId, ...status }),
@@ -143,7 +163,7 @@ function receive(message: HostMessage): void {
 
       break;
     case 'insertText':
-      editors.insert(message.tabId, message.text, message.blocks);
+      editors.insert(message.tabId, message.text, message.blocks, message.below);
       break;
     case 'print':
       void print(message);

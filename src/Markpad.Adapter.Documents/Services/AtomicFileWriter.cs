@@ -54,7 +54,8 @@ internal sealed class AtomicFileWriter
         string temporary = TemporaryPathFor(path, this._fileSystem.Path);
         try
         {
-            await this.WriteTemporaryAsync(temporary, bytes, cancellationToken).ConfigureAwait(false);
+            await this.FillTemporaryAsync(temporary, stream => stream.WriteAsync(bytes, cancellationToken).AsTask())
+                .ConfigureAwait(false);
             this.MoveIntoPlace(temporary, path);
         }
         finally
@@ -73,25 +74,36 @@ internal sealed class AtomicFileWriter
     /// <returns>
     /// <see langword="true"/> when the file was written; <see langword="false"/> when the name is taken.
     /// </returns>
-    public async Task<bool> TryWriteNewAsync(string path, byte[] bytes, CancellationToken cancellationToken)
+    public Task<bool> TryWriteNewAsync(string path, byte[] bytes, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(bytes);
-        if (this._fileSystem.File.Exists(path) || this._fileSystem.Directory.Exists(path))
-        {
-            return false;
-        }
+        return this.TryFillNewAsync(path, stream => stream.WriteAsync(bytes, cancellationToken).AsTask());
+    }
 
-        string temporary = TemporaryPathFor(path, this._fileSystem.Path);
-        try
+    /// <summary>
+    /// Copies a file to a new file the same way, never replacing one: when a file already has the name, before or
+    /// during the copy, nothing is written. Input and output errors, a missing source among them, reach the caller.
+    /// </summary>
+    /// <param name="path">The new file's full path.</param>
+    /// <param name="source">The file to copy.</param>
+    /// <param name="cancellationToken">A token that cancels the copy before the file takes its name.</param>
+    /// <returns>
+    /// <see langword="true"/> when the file was copied; <see langword="false"/> when the name is taken.
+    /// </returns>
+    public Task<bool> TryCopyNewAsync(string path, string source, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(source);
+        return this.TryFillNewAsync(path, async stream =>
         {
-            await this.WriteTemporaryAsync(temporary, bytes, cancellationToken).ConfigureAwait(false);
-            return this.TryMoveNew(temporary, path);
-        }
-        finally
-        {
-            this.DeleteLeftover(temporary);
-        }
+            using (FileSystemStream from = this._fileSystem.FileStream.New(
+                source,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read))
+            {
+                await from.CopyToAsync(stream, cancellationToken).ConfigureAwait(false);
+            }
+        });
     }
 
     #endregion
@@ -112,13 +124,40 @@ internal sealed class AtomicFileWriter
     }
 
     /// <summary>
-    /// Writes and flushes the temporary file.
+    /// Fills a temporary file and moves it to a name no file has, unless a file has the name already.
+    /// </summary>
+    /// <param name="path">The new file's full path.</param>
+    /// <param name="fill">Writes the file's bytes to the temporary file's stream.</param>
+    /// <returns>
+    /// <see langword="true"/> when the file was written; <see langword="false"/> when the name is taken.
+    /// </returns>
+    private async Task<bool> TryFillNewAsync(string path, Func<Stream, Task> fill)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        if (this._fileSystem.File.Exists(path) || this._fileSystem.Directory.Exists(path))
+        {
+            return false;
+        }
+
+        string temporary = TemporaryPathFor(path, this._fileSystem.Path);
+        try
+        {
+            await this.FillTemporaryAsync(temporary, fill).ConfigureAwait(false);
+            return this.TryMoveNew(temporary, path);
+        }
+        finally
+        {
+            this.DeleteLeftover(temporary);
+        }
+    }
+
+    /// <summary>
+    /// Fills and flushes the temporary file.
     /// </summary>
     /// <param name="temporary">The temporary file.</param>
-    /// <param name="bytes">The bytes to write.</param>
-    /// <param name="cancellationToken">A token that cancels the write.</param>
+    /// <param name="fill">Writes the file's bytes to its stream.</param>
     /// <returns>A task that completes when the bytes are on disk.</returns>
-    private async Task WriteTemporaryAsync(string temporary, byte[] bytes, CancellationToken cancellationToken)
+    private async Task FillTemporaryAsync(string temporary, Func<Stream, Task> fill)
     {
         using (FileSystemStream stream = this._fileSystem.FileStream.New(
             temporary,
@@ -126,7 +165,7 @@ internal sealed class AtomicFileWriter
             FileAccess.Write,
             FileShare.None))
         {
-            await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+            await fill(stream).ConfigureAwait(false);
             stream.Flush(flushToDisk: true);
         }
     }

@@ -1322,6 +1322,19 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   the block's first line. It matches names that start with what is typed, as the emoji suggestions do. The list
   holds 109 names for 38 languages, and highlight.js's aliases are many and odd (`pluto` for Lua, `pm` for Perl),
   so each language's own name comes before every alias: `p` lists `python` fifth rather than after `patch`.
+- **Dropped files** (added 2026-12-08, PRD IMG-11) reach the host with their paths, which the page itself never
+  sees: the page sends a `filesDropped` message with the files through WebView2's own
+  `chrome.webview.postMessageWithAdditionalObjects`, and `WebView2ResourceChannel` reads each file's path from the
+  native message's `AdditionalObjects`. Avalonia's WebView reads the page's other messages; this one carries only the
+  tab, and the native event is the only place its files appear. `Attachments.LinkAsync` links a file where it is
+  when it is in the document's folder or below it, or in the vault (`IVaultReader.VaultFolderOf`), and otherwise
+  copies it into the attachment folder through `IAttachmentWriter.CopyAsync`, which streams, so a dropped file has
+  no size limit. Before this, dropping a photo from the document's own folder made a second copy in a new `assets`
+  folder. Any file can be dropped: an image is linked with `![name](path)` and any other file with
+  `[name.ext](path)`. An image's link is inserted as a block with the cursor on the line below it, made at the end
+  of the document if need be, since Live Preview shows the Markdown of the line the cursor is on, and a dropped image
+  should show at once. A page without WebView2's bridge still reads dropped images and sends their bytes, as a paste
+  does. The toolbar's Image button still saves a copy of the chosen image wherever it is.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 

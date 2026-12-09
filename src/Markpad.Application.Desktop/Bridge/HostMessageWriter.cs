@@ -235,7 +235,7 @@ internal static class HostMessageWriter
     /// <returns>The script.</returns>
     public static string InsertText(TabId tab, string text)
     {
-        return Insert(tab, text, blocks: false);
+        return Insert(tab, text, blocks: false, below: false);
     }
 
     /// <summary>
@@ -246,7 +246,19 @@ internal static class HostMessageWriter
     /// <returns>The script.</returns>
     public static string InsertBlocks(TabId tab, string text)
     {
-        return Insert(tab, text, blocks: true);
+        return Insert(tab, text, blocks: true, below: false);
+    }
+
+    /// <summary>
+    /// Writes the script that inserts an image's link at a tab's cursor on a line of its own, and moves the cursor to
+    /// the line below, so Live Preview shows the image straight away rather than its Markdown (PRD IMG-11).
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="markdown">The image's link.</param>
+    /// <returns>The script.</returns>
+    public static string InsertImage(TabId tab, string markdown)
+    {
+        return Insert(tab, markdown, blocks: true, below: true);
     }
 
     /// <summary>
@@ -419,8 +431,9 @@ internal static class HostMessageWriter
     /// <param name="tab">The tab.</param>
     /// <param name="text">The text.</param>
     /// <param name="blocks">Whether the text is Markdown blocks, which go on lines of their own.</param>
+    /// <param name="below">Whether the cursor goes to the line below the blocks, so an image shows at once.</param>
     /// <returns>The script.</returns>
-    private static string Insert(TabId tab, string text, bool blocks)
+    private static string Insert(TabId tab, string text, bool blocks, bool below)
     {
         ArgumentNullException.ThrowIfNull(text);
         return Script(writer =>
@@ -429,6 +442,7 @@ internal static class HostMessageWriter
             writer.WriteString("tabId", tab.ToString());
             writer.WriteString("text", text);
             writer.WriteBoolean("blocks", blocks);
+            writer.WriteBoolean("below", below);
         });
     }
 

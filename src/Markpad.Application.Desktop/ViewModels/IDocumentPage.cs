@@ -103,6 +103,15 @@ internal interface IDocumentPage
     Task InsertBlocksAsync(TabId tab, string text);
 
     /// <summary>
+    /// Inserts an image's link at a tab's cursor on a line of its own, with the cursor moved to the line below so the
+    /// image shows straight away, as an edit the page then sends back like any other.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="markdown">The image's link.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task InsertImageAsync(TabId tab, string markdown);
+
+    /// <summary>
     /// Makes the page forget a closed tab.
     /// </summary>
     /// <param name="tab">The tab.</param>

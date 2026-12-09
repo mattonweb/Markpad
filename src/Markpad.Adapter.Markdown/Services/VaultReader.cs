@@ -64,6 +64,13 @@ internal sealed class VaultReader : IVaultReader
         return new FolderLocation(IsInside(chosen, vault) ? chosen : vault);
     }
 
+    /// <inheritdoc/>
+    public FolderLocation? VaultFolderOf(DocumentLocation document)
+    {
+        VaultRoot root = this._roots.Of(Hrefs.FolderOf(document));
+        return root.IsVault ? new FolderLocation(root.Folder.Value) : null;
+    }
+
     #endregion
 
     #region Private Methods

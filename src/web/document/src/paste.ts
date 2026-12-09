@@ -52,12 +52,14 @@ export function convertsPaste(html: string, plain: boolean, code: boolean): bool
 /**
  * Inserts Markdown blocks in place of the selection, on lines of their own: text left on the line before or after
  * keeps a line of its own, without the spaces at the split, and a blank line parts the blocks from any text around
- * them, so a pasted table or list does not take in the line after it. The cursor goes to the end of the blocks.
+ * them, so a pasted table or list does not take in the line after it. The cursor goes to the end of the blocks, or
+ * to the start of the line below them, made when there is none, so Live Preview shows an inserted image at once.
  * @param state The editor state.
  * @param text The blocks, with no blank line before or after them.
+ * @param below Whether the cursor goes to the line below the blocks.
  * @returns The change.
  */
-export function insertBlocks(state: EditorState, text: string): TransactionSpec {
+export function insertBlocks(state: EditorState, text: string, below = false): TransactionSpec {
   const range = state.selection.main;
   const first = state.doc.lineAt(range.from);
   const last = state.doc.lineAt(range.to);
@@ -66,9 +68,11 @@ export function insertBlocks(state: EditorState, text: string): TransactionSpec 
   const from = range.from - (lead.length - lead.trimEnd().length);
   const to = range.to + (tail.length - tail.trimStart().length);
   const before = from > first.from ? '\n\n' : besideLine(state, first.number - 1);
-  const after = to < last.to ? '\n\n' : besideLine(state, last.number + 1);
+  const lastLine = below && last.number === state.doc.lines ? '\n' : '';
+  const after = to < last.to ? '\n\n' : besideLine(state, last.number + 1) || lastLine;
   const end = from + before.length + text.length;
-  return { changes: { from, to, insert: before + text + after }, selection: EditorSelection.cursor(end) };
+  const changes = { from, to, insert: before + text + after };
+  return { changes, selection: EditorSelection.cursor(below ? end + 1 : end) };
 }
 
 /**

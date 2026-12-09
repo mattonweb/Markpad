@@ -1,12 +1,12 @@
 namespace Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// How saving a pasted or dropped image went (PRD IMG-9).
+/// How saving a pasted image, or linking a dropped file, went (PRD IMG-9, IMG-11).
 /// </summary>
 public enum AttachStatus
 {
     /// <summary>
-    /// The image is in the attachment folder, and the outcome holds its Markdown.
+    /// The image or file is in the attachment folder, or was linked where it is, and the outcome holds its Markdown.
     /// </summary>
     Attached,
 

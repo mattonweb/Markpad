@@ -246,9 +246,9 @@ public sealed class FormattingViewModelTests
             attachments.Attached,
             "The picked file should be saved under its own name.");
         CollectionAssert.AreEqual(
-            new[] { (tab.Id, RecordingAttachments.Link, false) },
-            page.Inserted,
-            "The saved image's link should be inserted at the cursor.");
+            new[] { (tab.Id, RecordingAttachments.Link) },
+            page.Images,
+            "The saved image's link should be inserted on a line of its own at the cursor.");
     }
 
     /// <summary>
@@ -472,7 +472,17 @@ public sealed class FormattingViewModelTests
             CancellationToken cancellationToken = default)
         {
             this.Attached.Add((tab, fileName, content.Length));
-            return Task.FromResult(new AttachOutcome { Status = AttachStatus.Attached, Markdown = Link });
+            AttachOutcome outcome = new AttachOutcome { Status = AttachStatus.Attached, Markdown = Link, IsImage = true };
+            return Task.FromResult(outcome);
+        }
+
+        /// <inheritdoc/>
+        public Task<AttachOutcome> LinkAsync(
+            TabId tab,
+            DocumentPath file,
+            CancellationToken cancellationToken = default)
+        {
+            throw new AssertFailedException("No file should be dropped.");
         }
     }
 }

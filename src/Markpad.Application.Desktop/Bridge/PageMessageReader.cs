@@ -27,11 +27,49 @@ internal static class PageMessageReader
     public static PageMessage? Read(string body)
     {
         ArgumentNullException.ThrowIfNull(body);
+        return Parse(body, ReadMessage);
+    }
+
+    /// <summary>
+    /// Reads the message the page sends when files are dropped on it, with the files' paths, which only WebView2 can
+    /// give (PRD IMG-11).
+    /// </summary>
+    /// <param name="body">The message's JSON, as the page sent it.</param>
+    /// <param name="paths">The dropped files' paths, as WebView2 gave them beside the message.</param>
+    /// <returns>
+    /// The message, or <see langword="null"/> when it is malformed, of another type, or came with no files.
+    /// </returns>
+    public static FilesDropped? ReadDropped(string body, IReadOnlyList<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentNullException.ThrowIfNull(paths);
+        return Parse(
+            body,
+            message => ReadString(message, "type") == "filesDropped" && paths.Count > 0
+                ? new FilesDropped { Tab = ReadTab(message), Files = [.. paths.Select(path => new DocumentPath(path))] }
+                : null);
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Parses a message and reads it, dropping it when it is malformed.
+    /// </summary>
+    /// <typeparam name="T">The kind of message read.</typeparam>
+    /// <param name="body">The message's JSON.</param>
+    /// <param name="read">Reads the message from its root object; throws when a field is missing or of the wrong
+    /// kind.</param>
+    /// <returns>The message, or <see langword="null"/> when it is malformed or not taken.</returns>
+    private static T? Parse<T>(string body, Func<JsonElement, T?> read)
+        where T : class
+    {
         try
         {
             using (JsonDocument document = JsonDocument.Parse(body))
             {
-                return ReadMessage(document.RootElement);
+                return read(document.RootElement);
             }
         }
         catch (JsonException)
@@ -55,10 +93,6 @@ internal static class PageMessageReader
             return null;
         }
     }
-
-    #endregion Public Methods
-
-    #region Private Methods
 
     /// <summary>
     /// Reads a message from its parsed JSON. Each reader throws when a field is missing or of the wrong kind.

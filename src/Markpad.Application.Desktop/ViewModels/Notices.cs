@@ -171,13 +171,13 @@ internal static class Notices
             AttachStatus.Attached or AttachStatus.UnknownTab =>
                 string.Empty,
             AttachStatus.Untitled =>
-                "Save the document first: Markpad saves images in an assets folder beside it.",
+                "Save the document first: Markpad links images and files from the folder it is saved in.",
             AttachStatus.NotAnImage =>
                 "Markpad did not add the file: only PNG, JPEG, GIF, WebP, SVG, BMP and AVIF images can be added.",
             AttachStatus.TooLarge =>
                 "Markpad did not add the image: it is larger than 50 MB.",
             _ =>
-                "Markpad could not save the image: Windows refused to write it in the assets folder.",
+                "Markpad could not add the file: Windows refused to read it or to write it in the attachment folder.",
         };
     }
 

@@ -9,7 +9,8 @@ using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 
 /// <summary>
-/// Writes a pasted or dropped image into an attachment folder under the first free name (docs/SDD.md section 5.4).
+/// Writes a pasted image, or copies a dropped file, into an attachment folder under the first free name (docs/SDD.md
+/// section 5.4).
 /// </summary>
 internal sealed class AttachmentWriter : IAttachmentWriter
 {
@@ -61,7 +62,36 @@ internal sealed class AttachmentWriter : IAttachmentWriter
         ArgumentNullException.ThrowIfNull(content);
         try
         {
-            return await this.WriteFirstFreeAsync(folder, name, content, cancellationToken).ConfigureAwait(false);
+            return await this.WriteFirstFreeAsync(
+                folder,
+                name,
+                candidate => this._writer.TryWriteNewAsync(candidate, content, cancellationToken))
+                .ConfigureAwait(false);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<DocumentPath?> CopyAsync(
+        FolderPath folder,
+        AttachmentName name,
+        DocumentPath source,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await this.WriteFirstFreeAsync(
+                folder,
+                name,
+                candidate => this._writer.TryCopyNewAsync(candidate, source.Value, cancellationToken))
+                .ConfigureAwait(false);
         }
         catch (IOException)
         {
@@ -82,20 +112,17 @@ internal sealed class AttachmentWriter : IAttachmentWriter
     /// </summary>
     /// <param name="folder">The attachment folder.</param>
     /// <param name="name">The name.</param>
-    /// <param name="content">The file's bytes.</param>
-    /// <param name="cancellationToken">A token that cancels the write.</param>
+    /// <param name="tryWriteNew">Writes the file under a candidate path, or tells that the name is taken.</param>
     /// <returns>The file written, or <see langword="null"/> when every number was taken.</returns>
     private async Task<DocumentPath?> WriteFirstFreeAsync(
         FolderPath folder,
         AttachmentName name,
-        byte[] content,
-        CancellationToken cancellationToken)
+        Func<string, Task<bool>> tryWriteNew)
     {
         this._fileSystem.Directory.CreateDirectory(folder.Value);
         int number = 1;
         while (number <= HighestNumber
-            && !await this._writer.TryWriteNewAsync(this.PathFor(folder, name, number), content, cancellationToken)
-                .ConfigureAwait(false))
+            && !await tryWriteNew(this.PathFor(folder, name, number)).ConfigureAwait(false))
         {
             number++;
         }

@@ -197,11 +197,12 @@ internal sealed partial class FormattingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Inserts what the user pasted, dropped or asked for at the tab's cursor: an image's link, or pasted HTML as
-    /// Markdown. An image asked for in the right-click menu is picked first, as the toolbar's Image button does.
+    /// Inserts what the user pasted, dropped or asked for at the tab's cursor: an image's or a file's link, or pasted
+    /// HTML as Markdown. An image asked for in the right-click menu is picked first, as the toolbar's Image button does.
     /// </summary>
     /// <param name="message">
-    /// The page's <see cref="ImageInserted"/>, <see cref="HtmlPasted"/> or <see cref="ImagePickRequested"/> message.
+    /// The page's <see cref="ImageInserted"/>, <see cref="FilesDropped"/>, <see cref="HtmlPasted"/> or
+    /// <see cref="ImagePickRequested"/> message.
     /// </param>
     /// <returns>A task that completes when the page has the Markdown.</returns>
     public Task PasteAsync(PageMessage message)
@@ -210,6 +211,8 @@ internal sealed partial class FormattingViewModel : ObservableObject
         {
             ImageInserted image =>
                 this.InsertImageAsync(image.Tab, image.FileName, image.Content),
+            FilesDropped dropped =>
+                this.InsertDroppedAsync(dropped),
             HtmlPasted html =>
                 this.InsertHtmlAsync(html),
             ImagePickRequested request =>
@@ -233,13 +236,43 @@ internal sealed partial class FormattingViewModel : ObservableObject
     private async Task InsertImageAsync(TabId tab, string? fileName, byte[] content)
     {
         AttachOutcome outcome = await this._attachments.AttachAsync(tab, fileName, content).ConfigureAwait(true);
+        await this.InsertLinkAsync(tab, outcome).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Links each file the user dropped, in the order dropped: where it is when it is already the document's, and
+    /// from a copy in the attachment folder otherwise (PRD IMG-11).
+    /// </summary>
+    /// <param name="dropped">The page's message, with the files' paths.</param>
+    /// <returns>A task that completes when the page has every link.</returns>
+    private async Task InsertDroppedAsync(FilesDropped dropped)
+    {
+        foreach (DocumentPath file in dropped.Files)
+        {
+            AttachOutcome outcome = await this._attachments.LinkAsync(dropped.Tab, file).ConfigureAwait(true);
+            await this.InsertLinkAsync(dropped.Tab, outcome).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Inserts a saved or linked file's Markdown at the tab's cursor, or says why there is none: an image on a line of
+    /// its own with the cursor below it, so it shows at once, and any other file's link in the text.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="outcome">How saving or linking went.</param>
+    /// <returns>A task that completes when the page has the link.</returns>
+    private async Task InsertLinkAsync(TabId tab, AttachOutcome outcome)
+    {
         if (outcome.Status != AttachStatus.Attached)
         {
             this._notice.Show(Notices.Attach(outcome.Status));
             return;
         }
 
-        await this._page.InsertTextAsync(tab, outcome.Markdown).ConfigureAwait(true);
+        Task inserted = outcome.IsImage
+            ? this._page.InsertImageAsync(tab, outcome.Markdown)
+            : this._page.InsertTextAsync(tab, outcome.Markdown);
+        await inserted.ConfigureAwait(true);
     }
 
     /// <summary>

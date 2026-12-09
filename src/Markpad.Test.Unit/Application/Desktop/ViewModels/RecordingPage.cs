@@ -43,6 +43,11 @@ internal sealed class RecordingPage : IDocumentPage
     /// </summary>
     public List<(TabId Tab, string Text, bool Blocks)> Inserted { get; } = [];
 
+    /// <summary>
+    /// Gets the image links inserted on lines of their own, with their tabs, in order.
+    /// </summary>
+    public List<(TabId Tab, string Markdown)> Images { get; } = [];
+
     /// <inheritdoc/>
     public Task RunCommandAsync(TabId tab, FormatCommand command)
     {
@@ -86,6 +91,13 @@ internal sealed class RecordingPage : IDocumentPage
     public Task InsertBlocksAsync(TabId tab, string text)
     {
         this.Inserted.Add((tab, text, true));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task InsertImageAsync(TabId tab, string markdown)
+    {
+        this.Images.Add((tab, markdown));
         return Task.CompletedTask;
     }
 

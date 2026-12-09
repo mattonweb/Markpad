@@ -1,18 +1,22 @@
 namespace Markpad.Application.Desktop.Pages;
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Markpad.Adapter.Settings.Contracts;
+using Markpad.Application.Desktop.Bridge;
 using Microsoft.Web.WebView2.Core;
 
 /// <summary>
 /// Route A (docs/SDD.md section 4.5): answers the page's requests through the native WebView2 object behind
-/// Avalonia's WebView, because the WebView itself cannot answer a request with bytes. Windows only.
+/// Avalonia's WebView, because the WebView itself cannot answer a request with bytes. Windows only. It also takes the
+/// page's dropped files, whose paths only the native object gives (PRD IMG-11).
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed class WebView2ResourceChannel
@@ -52,6 +56,15 @@ internal sealed class WebView2ResourceChannel
 
     #endregion Constructors
 
+    #region Events
+
+    /// <summary>
+    /// Raised when files are dropped on the page, with their paths.
+    /// </summary>
+    public event EventHandler<FilesDropped>? Dropped;
+
+    #endregion Events
+
     #region Public Methods
 
     /// <summary>
@@ -76,6 +89,7 @@ internal sealed class WebView2ResourceChannel
 
         core.WebResourceRequested += this.OnWebResourceRequested;
         core.NewWindowRequested += OnNewWindowRequested;
+        core.WebMessageReceived += this.OnWebMessageReceived;
         core.Profile.PreferredColorScheme = this._page.Scheme;
         this._page = (core, this._page.Scheme);
         return true;
@@ -163,6 +177,21 @@ internal sealed class WebView2ResourceChannel
     private static void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
     {
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Takes a message the page sent with files beside it, as it does for a drop: WebView2 gives each file's path,
+    /// which the page itself never sees. Every other message is Avalonia's to read.
+    /// </summary>
+    /// <param name="sender">The native WebView2 object.</param>
+    /// <param name="e">The message.</param>
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        List<string> paths = e.AdditionalObjects?.OfType<CoreWebView2File>().Select(file => file.Path).ToList() ?? [];
+        if (paths.Count > 0 && PageMessageReader.ReadDropped(e.TryGetWebMessageAsString(), paths) is { } dropped)
+        {
+            this.Dropped?.Invoke(this, dropped);
+        }
     }
 
     /// <summary>

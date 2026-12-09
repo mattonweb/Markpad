@@ -16,8 +16,10 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// <summary>
 /// Saves pasted and dropped images into the attachment folder of a tab's document, and writes the Markdown that links
 /// to each (PRD IMG-9, docs/SDD.md section 4.5): in an Obsidian vault, the folder the vault's settings name; anywhere
-/// else, the folder the <c>attachmentFolder</c> setting names beside the document, <c>assets</c> by default. The link
-/// is an ordinary Markdown link from the document's folder, which Obsidian reads too.
+/// else, the folder the <c>attachmentFolder</c> setting names beside the document, <c>assets</c> by default. A dropped
+/// file whose path the host knows is linked where it is when it is already in the document's folder or vault, and
+/// copied into the attachment folder only from outside (PRD IMG-11). The link is an ordinary Markdown link from the
+/// document's folder, which Obsidian reads too.
 /// </summary>
 internal sealed class Attachments : IAttachments
 {
@@ -117,21 +119,41 @@ internal sealed class Attachments : IAttachments
         ArgumentNullException.ThrowIfNull(content);
         TabSnapshot? snapshot = this._workspace.Tabs.FirstOrDefault(open => open.Id == tab);
         AttachmentName? name = fileName is null ? this.PastedName() : DroppedName(fileName);
-        AttachStatus status = StatusBefore(snapshot, name, content.Length);
+        AttachStatus status = StatusBefore(snapshot, name is { } named && IsImage(named.Value), content.Length);
         if (status != AttachStatus.Attached || snapshot?.Path is not { } document || name is not { } chosen)
         {
             return new AttachOutcome { Status = status };
         }
 
-        string beside = Path.GetDirectoryName(document.Value) ?? document.Value;
-        FolderLocation? vaultFolder = this._vaults.AttachmentFolderOf(new DocumentLocation(document.Value));
-        string outside = Path.Combine(beside, this._settings.Current.AttachmentFolder.Value);
-        FolderPath folder = new FolderPath(vaultFolder?.Value ?? outside);
-        DocumentPath? written = await this._writer.WriteAsync(folder, chosen, content, cancellationToken)
+        DocumentPath? written = await this._writer
+            .WriteAsync(this.AttachmentFolderOf(document), chosen, content, cancellationToken)
             .ConfigureAwait(false);
-        return written is { } file
-            ? new AttachOutcome { Status = AttachStatus.Attached, Path = file, Markdown = MarkdownFor(file, beside) }
-            : new AttachOutcome { Status = AttachStatus.Refused };
+        return Linked(written, document);
+    }
+
+    /// <inheritdoc/>
+    public async Task<AttachOutcome> LinkAsync(
+        TabId tab,
+        DocumentPath file,
+        CancellationToken cancellationToken = default)
+    {
+        TabSnapshot? snapshot = this._workspace.Tabs.FirstOrDefault(open => open.Id == tab);
+        AttachStatus status = StatusBefore(snapshot, image: true, length: 0);
+        if (status != AttachStatus.Attached || snapshot?.Path is not { } document)
+        {
+            return new AttachOutcome { Status = status };
+        }
+
+        if (this.IsTheDocuments(file, document))
+        {
+            return Linked(file, document);
+        }
+
+        AttachmentName name = DroppedName(Path.GetFileName(file.Value));
+        DocumentPath? copied = await this._writer
+            .CopyAsync(this.AttachmentFolderOf(document), name, file, cancellationToken)
+            .ConfigureAwait(false);
+        return Linked(copied, document);
     }
 
     #endregion
@@ -142,10 +164,10 @@ internal sealed class Attachments : IAttachments
     /// Decides whether an image can be saved, before anything is written.
     /// </summary>
     /// <param name="tab">The tab, if it is open.</param>
-    /// <param name="name">The image's name, if it is one Markpad shows.</param>
+    /// <param name="image">Whether the file is an image Markpad shows, or a dropped file of any type.</param>
     /// <param name="length">The image's size in bytes.</param>
     /// <returns><see cref="AttachStatus.Attached"/> when it can be, or why not.</returns>
-    private static AttachStatus StatusBefore(TabSnapshot? tab, AttachmentName? name, int length)
+    private static AttachStatus StatusBefore(TabSnapshot? tab, bool image, int length)
     {
         if (tab is null)
         {
@@ -157,7 +179,7 @@ internal sealed class Attachments : IAttachments
             return AttachStatus.Untitled;
         }
 
-        if (name is null)
+        if (!image)
         {
             return AttachStatus.NotAnImage;
         }
@@ -168,32 +190,81 @@ internal sealed class Attachments : IAttachments
     /// <summary>
     /// Names a dropped file as it was named, with each character a file name cannot hold made a hyphen.
     /// </summary>
-    /// <param name="fileName">The dropped file's name, which the page reports.</param>
-    /// <returns>The name, or <see langword="null"/> when it is not an image Markpad shows.</returns>
-    private static AttachmentName? DroppedName(string fileName)
+    /// <param name="fileName">The dropped file's name.</param>
+    /// <returns>The name.</returns>
+    private static AttachmentName DroppedName(string fileName)
     {
         char[] invalid = Path.GetInvalidFileNameChars();
         string cleaned = new string(fileName.Select(c => invalid.Contains(c) ? '-' : c).ToArray()).Trim().TrimEnd('.');
         string extension = Path.GetExtension(cleaned);
         string stem = Path.GetFileNameWithoutExtension(cleaned).Trim();
-        string named = stem.Length == 0 ? "image" : stem;
-        return ImageExtensions.Contains(extension) ? new AttachmentName(named + extension) : null;
+        string unnamed = IsImage(cleaned) ? "image" : "file";
+        return new AttachmentName((stem.Length > 0 ? stem : unnamed) + extension);
     }
 
     /// <summary>
-    /// Writes the Markdown that shows a saved image: its name without the extension as the alternative text, and its
-    /// path from the document's folder as the address, each part encoded and joined with <c>/</c>.
+    /// Tells whether a file's name ends in an image type Markpad shows.
     /// </summary>
-    /// <param name="file">The saved image.</param>
+    /// <param name="fileName">The name.</param>
+    /// <returns>Whether it does.</returns>
+    private static bool IsImage(string fileName)
+    {
+        return ImageExtensions.Contains(Path.GetExtension(fileName));
+    }
+
+    /// <summary>
+    /// Makes the outcome for a file saved, copied or linked where it is.
+    /// </summary>
+    /// <param name="file">The file, or <see langword="null"/> when the write or copy was refused.</param>
+    /// <param name="document">The document the link is in.</param>
+    /// <returns>The outcome.</returns>
+    private static AttachOutcome Linked(DocumentPath? file, DocumentPath document)
+    {
+        string beside = Path.GetDirectoryName(document.Value) ?? document.Value;
+        if (file is not { } linked)
+        {
+            return new AttachOutcome { Status = AttachStatus.Refused };
+        }
+
+        return new AttachOutcome
+        {
+            Status = AttachStatus.Attached,
+            Path = linked,
+            Markdown = MarkdownFor(linked, beside),
+            IsImage = IsImage(linked.Value),
+        };
+    }
+
+    /// <summary>
+    /// Writes the Markdown that links a file from the document's folder, each part of the address encoded and joined
+    /// with <c>/</c>: an image to show, with its name without the extension as the alternative text, and any other
+    /// file with its whole name as the link's text.
+    /// </summary>
+    /// <param name="file">The file.</param>
     /// <param name="documentFolder">The document's folder.</param>
     /// <returns>The Markdown.</returns>
     private static string MarkdownFor(DocumentPath file, string documentFolder)
     {
         string name = Path.GetFileName(file.Value);
-        string text = new string(Path.GetFileNameWithoutExtension(name).Where(c => c != '[' && c != ']').ToArray());
+        bool image = IsImage(name);
+        string shown = image ? Path.GetFileNameWithoutExtension(name) : name;
+        string text = new string(shown.Where(c => c != '[' && c != ']').ToArray());
         string[] parts = Path.GetRelativePath(documentFolder, file.Value).Split(Path.DirectorySeparatorChar);
         string address = string.Join('/', parts.Select(EscapeAddressPart));
-        return "![" + text + "](" + address + ")";
+        return (image ? "!" : string.Empty) + "[" + text + "](" + address + ")";
+    }
+
+    /// <summary>
+    /// Tells whether a path is a folder's or inside it, ignoring case as Windows does.
+    /// </summary>
+    /// <param name="path">The full path.</param>
+    /// <param name="folder">The folder's full path.</param>
+    /// <returns>Whether it is.</returns>
+    private static bool IsInside(string path, string folder)
+    {
+        string root = Path.TrimEndingDirectorySeparator(folder);
+        return path.Equals(root, StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -206,6 +277,33 @@ internal sealed class Attachments : IAttachments
         return AddressEscapes.Aggregate(
             part,
             (escaped, escape) => escaped.Replace(escape.Key, escape.Value, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Finds the folder new files go in: the vault's attachment folder in a vault, and the setting's folder beside the
+    /// document anywhere else.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The folder.</returns>
+    private FolderPath AttachmentFolderOf(DocumentPath document)
+    {
+        string beside = Path.GetDirectoryName(document.Value) ?? document.Value;
+        FolderLocation? vaultFolder = this._vaults.AttachmentFolderOf(new DocumentLocation(document.Value));
+        return new FolderPath(vaultFolder?.Value ?? Path.Combine(beside, this._settings.Current.AttachmentFolder.Value));
+    }
+
+    /// <summary>
+    /// Tells whether a dropped file is already the document's: in its folder or below it, or in its vault.
+    /// </summary>
+    /// <param name="file">The dropped file.</param>
+    /// <param name="document">The document.</param>
+    /// <returns>Whether it is, so it is linked where it is.</returns>
+    private bool IsTheDocuments(DocumentPath file, DocumentPath document)
+    {
+        string beside = Path.GetDirectoryName(document.Value) ?? document.Value;
+        FolderLocation? vault = this._vaults.VaultFolderOf(new DocumentLocation(document.Value));
+        string path = Path.GetFullPath(file.Value);
+        return IsInside(path, beside) || (vault is { } root && IsInside(path, root.Value));
     }
 
     /// <summary>
