@@ -232,6 +232,19 @@
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
       <Setter Property="FontSize" Value="14" />
     </Style>
+    <!-- The table size picker's cells: an outline, filled in the accent color while inside the size it marks. -->
+    <Style Selector="Border.tableCell">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="Margin" Value="1.5" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MarkpadCardBorder}" />
+      <Setter Property="Background" Value="{DynamicResource MarkpadCardBackground}" />
+    </Style>
+    <Style Selector="Border.tableCell.on">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource MarkpadFormatOnBackground}" />
+    </Style>
     <!-- Menu dividers as Windows 11 draws them: one light hairline across the menu, not Fluent's darker inset rule. -->
     <Style Selector="MenuFlyoutPresenter Separator">
       <Setter Property="Height" Value="1" />
@@ -527,8 +540,8 @@
                       AutomationProperties.Name="Image" ToolTip.Tip="Image">
                 <PathIcon Data="{StaticResource FormatImageIcon}" />
               </Button>
-              <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="Table"
-                      AutomationProperties.Name="Table" ToolTip.Tip="Table">
+              <!-- Table opens the size picker, which TableSizePicker shows. -->
+              <Button x:Name="TableButton" Classes="format" AutomationProperties.Name="Table" ToolTip.Tip="Table">
                 <PathIcon Data="{StaticResource FormatTableIcon}" />
               </Button>
               <Button Classes="format" Command="{Binding Formatting.FormatCommand}" CommandParameter="CodeBlock"

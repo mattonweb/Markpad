@@ -34,6 +34,11 @@ internal sealed class RecordingPage : IDocumentPage
     public List<(TabId Tab, FormatCommand Command)> Commands { get; } = [];
 
     /// <summary>
+    /// Gets the tables inserted, with their tabs, in order.
+    /// </summary>
+    public List<(TabId Tab, TableSize Size)> Tables { get; } = [];
+
+    /// <summary>
     /// Gets the text inserted, with its tabs and whether it was inserted as blocks, in order.
     /// </summary>
     public List<(TabId Tab, string Text, bool Blocks)> Inserted { get; } = [];
@@ -42,6 +47,13 @@ internal sealed class RecordingPage : IDocumentPage
     public Task RunCommandAsync(TabId tab, FormatCommand command)
     {
         this.Commands.Add((tab, command));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task InsertTableAsync(TabId tab, TableSize size)
+    {
+        this.Tables.Add((tab, size));
         return Task.CompletedTask;
     }
 

@@ -100,6 +100,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
         TabDragging.Attach(this.Tabs);
         this.Tabs.AddHandler(PointerReleasedEvent, this.OnTabReleased, RoutingStrategies.Bubble, true);
         TabListMenu.Attach(this.TabListButton);
+        TableSizePicker.Attach(this.TableButton);
         this.OutlineSplitter.DragCompleted += (_, _) => this.OutlineLayoutChanged?.Invoke(this, EventArgs.Empty);
         this.FitToScreen();
     }

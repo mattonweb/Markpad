@@ -184,6 +184,24 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
+    /// Writes the script that inserts a table of a size at the shown tab's cursor, as the toolbar's size picker does.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="size">The table's size.</param>
+    /// <returns>The script.</returns>
+    public static string Table(TabId tab, TableSize size)
+    {
+        return Script(writer =>
+        {
+            writer.WriteString("type", "command");
+            writer.WriteString("tabId", tab.ToString());
+            writer.WriteString("command", "table");
+            writer.WriteNumber("columns", size.Columns);
+            writer.WriteNumber("rows", size.Rows);
+        });
+    }
+
+    /// <summary>
     /// Writes the script that inserts text at a tab's cursor, such as the link to a pasted image.
     /// </summary>
     /// <param name="tab">The tab.</param>

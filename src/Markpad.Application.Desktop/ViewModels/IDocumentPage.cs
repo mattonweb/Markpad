@@ -78,6 +78,14 @@ internal interface IDocumentPage
     Task RunCommandAsync(TabId tab, FormatCommand command);
 
     /// <summary>
+    /// Inserts a table of a size at the shown tab's cursor.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="size">The table's size.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task InsertTableAsync(TabId tab, TableSize size);
+
+    /// <summary>
     /// Inserts text at a tab's cursor, as an edit the page then sends back like any other.
     /// </summary>
     /// <param name="tab">The tab.</param>

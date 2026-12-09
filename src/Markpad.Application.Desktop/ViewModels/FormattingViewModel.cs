@@ -333,6 +333,21 @@ internal sealed partial class FormattingViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Inserts a table of the size the toolbar's size picker chose at the selected tab's cursor, while it is in Live
+    /// Preview or Source mode.
+    /// </summary>
+    /// <param name="size">The table's size.</param>
+    /// <returns>A task that completes when the page has the table.</returns>
+    [RelayCommand]
+    private async Task InsertTableAsync(TableSize size)
+    {
+        if (this._tabs.SelectedTab is { IsEditable: true } tab)
+        {
+            await this._page.InsertTableAsync(tab.Id, size).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
     /// Sends a formatting command to the selected tab's editor, while it is in Live Preview or Source mode.
     /// </summary>
     /// <param name="command">The command.</param>

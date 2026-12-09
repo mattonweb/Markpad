@@ -83,6 +83,16 @@ describe('format', () => {
     );
   });
 
+  it('inserts a table of the size the picker chose, kept within its largest', () => {
+    const insert = (columns: number, rows: number): string | undefined => {
+      const spec = format(EditorState.create({ doc: '' }), 'table', { columns, rows });
+      return spec === null ? undefined : EditorState.create({ doc: '' }).update(spec).state.doc.toString();
+    };
+    expect(insert(3, 1)).toBe('| Column | Column | Column |\n| ------ | ------ | ------ |\n');
+    expect(insert(1, 3)).toBe('| Column |\n| ------ |\n|        |\n|        |\n');
+    expect(insert(20, 0)?.split('\n')[0]?.split('Column')).toHaveLength(9);
+  });
+
   it('fences the selected lines as code', () => {
     expect(run('[rows = 4]', 'codeBlock')).toBe('```\n[rows = 4]\n```');
     expect(run('|', 'codeBlock')).toBe('```\n|\n```\n');

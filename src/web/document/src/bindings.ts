@@ -2,7 +2,7 @@
 // Preview and Source modes share (PRD EDIT-6, EDIT-12, LIVE-7, LIVE-8).
 import { type Extension, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
-import { format, type FormatCommand } from './formatting';
+import { format, type FormatCommand, type TableSize } from './formatting';
 import { markerInput } from './markers';
 import { type MenuItem, openMenu } from './menu';
 import { inTable, tableCommand, type TableCommand } from './tables';
@@ -11,10 +11,11 @@ import { inTable, tableCommand, type TableCommand } from './tables';
  * Runs a formatting command on an editor.
  * @param view The editor.
  * @param command The command.
+ * @param size A new table's size, for the table command, when the toolbar's size picker chose one.
  * @returns Whether it changed anything.
  */
-export function runFormat(view: EditorView, command: FormatCommand): boolean {
-  const spec = format(view.state, command);
+export function runFormat(view: EditorView, command: FormatCommand, size?: TableSize): boolean {
+  const spec = format(view.state, command, size);
   if (spec !== null) {
     view.dispatch(view.state.update(spec, { userEvent: 'input.format' }));
   }

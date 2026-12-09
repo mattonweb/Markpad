@@ -80,8 +80,28 @@ const inlineFormats: ReadonlyMap<string, ActiveFormat> = new Map<string, ActiveF
 /** The most time finding the formats spends parsing up to the cursor before it settles for the tree it has. */
 const parseMilliseconds = 50;
 
-/** The table a new table starts from. */
-const tableTemplate = '| Column | Column |\n| ------ | ------ |\n|        |        |\n';
+/** A new table's size: its columns, and its rows with the header row counted. */
+export interface TableSize {
+  readonly columns: number;
+  readonly rows: number;
+}
+
+/** The size of a table the toolbar's size picker did not choose: two columns, a header and one row. */
+const defaultTableSize: TableSize = { columns: 2, rows: 2 };
+
+/** The most columns or rows a new table takes, as the toolbar's size picker offers. */
+const largestTable = 8;
+
+/**
+ * Writes a new table: a header of `Column` cells, its delimiter row, and empty rows below.
+ * @param size The table's size, each side kept within 1 and the largest the picker offers.
+ * @returns The table's Markdown, ending with a line break.
+ */
+function tableTemplate(size: TableSize): string {
+  const within = (count: number): number => Math.min(largestTable, Math.max(1, Math.trunc(count)));
+  const row = (cell: string): string => `| ${Array<string>(within(size.columns)).fill(cell).join(' | ')} |\n`;
+  return row('Column') + row('------') + row('      ').repeat(within(size.rows) - 1);
+}
 
 /**
  * Gets the heading level of the line the main cursor is on, which the toolbar's block format list shows.
@@ -137,9 +157,10 @@ function startsWith(text: string, lineFormat: LineFormat): boolean {
  * Gets the change a command makes.
  * @param state The editor state.
  * @param command The command.
+ * @param size A new table's size, for the table command; two columns and one row below the header when not given.
  * @returns The change, or `null` when there is nothing to change.
  */
-export function format(state: EditorState, command: FormatCommand): TransactionSpec | null {
+export function format(state: EditorState, command: FormatCommand, size = defaultTableSize): TransactionSpec | null {
   switch (command) {
     case 'bold':
       return toggleWrap(state, '**');
@@ -160,7 +181,7 @@ export function format(state: EditorState, command: FormatCommand): TransactionS
     case 'link':
       return wrapLink(state);
     case 'table':
-      return insertBlock(state, tableTemplate, 2, 8);
+      return insertBlock(state, tableTemplate(size), 2, 8);
     case 'codeBlock':
       return codeBlock(state);
     default:

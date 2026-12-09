@@ -228,6 +228,10 @@ export interface CommandMessage {
   readonly type: 'command';
   readonly tabId: TabId;
   readonly command: string;
+  /** A new table's columns, for the table command, when the toolbar's size picker chose a size. */
+  readonly columns?: number;
+  /** A new table's rows, the header counted, with `columns`. */
+  readonly rows?: number;
 }
 
 /** Text to insert at a tab's cursor, such as the link to a pasted image or pasted text written as Markdown. */

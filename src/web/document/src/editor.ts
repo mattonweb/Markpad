@@ -12,7 +12,7 @@ import type { LivePreviewMapMessage, LoadMessage, TabId, TabMode } from './bridg
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
 import type { EditorHost } from './editorHost';
-import { activeFormats, headingLevelAt, type FormatCommand } from './formatting';
+import { activeFormats, headingLevelAt, type FormatCommand, type TableSize } from './formatting';
 import { markdownCompletion, slashMenu } from './completions';
 import { ChangeHistory } from './history';
 import { imageInput } from './images';
@@ -170,11 +170,12 @@ export class EditorTabs {
    * Runs a formatting command the host's toolbar sent on the shown tab, in Live Preview or Source mode.
    * @param tabId The tab.
    * @param command The command.
+   * @param size A new table's size, for the table command, when the toolbar's size picker chose one.
    */
-  format(tabId: TabId, command: FormatCommand): void {
+  format(tabId: TabId, command: FormatCommand, size?: TableSize): void {
     const tab = this.tabs.get(tabId);
     if (this.current === tabId && tab !== undefined && tab.mode !== 'plainText') {
-      runFormat(this.view, command);
+      runFormat(this.view, command, size);
     }
   }
 

@@ -1294,6 +1294,13 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   (`menu.ts`): an item can hold items of its own, opened beside it on hover, click or the right arrow key, and
   closed by the left arrow key or by moving to another item. In a table the menu starts with Row, Column and Delete
   table, rather than one long list.
+- **The table size picker** (added 2026-12-08, PRD LIVE-12) is drawn by the window, not the page:
+  `TableSizePicker` is an 8 by 8 grid in a flyout below the toolbar's Table button, as `TabListMenu` is made in code.
+  A size it inserts goes to the page as the `command` message's `table`, with `columns` and `rows` beside it
+  (`HostMessageWriter.Table`). The page builds the table from them and keeps each side within 1 and 8, so a message
+  the page reads is never a reason for a huge table. A `command` message without a size, as the slash menu and the
+  right-click menu send, still inserts two columns and one row. The grid's top row is the header, so the rows
+  count it, as Word's picker does.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 

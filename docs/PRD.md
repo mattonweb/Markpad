@@ -198,6 +198,7 @@ Source.
 | LIVE-9 | Should | Typing Markdown shortcuts still works for people who know them: `# ` starts a heading, `- ` a list, `**` around a word makes it bold. |
 | LIVE-10 | Should | Typing `/` at the start of an empty line lists blocks to insert: heading, bullet, numbered and task list, quote, callout, code block, math block, Mermaid diagram, table, image and horizontal rule, narrowed by the letters typed after it. Choosing one replaces the `/` and those letters with the block's ordinary Markdown, as LIVE-7's commands do. A `/` inside code stays text. Live Preview only. |
 | LIVE-11 | Should | Inside a table, the right-click menu's Row and Column submenus add a row above or below and a column left or right, remove either, and align a column left, center or right; choosing a column's alignment again takes it off. Delete table removes the whole table. |
+| LIVE-12 | Should | The toolbar's Table button opens a size picker, a grid of up to 8 columns by 8 rows: pointing at a cell marks a table from the top left to it, and a click inserts a table that size, its top row the header. The arrow keys move the corner and Enter inserts. The slash menu and the right-click menu still insert two columns and one row. |
 
 **Source mode and common editing**
 

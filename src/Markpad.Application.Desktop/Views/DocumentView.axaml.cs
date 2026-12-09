@@ -157,6 +157,14 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <inheritdoc/>
+    public async Task InsertTableAsync(TabId tab, TableSize size)
+    {
+        // The size picker's flyout took focus, so focusing the WebView again moves the native focus back into the page.
+        this.Web.Focus();
+        await this.RunWhenReadyAsync(HostMessageWriter.Table(tab, size)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
     public async Task InsertTextAsync(TabId tab, string text)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.InsertText(tab, text)).ConfigureAwait(true);

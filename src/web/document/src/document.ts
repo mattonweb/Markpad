@@ -7,6 +7,7 @@ import morphdom from 'morphdom';
 import type * as Render from '@markpad/render';
 import { blockAt, visibleRange, type BlockBox } from './blocks';
 import type {
+  CommandMessage,
   HostMessage,
   PageMessage,
   PreferencesMessage,
@@ -18,7 +19,7 @@ import type {
 import { shortcutFor } from './changes';
 import { showCopyButtons } from './copy';
 import { EditorTabs } from './editor';
-import { formatCommands, type FormatCommand } from './formatting';
+import { formatCommands, type FormatCommand, type TableSize } from './formatting';
 import { TabHeadings } from './headings';
 import { preparePrint } from './print';
 import './document.css';
@@ -78,6 +79,17 @@ const editors = new EditorTabs(editorElement, {
 });
 
 /**
+ * Gets the table size a command message carries, which the toolbar's size picker chose.
+ * @param message The message.
+ * @returns The size, or `undefined` for the table of the toolbar's button and for every other command.
+ */
+function tableSizeOf(message: CommandMessage): TableSize | undefined {
+  return message.columns === undefined || message.rows === undefined
+    ? undefined
+    : { columns: message.columns, rows: message.rows };
+}
+
+/**
  * Handles a message from the host.
  * @param message The message.
  */
@@ -113,7 +125,7 @@ function receive(message: HostMessage): void {
       break;
     case 'command':
       if ((formatCommands as readonly string[]).includes(message.command)) {
-        editors.format(message.tabId, message.command as FormatCommand);
+        editors.format(message.tabId, message.command as FormatCommand, tableSizeOf(message));
       }
 
       break;
