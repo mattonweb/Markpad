@@ -1280,6 +1280,12 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   right-click menu, in the window's font, with each block's Markdown at the right. In the window, a slash on a new
   tab listed every block in order, `/rul`, `/h2`, `/cal` and `/merm` inserted their blocks with the cursor in place,
   and a slash inside the Mermaid fence or in Source mode opened nothing.
+- **A marker typed over a selection wraps it** (added 2026-12-08, PRD EDIT-12), in `markers.ts`, an input handler
+  that `formatBindings` adds in Live Preview and Source modes. `*`, `_`, `` ` ``, `~` and `=` put the character on
+  both sides of every selection, as one change, and keep the text selected, so a second press adds a second pair:
+  Markpad's Markdown has `~~` strikethrough and `==` highlight, and one `~` or `=` alone renders as itself. It
+  leaves the character to type as usual when any selection is empty, or starts or ends in code, HTML or a comment,
+  and while an input method is composing.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 

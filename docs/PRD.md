@@ -213,6 +213,7 @@ Source.
 | EDIT-9 | Should | Status bar: line and column, word count (of the selection when there is one), encoding, line endings. |
 | EDIT-10 | Could | A command to change the encoding or line endings, which marks the document modified. |
 | EDIT-11 | Should | Typing a link to a heading suggests the document's headings, in document order, narrowed by what is typed: after `](#` in a Markdown link, the anchor the rendered page gives the heading; after `[[#` in a wikilink, the heading's text. |
+| EDIT-12 | Should | Typing `*`, `_`, `` ` ``, `~` or `=` while text is selected wraps the selection in that character and keeps it selected, so typing it twice gives `**bold**`, `~~struck~~` or `==highlighted==`. Inside code, or with nothing selected, the character is typed as usual. Live Preview and Source modes. |
 
 ### 6.6 Plain text
 

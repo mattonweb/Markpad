@@ -1,8 +1,9 @@
-// The formatting and table commands' keys and right-click menu, which Live Preview and Source modes share (PRD
-// EDIT-6, LIVE-7, LIVE-8).
+// The formatting and table commands' keys and right-click menu, and markers typed over a selection, which Live
+// Preview and Source modes share (PRD EDIT-6, EDIT-12, LIVE-7, LIVE-8).
 import { type Extension, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { format, type FormatCommand } from './formatting';
+import { markerInput } from './markers';
 import { type MenuItem, openMenu } from './menu';
 import { inTable, tableCommand, type TableCommand } from './tables';
 
@@ -149,7 +150,8 @@ function placeCursor(event: MouseEvent, view: EditorView): void {
 }
 
 /**
- * Gets the formatting and table shortcuts and the right-click menu, in Live Preview and Source modes (PRD LIVE-7).
+ * Gets the formatting and table shortcuts, the right-click menu and the markers that wrap a selection, in Live
+ * Preview and Source modes (PRD LIVE-7, EDIT-12).
  * The shortcuts come before CodeMirror's own keys, whose Ctrl+I would otherwise select the enclosing syntax and whose
  * Tab would indent.
  * @param pickImage Asks the host for an image to insert, for the menu's Image item.
@@ -163,5 +165,5 @@ export function formatBindings(pickImage: () => void): Extension {
       return true;
     },
   });
-  return [Prec.high(formatKeymap), Prec.high(tableKeymap), formatMenu];
+  return [Prec.high(formatKeymap), Prec.high(tableKeymap), formatMenu, markerInput()];
 }
