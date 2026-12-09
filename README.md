@@ -74,6 +74,11 @@ The installer is not code-signed yet, so Windows treats it as coming from an unk
 
 Updates do not show these warnings, because Markpad downloads them itself.
 
+On Linux, download the `.AppImage` file from the same release, make it executable with `chmod +x`, and run it. It needs WebKitGTK 4.1, which most desktops have; on Ubuntu and Debian the package is
+`libwebkit2gtk-4.1-0`. The Linux build is new and has been tried only in a container, so reports are welcome. It
+has no Open with registration, each start opens its own window, and files dropped on the page are not opened.
+It keeps its tabs in `~/.local/share/Markpad` and its settings in `~/.config/Markpad`.
+
 An installed Markpad looks for a newer release shortly after it starts and once a day, downloads it, and offers to
 restart into it; if you carry on, it installs when you quit. Check for updates in the window menu looks straight
 away. Turn off "Look for a new version" in Settings to stop the automatic checks. The check reads this repository's
@@ -86,8 +91,8 @@ Releases are made only by GitHub Actions, never from a developer's machine:
 - `.github/workflows/build.yml` builds and runs every test on each push to `main`.
 - `.github/workflows/release.yml`, run by hand from the Actions tab on `main`, gives the release the next version in
   the form `YYYY.MMdd.N`, runs the build and tests, packs Markpad with [Velopack](https://velopack.io/) for Windows
-  and Linux, then tags the commit and publishes the release with the Windows installer and update packages. The
-  Linux package is kept with the workflow run and not published, since Markpad does not work on Linux yet.
+  and Linux, then tags the commit and publishes the release with the Windows installer, the Linux AppImage and
+  the update packages for each.
 
 ## Where Markpad keeps your unsaved text
 

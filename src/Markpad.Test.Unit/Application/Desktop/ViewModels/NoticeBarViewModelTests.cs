@@ -100,11 +100,11 @@ public sealed class NoticeBarViewModelTests
     }
 
     /// <summary>
-    /// Unit test to verify that when Windows refuses the file, the bar says so and stops offering Open.
+    /// Unit test to verify that when the system refuses the file, the bar says so and stops offering Open.
     /// </summary>
     /// <returns>A task that completes when the test has run.</returns>
     [TestMethod]
-    public async Task OpenExportedCommand_Refused_SaysWindowsCouldNotOpen()
+    public async Task OpenExportedCommand_Refused_SaysSystemCouldNotOpen()
     {
         // Arrange (Given)
         NoticeBarViewModel notice = new NoticeBarViewModel(new RecordingLauncher(accepts: false).LaunchAsync);
@@ -114,7 +114,10 @@ public sealed class NoticeBarViewModelTests
         await notice.OpenExportedCommand.ExecuteAsync(null);
 
         // Assert (Then)
-        Assert.AreEqual("Windows could not open notes.pdf.", notice.Message, "The bar should say Windows refused.");
+        Assert.AreEqual(
+            "The system could not open notes.pdf.",
+            notice.Message,
+            "The bar should say the system refused.");
         Assert.IsFalse(notice.OffersOpen, "The bar should not offer Open again.");
     }
 

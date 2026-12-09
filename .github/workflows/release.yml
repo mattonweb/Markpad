@@ -2,8 +2,8 @@
 #
 # It works out the next version in the house SortVer form, YYYY.MMdd.N (the build date in UTC and that day's
 # sequence), builds and tests, packs Markpad with Velopack for Windows and Linux, and only then tags the commit and
-# publishes the GitHub release. Installed copies of Markpad find their updates in the release's Windows files.
-# The Linux package is kept as this run's artifact and is not published: Markpad does not work on Linux yet.
+# publishes the GitHub release with both: the Windows installer and the Linux AppImage. Installed copies of Markpad
+# find their updates in the release's files for their own system, its Velopack channel (win or linux).
 name: Release
 
 on:
@@ -113,6 +113,17 @@ jobs:
           dotnet publish src/Markpad.Application.Desktop --configuration Release --runtime linux-x64 --self-contained
           -p:PublishReadyToRun=true -p:Version=${{ needs.version.outputs.package }}
           -p:InformationalVersion=${{ needs.version.outputs.tag }} --output artifacts/publish
+      - name: Download the last Linux release, so the pack can make a delta update from it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            dotnet vpk --skip-updates download github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --token "$GH_TOKEN" --channel linux --outputDir artifacts/release \
+              || echo "No Linux release yet, so this one has no delta."
+          else
+            echo "No release yet, so this one has no delta."
+          fi
       - name: Pack with Velopack
         run: >-
           dotnet vpk --skip-updates pack --runtime linux-x64 --channel linux --packId ${{ env.PACK_ID }}
@@ -140,10 +151,21 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: markpad-win
-          path: artifacts/release
+          path: artifacts/win
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: markpad-linux
+          path: artifacts/linux
       - name: Tag the commit and publish the release with the Windows files
         run: >-
           dotnet vpk --skip-updates upload github --repoUrl ${{ github.server_url }}/${{ github.repository }}
-          --token ${{ github.token }} --channel win --outputDir artifacts/release --publish
+          --token ${{ github.token }} --channel win --outputDir artifacts/win --publish
+          --releaseName "Markpad ${{ needs.version.outputs.tag }}" --tag ${{ needs.version.outputs.tag }}
+          --targetCommitish ${{ github.sha }}
+      # The Linux files join the same release. Should this step fail, the release stands with the Windows files.
+      - name: Add the Linux files to the release
+        run: >-
+          dotnet vpk --skip-updates upload github --repoUrl ${{ github.server_url }}/${{ github.repository }}
+          --token ${{ github.token }} --channel linux --outputDir artifacts/linux --merge --publish
           --releaseName "Markpad ${{ needs.version.outputs.tag }}" --tag ${{ needs.version.outputs.tag }}
           --targetCommitish ${{ github.sha }}

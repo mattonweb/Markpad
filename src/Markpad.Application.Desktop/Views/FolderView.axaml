@@ -20,8 +20,7 @@
     <Style Selector="Button.row.current TextBlock.name">
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style Selector="TextBlock.glyph">
-      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+    <Style Selector="PathIcon.icon">
       <Setter Property="Opacity" Value="0.7" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Margin" Value="0,0,12,0" />
@@ -45,7 +44,10 @@
                       Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).Folder.OpenEntryCommand}"
                       CommandParameter="{Binding}">
                 <StackPanel Orientation="Horizontal">
-                  <TextBlock Classes="glyph" Text="{Binding Glyph}" />
+                  <Panel>
+                    <PathIcon Classes="icon" Data="{StaticResource FolderIcon}" IsVisible="{Binding IsFolder}" />
+                    <PathIcon Classes="icon" Data="{StaticResource DocumentIcon}" IsVisible="{Binding !IsFolder}" />
+                  </Panel>
                   <TextBlock Classes="name" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
               </Button>

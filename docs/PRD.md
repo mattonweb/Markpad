@@ -7,7 +7,8 @@ never learned Markdown can edit a document without breaking it.
 
 Markpad is also a plain-text editor for everything Notepad is used for, with tabs. Every tab survives a restart:
 untitled notes that were never saved and unsaved edits are back, exactly as they were left, the next time Markpad
-starts. Phase 1 ships on Windows only; the design keeps macOS and Linux possible later.
+starts. Phase 1 ships on Windows, and on Linux for testers (Matt, 2026-12-08); the design keeps macOS possible
+later.
 
 | | |
 |---|---|
@@ -97,8 +98,9 @@ These settle disagreements about scope. A feature request that conflicts with on
 - **Syntax highlighting for programming languages** in plain-text mode.
 - **Plugins or scripting.**
 - **Sync, accounts, cloud storage or image upload.**
-- **macOS and Linux releases.** The architecture allows them. Phase 1 builds a Linux package in the release
-  workflow, so the workflow is ready for it (UPD-5), but does not test or publish it; macOS is not built.
+- **A macOS release.** The architecture allows it; macOS is not built. Linux is published as an AppImage for
+  testers (UPD-5) without Windows' shell integration: a second start opens a second window, and nothing is
+  registered with the desktop.
 - **Paid features and licensing.** A paid edition may come later; nothing in phase 1 depends on it.
 - **Vim key bindings, spell check, localization.** English only in phase 1, with user-facing strings kept in
   resources so translation is possible later.
@@ -322,7 +324,7 @@ itself up to date from the repository's GitHub releases, in phase 1.
 | UPD-2 | Must | Check for updates, in the window menu, looks whatever the setting says, and tells the user what it found: an update, that Markpad is the latest version, that this copy cannot update itself because the installer did not install it, or that the check failed. |
 | UPD-3 | Must | A newer release downloads in the background, then a notice says it is ready and offers Restart to update. Restarting quits Markpad as its Close button does, keeping or asking about unsaved tabs, installs the update, and starts Markpad again. |
 | UPD-4 | Must | An update the user does not restart for installs when Markpad next quits, without asking. A check or a download that fails never interrupts the user; the next check tries again. |
-| UPD-5 | Must | A release is built, tested, versioned, tagged and published by a GitHub Actions workflow that Matt runs, never from a developer's machine. It publishes the Windows installer and update packages. The workflow also builds the Linux package and keeps it with the run, unpublished, until Markpad works on Linux. |
+| UPD-5 | Must | A release is built, tested, versioned, tagged and published by a GitHub Actions workflow that Matt runs, never from a developer's machine. It publishes the Windows installer and the Linux AppImage, each with its update packages. |
 
 ## 7. Lessons from prior art
 

@@ -2,9 +2,11 @@ namespace Markpad.Application.Desktop.Views;
 
 using System;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
@@ -30,6 +32,16 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// Answers the page's requests, on Windows. Set by <see cref="Start"/>.
     /// </summary>
     private WebView2ResourceChannel? _channel;
+
+    /// <summary>
+    /// Answers the page's requests, on Linux. Set by <see cref="Start"/>.
+    /// </summary>
+    private WebKitResourceChannel? _linuxChannel;
+
+    /// <summary>
+    /// Prints the page, writes it as PDF and sets its theme, on Linux. Set once the native WebView exists.
+    /// </summary>
+    private WebKitPage? _linuxPage;
 
     /// <summary>
     /// Completes when the page reports it is ready; replaced when the page has to load again.
@@ -92,6 +104,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         {
             this._channel = new WebView2ResourceChannel(server);
             this._channel.Dropped += (_, dropped) => this.MessageReceived?.Invoke(this, dropped);
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            this._linuxChannel = new WebKitResourceChannel(server, new GtkThread());
+            this.ActualThemeVariantChanged += this.OnThemeChanged;
         }
 
         this.Web.EnvironmentRequested += OnEnvironmentRequested;
@@ -224,12 +242,23 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// <inheritdoc/>
     public bool ShowPrintDialog()
     {
+        if (OperatingSystem.IsLinux() && this._linuxPage is not null)
+        {
+            this._linuxPage.ShowPrintDialog();
+            return true;
+        }
+
         return OperatingSystem.IsWindows() && this._channel is not null && this._channel.ShowPrintDialog();
     }
 
     /// <inheritdoc/>
     public async Task<bool> PrintToPdfAsync(DocumentPath target)
     {
+        if (OperatingSystem.IsLinux() && this._linuxPage is not null)
+        {
+            return await this._linuxPage.PrintToPdfAsync(target.Value).ConfigureAwait(true);
+        }
+
         if (!OperatingSystem.IsWindows() || this._channel is null)
         {
             return false;
@@ -286,11 +315,50 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// </summary>
     /// <param name="sender">The WebView.</param>
     /// <param name="e">The new adapter.</param>
-    private void OnAdapterCreated(object? sender, WebViewAdapterEventArgs e)
+    private async void OnAdapterCreated(object? sender, WebViewAdapterEventArgs e)
     {
         if (OperatingSystem.IsWindows() && this._channel is not null && this._channel.Attach(e))
         {
             this.Web.Navigate(PageAddresses.DocumentPage);
+        }
+
+        if (OperatingSystem.IsLinux() && this._linuxChannel is not null)
+        {
+            await this.AttachLinuxAsync(this._linuxChannel, e).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Registers the page's scheme with the new native WebKitGTK view and gives the page the window's theme, then
+    /// loads the page.
+    /// </summary>
+    /// <param name="channel">Answers the page's requests.</param>
+    /// <param name="adapter">The new adapter.</param>
+    /// <returns>A task that completes when the page has started loading.</returns>
+    [SupportedOSPlatform("linux")]
+    private async Task AttachLinuxAsync(WebKitResourceChannel channel, WebViewAdapterEventArgs adapter)
+    {
+        this._linuxPage = await channel.AttachAsync(adapter).ConfigureAwait(true);
+        if (this._linuxPage is null)
+        {
+            return;
+        }
+
+        await this._linuxPage.UseThemeAsync(this.ActualThemeVariant).ConfigureAwait(true);
+        this.Web.Navigate(PageAddresses.DocumentPage);
+    }
+
+    /// <summary>
+    /// Gives the page the window's theme when it changes, on Linux, where WebKit follows GTK rather than Markpad's
+    /// setting (PRD UI-1).
+    /// </summary>
+    /// <param name="sender">The view.</param>
+    /// <param name="e">Unused.</param>
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        if (OperatingSystem.IsLinux() && this._linuxPage is not null)
+        {
+            _ = this._linuxPage.UseThemeAsync(this.ActualThemeVariant);
         }
     }
 

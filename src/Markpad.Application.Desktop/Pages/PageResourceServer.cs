@@ -16,11 +16,12 @@ internal sealed class PageResourceServer
     /// <summary>
     /// The policy the page is sent with: scripts only from the page's own origin, never inline (PRD GFM-9). Styles
     /// may be inline because KaTeX and Mermaid set them on what they draw. Images may come from any https address,
-    /// which covers the image host and remote images (PRD GFM-11).
+    /// which covers the image host and remote images (PRD GFM-11), and from the <c>markpad:</c> scheme the Linux
+    /// route serves them from.
     /// </summary>
     public const string ContentSecurityPolicy =
         "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
-        + "img-src 'self' https: data:; base-uri 'none'; form-action 'none'";
+        + "img-src 'self' https: markpad: data:; base-uri 'none'; form-action 'none'";
 
     /// <summary>
     /// The path under the app host that the render package is served from.

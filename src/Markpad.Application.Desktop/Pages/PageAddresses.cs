@@ -4,7 +4,8 @@ using System;
 
 /// <summary>
 /// The addresses the document page lives at. Neither host exists on the network: Markpad answers every request to
-/// them itself (docs/SDD.md sections 4.3 and 4.5).
+/// them itself (docs/SDD.md sections 4.3 and 4.5). On Linux, where WebKit will not intercept https, the page and its
+/// images are served from the <c>markpad:</c> scheme instead, at <c>markpad://app/</c> and <c>markpad://resource/</c>.
 /// </summary>
 internal static class PageAddresses
 {
@@ -28,12 +29,14 @@ internal static class PageAddresses
     /// <summary>
     /// The document page's address.
     /// </summary>
-    public static readonly Uri DocumentPage = new Uri("https://" + AppHost + "/document.html");
+    public static readonly Uri DocumentPage =
+        new Uri(OperatingSystem.IsLinux() ? "markpad://app/document.html" : "https://" + AppHost + "/document.html");
 
     /// <summary>
     /// The address local images are served under, which the renderer builds image addresses from.
     /// </summary>
-    public static readonly Uri ImageBase = new Uri("https://" + ResourceHost + "/");
+    public static readonly Uri ImageBase =
+        new Uri(OperatingSystem.IsLinux() ? "markpad://resource/" : "https://" + ResourceHost + "/");
 
     #endregion Public Fields
 }

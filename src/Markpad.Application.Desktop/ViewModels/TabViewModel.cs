@@ -60,7 +60,7 @@ internal sealed partial class TabViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Modified))]
-    [NotifyPropertyChangedFor(nameof(ModeGlyph))]
+    [NotifyPropertyChangedFor(nameof(IsReading))]
     [NotifyPropertyChangedFor(nameof(ModeTip))]
     [NotifyPropertyChangedFor(nameof(SourceLabel))]
     [NotifyPropertyChangedFor(nameof(IsEditable))]
@@ -100,10 +100,10 @@ internal sealed partial class TabViewModel : ObservableObject
     public string Title => this.IsMarkdown ? Path.GetFileNameWithoutExtension(this.Name) : this.Name;
 
     /// <summary>
-    /// Gets the Segoe Fluent Icons glyph of the button that switches the tab between reading and editing: a pencil
-    /// while it reads, which edits, and a book while it edits, which reads.
+    /// Gets a value indicating whether the tab reads, so the button that switches it between reading and editing
+    /// shows a pencil, which edits; while it edits, the button shows a book, which reads.
     /// </summary>
-    public string ModeGlyph => this.Snapshot.Mode == TabMode.Read ? "" : "";
+    public bool IsReading => this.Snapshot.Mode == TabMode.Read;
 
     /// <summary>
     /// Gets the tooltip, and the accessible name, of the button that switches the tab between reading and editing.

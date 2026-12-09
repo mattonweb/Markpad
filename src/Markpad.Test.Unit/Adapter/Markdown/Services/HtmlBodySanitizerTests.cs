@@ -128,6 +128,26 @@ public sealed class HtmlBodySanitizerTests
     }
 
     /// <summary>
+    /// Unit test to verify that an image keeps a <c>markpad:</c> address, the scheme Linux serves images from, while
+    /// a link loses one.
+    /// </summary>
+    [TestMethod]
+    public void Sanitize_MarkpadScheme_KeepsItOnImagesOnly()
+    {
+        // Arrange (Given)
+        string html = "<img src=\"markpad://resource/0123/bed.png\"><a href=\"markpad://app/document.html\">1</a>";
+
+        // Act (When)
+        HtmlFragment result = this._sanitizer!.Sanitize(html);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "<img src=\"markpad://resource/0123/bed.png\"><a>1</a>",
+            result.Value,
+            "The image's markpad address should stay; the link's should go.");
+    }
+
+    /// <summary>
     /// Unit test to verify that null HTML is refused.
     /// </summary>
     [TestMethod]

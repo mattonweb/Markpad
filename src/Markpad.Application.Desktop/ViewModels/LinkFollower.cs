@@ -97,7 +97,7 @@ internal sealed class LinkFollower
             return string.Empty;
         }
 
-        return await launch().ConfigureAwait(true) ? string.Empty : $"Windows could not open {target}.";
+        return await launch().ConfigureAwait(true) ? string.Empty : $"The system could not open {target}.";
     }
 
     #endregion Private Methods

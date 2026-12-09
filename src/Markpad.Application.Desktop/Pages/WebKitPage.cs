@@ -1,0 +1,213 @@
+namespace Markpad.Application.Desktop.Pages;
+
+using System;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.Threading.Tasks;
+using Avalonia.Platform;
+using Avalonia.Styling;
+
+/// <summary>
+/// What Markpad asks of one native WebKitGTK view besides its requests: the print dialog, PDF export, and the light
+/// or dark preference its page follows (docs/SDD.md section 4.5). Each runs on GTK's thread.
+/// </summary>
+[SupportedOSPlatform("linux")]
+internal sealed class WebKitPage
+{
+    /// <summary>
+    /// The GTK setting WebKit reads to tell the page whether dark is preferred.
+    /// </summary>
+    private const string PreferDarkSetting = "gtk-application-prefer-dark-theme";
+
+    /// <summary>
+    /// How long a PDF has to be written. A long document with many images takes seconds; WebKit that has not finished
+    /// by then never will.
+    /// </summary>
+    private static readonly TimeSpan PdfTimeout = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// The data Markpad's print handlers are connected with, which finds them again to disconnect them.
+    /// </summary>
+    private static readonly IntPtr HandlerData = new IntPtr(1);
+
+    /// <summary>
+    /// Runs the calls on GTK's thread.
+    /// </summary>
+    private readonly GtkThread _gtk;
+
+    /// <summary>
+    /// The native view.
+    /// </summary>
+    private readonly IGtkWebViewPlatformHandle _view;
+
+    #region Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WebKitPage"/> class.
+    /// </summary>
+    /// <param name="gtk">Runs the calls on GTK's thread.</param>
+    /// <param name="view">The native view.</param>
+    public WebKitPage(GtkThread gtk, IGtkWebViewPlatformHandle view)
+    {
+        ArgumentNullException.ThrowIfNull(gtk);
+        ArgumentNullException.ThrowIfNull(view);
+        this._gtk = gtk;
+        this._view = view;
+    }
+
+    #endregion Constructors
+
+    #region Public Methods
+
+    /// <summary>
+    /// Tells WebKit whether the page should take its dark styles, as the window does (PRD UI-1). Unlike WebView2,
+    /// WebKit has no setting of its own for this: it follows GTK's preference, which Markpad sets to its own theme.
+    /// </summary>
+    /// <param name="theme">The window's theme, light or dark.</param>
+    /// <returns>A task that completes when the preference is set.</returns>
+    public Task UseThemeAsync(ThemeVariant theme)
+    {
+        ArgumentNullException.ThrowIfNull(theme);
+        byte[] value = new byte[GtkNative.ValueSize];
+        BitConverter.TryWriteBytes(value.AsSpan(0, sizeof(long)), GtkNative.BooleanType);
+        BitConverter.TryWriteBytes(value.AsSpan(sizeof(long), sizeof(int)), theme == ThemeVariant.Dark ? 1 : 0);
+        return this._gtk.InvokeAsync(
+            () => GtkNative.GObjectSetProperty(GtkNative.GtkSettingsGetDefault(), PreferDarkSetting, value));
+    }
+
+    /// <summary>
+    /// Shows GTK's print dialog for the page. The dialog runs on GTK's thread until it closes.
+    /// </summary>
+    public void ShowPrintDialog()
+    {
+        IntPtr webView = this._view.WebKitWebView;
+        _ = this._gtk.InvokeAsync(() =>
+        {
+            IntPtr operation = WebKitNative.WebkitPrintOperationNew(webView);
+            WebKitNative.WebkitPrintOperationRunDialog(operation, IntPtr.Zero);
+            GtkNative.GObjectUnref(operation);
+        });
+    }
+
+    /// <summary>
+    /// Writes the page as PDF, as print media lays it out (PRD EXP-4), on A4 where the region measures in metric and
+    /// Letter elsewhere, through GTK's file printer.
+    /// </summary>
+    /// <param name="path">The PDF file to write.</param>
+    /// <returns>Whether the file was written.</returns>
+    public async Task<bool> PrintToPdfAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        TaskCompletionSource<bool> done = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        GtkNative.PrintFailedCallback onFailed = (_, _, _) => done.TrySetResult(false);
+        GtkNative.PrintFinishedCallback onFinished = (_, _) => done.TrySetResult(true);
+        IntPtr webView = this._view.WebKitWebView;
+        IntPtr operation = IntPtr.Zero;
+        await this._gtk.InvokeAsync(() => operation = StartPdf(webView, path, onFailed, onFinished))
+            .ConfigureAwait(true);
+        if (operation == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        bool written = await done.Task.WaitAsync(PdfTimeout).ContinueWith(
+            static finished => finished.IsCompletedSuccessfully && finished.Result,
+            TaskScheduler.Default).ConfigureAwait(true);
+        await this._gtk.InvokeAsync(() => Release(operation)).ConfigureAwait(true);
+        GC.KeepAlive(onFailed);
+        GC.KeepAlive(onFinished);
+        return written;
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Finds GTK's file printer, on GTK's thread: the virtual printer that takes PDF. GTK loads its print backends the
+    /// first time printers are listed, and WebKit's own search for the printer the settings name does not wait for
+    /// them, so it fails the first time; listing them here, and waiting, loads them first. It also finds the printer
+    /// by what it is rather than by its name, which GTK translates.
+    /// </summary>
+    /// <returns>The printer's name, or <see langword="null"/> when there is none.</returns>
+    private static string? FindFilePrinter()
+    {
+        string? name = null;
+        GtkNative.PrinterCallback match = (printer, _) =>
+        {
+            if (GtkNative.GtkPrinterIsVirtual(printer) == 0 || GtkNative.GtkPrinterAcceptsPdf(printer) == 0)
+            {
+                return 0;
+            }
+
+            name = Marshal.PtrToStringUTF8(GtkNative.GtkPrinterGetName(printer));
+            return 1;
+        };
+        GtkNative.GtkEnumeratePrinters(match, IntPtr.Zero, IntPtr.Zero, 1);
+        GC.KeepAlive(match);
+        return name;
+    }
+
+    /// <summary>
+    /// Disconnects Markpad's handlers from a print operation, so WebKit cannot call them once they are gone even if it
+    /// finishes late, then releases the operation; on GTK's thread.
+    /// </summary>
+    /// <param name="operation">The print operation.</param>
+    private static void Release(IntPtr operation)
+    {
+        GtkNative.GSignalHandlersDisconnectMatched(
+            operation,
+            GtkNative.MatchData,
+            0,
+            0,
+            IntPtr.Zero,
+            IntPtr.Zero,
+            HandlerData);
+        GtkNative.GObjectUnref(operation);
+    }
+
+    /// <summary>
+    /// Starts printing the page to a PDF file through GTK's file printer, on GTK's thread.
+    /// </summary>
+    /// <param name="webView">The <c>WebKitWebView</c>.</param>
+    /// <param name="path">The PDF file to write.</param>
+    /// <param name="onFailed">Called if printing fails, before <paramref name="onFinished"/>.</param>
+    /// <param name="onFinished">Called when printing is done.</param>
+    /// <returns>
+    /// The print operation, which the caller unreferences once it is done; or none when there is no file printer.
+    /// </returns>
+    private static IntPtr StartPdf(
+        IntPtr webView,
+        string path,
+        GtkNative.PrintFailedCallback onFailed,
+        GtkNative.PrintFinishedCallback onFinished)
+    {
+        string? printer = FindFilePrinter();
+        if (printer is null)
+        {
+            return IntPtr.Zero;
+        }
+
+        IntPtr operation = WebKitNative.WebkitPrintOperationNew(webView);
+        IntPtr settings = GtkNative.GtkPrintSettingsNew();
+        GtkNative.GtkPrintSettingsSet(settings, "printer", printer);
+        GtkNative.GtkPrintSettingsSet(settings, "output-file-format", "pdf");
+        GtkNative.GtkPrintSettingsSet(settings, "output-uri", new Uri(path).AbsoluteUri);
+        WebKitNative.WebkitPrintOperationSetPrintSettings(operation, settings);
+        GtkNative.GObjectUnref(settings);
+        IntPtr setup = GtkNative.GtkPageSetupNew();
+        IntPtr paper = GtkNative.GtkPaperSizeNew(RegionInfo.CurrentRegion.IsMetric ? "iso_a4" : "na_letter");
+        GtkNative.GtkPageSetupSetPaperSizeAndDefaultMargins(setup, paper);
+        GtkNative.GtkPaperSizeFree(paper);
+        WebKitNative.WebkitPrintOperationSetPageSetup(operation, setup);
+        GtkNative.GObjectUnref(setup);
+        GtkNative.GSignalConnectData(operation, "failed", onFailed, HandlerData, IntPtr.Zero, 0);
+        GtkNative.GSignalConnectData(operation, "finished", onFinished, HandlerData, IntPtr.Zero, 0);
+        WebKitNative.WebkitPrintOperationPrint(operation);
+        return operation;
+    }
+
+    #endregion Private Methods
+}

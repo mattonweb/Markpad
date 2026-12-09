@@ -37,7 +37,7 @@ internal static class Notices
             OpenStatus.NotText =>
                 $"Markpad cannot open {path.Value}: it is not a text file.",
             _ =>
-                $"Markpad cannot open {path.Value}: Windows refused to read it.",
+                $"Markpad cannot open {path.Value}: the system refused to read it.",
         };
     }
 
@@ -123,7 +123,7 @@ internal static class Notices
                 "settings.json is not valid JSON, so Markpad did not change it. "
                 + "Fix the file, or delete it, and try again.",
             SettingsSaveStatus.Failed =>
-                "Windows refused to write settings.json, so the settings are unchanged.",
+                "The system refused to write settings.json, so the settings are unchanged.",
             _ =>
                 string.Empty,
         };
@@ -144,7 +144,7 @@ internal static class Notices
             TabSaveStatus.Unencodable =>
                 $"Markpad did not save {name}: some characters cannot be written in the file's encoding.",
             TabSaveStatus.Refused =>
-                $"Markpad could not save {name}: Windows refused to write it. Your text is kept.",
+                $"Markpad could not save {name}: the system refused to write it. Your text is kept.",
             _ =>
                 $"Markpad could not save {name}.",
         };
@@ -168,7 +168,7 @@ internal static class Notices
             AttachStatus.TooLarge =>
                 "Markpad did not add the image: it is larger than 50 MB.",
             _ =>
-                "Markpad could not save the image: Windows refused to write it in the assets folder.",
+                "Markpad could not save the image: the system refused to write it in the assets folder.",
         };
     }
 

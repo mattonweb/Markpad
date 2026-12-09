@@ -434,12 +434,15 @@ startup:
 - **Route B, guaranteed: the message bridge.** The page loads from `file://` in the install folder. The page watches
   images as they scroll into view, sends `imageRequested` with the token, receives the bytes in chunks, and sets the
   element's source to a `blob:` address. This uses only features confirmed above, works on every engine Avalonia's
-  WebView supports, and is the default for a later macOS or Linux build. The Content-Security-Policy allows images
+  WebView supports, and is the default for a later macOS build. The Content-Security-Policy allows images
   only from `blob:` and `data:` (and `https:` when remote images are on), so the `file://` page cannot load a file by
   itself.
 
 Milestone 2 builds route A only, as `WebView2ResourceChannel`, with the routing in `PageResourceServer` where tests
 reach it. `IPageResourceChannel` arrives with route B, when there are two routes to choose between.
+
+Linux takes route A's shape on WebKitGTK rather than route B (2026-12-08, section 12.11): the page is served
+through a `markpad:` scheme registered on the WebView's WebKit context, answered by the same `PageResourceServer`.
 
 **Spike 1 results** (2026-12-04). A throwaway Avalonia 12.2.1 app, built in Release, with `Avalonia.Controls.WebView`
 12.1.2 and Microsoft.Web.WebView2 1.0.4370.26. WebView2 runtime 158.0.4370.45, Windows 11, a 1200 by 900 window. The
@@ -465,7 +468,8 @@ Both routes meet PRD IMG-8. The 200-image page shows its first view as fast as t
 images, because neither route fetches an image until it nears the screen. Route B meets the 1-second rule with little
 margin, and only with large chunks: 4 MB chunks took 717 to 759 ms, and 256 KB chunks took 1.3 to 3.8 seconds. It
 also sends a third more bytes than the file, as base64 through script calls from the UI thread. Route A is used on
-Windows. Route B stays the design for a later macOS or Linux build, and is measured again on those engines.
+Windows, and its WebKitGTK form on Linux. Route B stays the design for a later macOS build, and is measured again
+on that engine.
 
 Routes considered and rejected:
 
@@ -715,9 +719,10 @@ The File > Open dialog is asked to show hidden items, so folders such as `.claud
 when they carry the hidden attribute (PRD OPEN-12). Whether Avalonia's storage provider passes that option to the
 Windows dialog is checked in spike 2; if it does not, `Adapter.Shell` shows the Windows dialog itself.
 
-This is the one project with Windows-only code, marked `[SupportedOSPlatform("windows")]`. A macOS or Linux phase
-adds its own implementation of the same contracts. On macOS, a document arrives as an Apple "open file" event rather
-than a command-line argument, which the Application's startup will need to accept as a second route.
+This is the one project with Windows-only code, marked `[SupportedOSPlatform("windows")]`. The Linux build leaves
+it out (section 12.11); a later phase may add a Linux or macOS implementation of the same contracts. On macOS, a
+document arrives as an Apple "open file" event rather than a command-line argument, which the Application's startup
+will need to accept as a second route.
 
 ## 7. Settings
 
@@ -759,7 +764,8 @@ member of one options type per consumer.
   shows only while the pointer is over the tab, and keeps its space so tabs do not move. Untitled tabs are numbered
   from the second, each taking the lowest number no other untitled tab shows, so a restored session may renumber
   them. A tab dragged along the strip follows the pointer and keeps its new place in the session (Matt,
-  2026-12-05). The buttons draw Windows' own glyphs from Segoe Fluent Icons; a macOS or Linux build replaces them.
+  2026-12-05). The buttons draw Fluent UI System Icons as paths, so every system shows the same icons
+  (2026-12-08, section 12.11).
 - **The bridge.** `DocumentView` owns the WebView, the `IPageResourceChannel`, and the translation between bridge
   messages and calls to `Orchestrator.Workspace` and `Adapter.Markdown`. It decides nothing about the document.
 - **Startup.** `Program` is a documented class with a documented `Main`; the house standards rule out top-level
@@ -1355,9 +1361,8 @@ Where it differs from section 6 and the plan:
   out the version, runs the build workflow, publishes Markpad self-contained and ReadyToRun for `win-x64` and for
   `linux-x64` and packs each with Velopack, then tags the commit and publishes the GitHub release with the Windows
   files: the installer, the portable zip, the full and delta update packages, and `releases.win.json`, the feed an
-  installed copy reads. The Linux package is kept as the run's artifact: on Linux the window opens with no document,
-  since the page loads only through WebView2 (section 4.5), so it is built to keep the Linux job working, and is
-  published once the page has a Linux route. Every action is pinned to a commit.
+  installed copy reads. A second upload adds the Linux files to the same release with `--merge`: the AppImage,
+  its update packages and `releases.linux.json` (section 12.11). Every action is pinned to a commit.
 - **Versions are the house SortVer**, `YYYY.MMdd.N` (`devops-git-conventions`): the build date in UTC and that
   day's sequence, which the workflow counts from the tags already there. The pipeline tags, never a person, but here
   it tags the commit a person chose to release rather than every merge, since `main` takes Matt's commits directly.
@@ -1412,10 +1417,51 @@ Where it differs from section 6 and the plan:
   committed, so neither the build nor the workflows need Edge. The exe carries the icon, so Explorer, the Start menu
   shortcut and files registered to Markpad show it; both windows set it from the resource; and `vpk pack --icon`
   puts it on `Setup.exe`.
-- **Not built yet:** release notes; a Linux route for the page, and so a published Linux release; and macOS.
+- **Not built yet:** release notes; and macOS.
 - **The workflows have run:** the first release, `2026.1206.1`, was published on 2026-12-06 (UTC) and installed. Its
   first attempt failed in the version job, which now copes with a day that has no tag yet. The update path and the
   rest of the checklist have not run.
+
+### 12.11 Linux as built
+
+Matt asked for a Linux build that testers can download (2026-12-08), with macOS left out. It was built and tried in
+a Docker container: Ubuntu 24.04, WebKitGTK 2.52 (`libwebkit2gtk-4.1`), Xvfb, with and without the openbox window
+manager. It has not run on a real Linux desktop. No project or package was added. Where it differs from the design:
+
+- **The page has a Linux route.** Avalonia's WebView on Linux is WebKitGTK, and its request event can only change a
+  request's headers, never answer it, so route A's interception does not exist there. `WebKitResourceChannel`
+  registers a `markpad:` URI scheme on the WebView's WebKit context, through P/Invoke (`WebKitNative`), marked
+  secure and CORS-enabled. `markpad://app/...` and `markpad://resource/...` stand for `https://app.markpad/...` and
+  `https://resource.markpad/...`, and the same `PageResourceServer` answers both, so routing, headers and the
+  Content-Security-Policy stay in one place. `PageAddresses` chooses the scheme per system. The sanitizer keeps a
+  `markpad:` address on an image and on nothing else; the policy allows `markpad:` images.
+- **GTK has its own thread.** Avalonia runs GTK and WebKit on a GLib thread of its own, so every WebKit and GTK call
+  goes through `GtkThread`, which queues work with `g_main_context_invoke`. Scheme requests already arrive there.
+- **Theme.** WebKitGTK reports `prefers-color-scheme` from GTK's `gtk-application-prefer-dark-theme` setting, which
+  `WebKitPage` sets from the window's theme whenever it changes.
+- **Print and PDF.** Print opens GTK's print dialog through a WebKit print operation. Export as PDF prints to GTK's
+  file printer, found by listing the printers first (WebKit cannot find it by name otherwise), on A4 or Letter from
+  the region; a PDF that has not finished in two minutes is reported as failed. Unlike Windows, the PDF has no header
+  or footer.
+- **Window frame.** On X11 a window manager would draw its own title bar above Markpad's, so `Program` turns on
+  Avalonia's drawn decorations for X11 (`X11PlatformOptions.EnableDrawnDecorations`), which Avalonia marks
+  experimental; it suppresses that one diagnostic with a reason. Dragging the title bar moves the window. Windows
+  ignores the option.
+- **Icons.** The title bar, tab strip and document bar drew glyphs from Segoe Fluent Icons, which Linux does not have.
+  They now draw paths copied from Fluent UI System Icons (MIT, as for the toolbar), in
+  `Assets/Toolbar/WindowIcons.axaml`, on every system.
+- **Data folders.** The session store and settings use .NET's special folders, created if missing (a new Linux
+  account may have no `~/.local/share`): `~/.local/share/Markpad` and `~/.config/Markpad`.
+- **Wording.** Notices that named Windows now say "the system", since they show on Linux too.
+- **Left out on Linux:** `Markpad.Adapter.Shell` is not registered, so there is no single instance (each start opens
+  its own window) and no Open with registration, and the window menu hides Make Markpad the default app. WebKitGTK
+  does not give the page a dropped file's path, and Markpad never copies a dropped file, so a drop on the page does
+  nothing; files open from the Open dialog, the folder pane, the start screen and the command line.
+- **Releases.** The release workflow's Linux job downloads the last Linux release for a delta, as Windows' does,
+  and the publish job adds the Linux files to the release. The AppImage needs WebKitGTK 4.1 on the machine; it does not
+  carry it.
+- **Not built yet:** a single instance and desktop registration on Linux; Wayland without XWayland is untried; and the
+  update path on Linux has not run.
 
 ## 13. Dependencies
 

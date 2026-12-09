@@ -1,8 +1,8 @@
 // Pasting and dropping images (PRD IMG-9) and files (PRD IMG-11). A pasted image is read, as PNG, and sent to the
 // host, which saves it in the attachment folder and answers with the Markdown to insert at the cursor (docs/SDD.md
 // section 4.5). Dropped files of any type go to the host with their paths, which only WebView2 can carry, so the
-// host links a file where it is when it is already the document's; without WebView2, dropped images are read and sent
-// as pasted ones are.
+// host links each where it is; without WebView2, as on Linux, a drop does nothing, since a dropped file is never
+// copied.
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
@@ -58,15 +58,14 @@ async function base64Of(image: Blob): Promise<string> {
 }
 
 /**
- * Reads images one after another, so their links arrive in the order they were pasted or dropped.
+ * Reads pasted images one after another, as PNG without a name, so their links arrive in the order they were pasted.
  * @param files The images.
- * @param pasted Whether they were pasted, so are saved as PNG without a name.
  * @param send Sends each image to the host.
  */
-async function sendAll(files: File[], pasted: boolean, send: (image: PageImage) => void): Promise<void> {
+async function sendAll(files: File[], send: (image: PageImage) => void): Promise<void> {
   for (const file of files) {
-    const image = pasted ? await toPng(file) : file;
-    send({ name: pasted ? null : file.name, contentType: image.type, data: await base64Of(image) });
+    const image = await toPng(file);
+    send({ name: null, contentType: image.type, data: await base64Of(image) });
   }
 }
 
@@ -89,7 +88,7 @@ export function imageInput(
       }
 
       event.preventDefault();
-      sendAll(files, true, send).catch((error: unknown) => console.error(error));
+      sendAll(files, send).catch((error: unknown) => console.error(error));
       return true;
     },
     dragover: (event) => {
@@ -109,18 +108,10 @@ export function imageInput(
       const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
       view.dispatch({ selection: { anchor: position ?? view.state.selection.main.head } });
       view.focus();
-      const images = imagesIn(event.dataTransfer?.files);
-      if (sendFiles(dropped)) {
-        event.preventDefault();
-        return true;
-      }
-
-      if (images.length === 0) {
-        return false;
-      }
-
+      // A dropped file is linked where it is, never copied (PRD IMG-11). Where the host cannot learn its path, as on
+      // Linux, where WebKit keeps dropped files' paths from the page, the drop does nothing rather than open the file.
+      sendFiles(dropped);
       event.preventDefault();
-      sendAll(images, false, send).catch((error: unknown) => console.error(error));
       return true;
     },
   });

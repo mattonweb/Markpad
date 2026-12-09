@@ -210,13 +210,17 @@ public sealed class ImageAddressRewriterTests
     }
 
     /// <summary>
-    /// Unit test to verify that a document cannot name a token address itself, even with remote images on.
+    /// Unit test to verify that a document cannot name a token address itself, even with remote images on: neither
+    /// on the image host, nor in the <c>markpad:</c> scheme Linux serves images from, which the sanitizer keeps.
     /// </summary>
+    /// <param name="address">The address the document writes.</param>
     [TestMethod]
-    public void Rewrite_AddressOnImageHost_IsBlocked()
+    [DataRow("https://resource.markpad/0123456789abcdef0123456789abcdef/bed.png")]
+    [DataRow("markpad://resource/0123456789abcdef0123456789abcdef/bed.png")]
+    public void Rewrite_AddressOnImageHost_IsBlocked(string address)
     {
         // Arrange (Given)
-        string html = "<img src=\"https://resource.markpad/0123456789abcdef0123456789abcdef/bed.png\">";
+        string html = $"<img src=\"{address}\">";
 
         // Act (When)
         (_, ImageResource[] images) = this.Rewrite(html, MarkdownAdapterTestHost.Options);

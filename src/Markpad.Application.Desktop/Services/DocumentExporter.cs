@@ -97,7 +97,7 @@ internal sealed class DocumentExporter
         {
             ExportStatus.Exported => $"Exported {name}." + missing,
             ExportStatus.SameAsSource => $"Markpad did not export to {name}: that is the document's own file.",
-            _ => $"Markpad could not export {name}: Windows refused to write it.",
+            _ => $"Markpad could not export {name}: the system refused to write it.",
         };
     }
 

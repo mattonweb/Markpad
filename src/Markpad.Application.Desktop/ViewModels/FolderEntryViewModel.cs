@@ -28,7 +28,7 @@ internal sealed record FolderEntryViewModel
     public bool IsCurrent { get; init; }
 
     /// <summary>
-    /// Gets the Segoe Fluent Icons glyph of the row: a folder, or a page.
+    /// Gets a value indicating whether the row is a folder, which shows a folder icon rather than a page.
     /// </summary>
-    public string Glyph => this.Folder is null ? "" : "";
+    public bool IsFolder => this.Folder is not null;
 }

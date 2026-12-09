@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -32,14 +33,14 @@ internal sealed partial class MainWindow : Window, IWindowServices
     private const double ScreenShare = 0.9;
 
     /// <summary>
-    /// The maximize button's glyph in Segoe Fluent Icons and Segoe MDL2 Assets.
+    /// The key of the maximize button's icon (Assets/Toolbar/WindowIcons.axaml).
     /// </summary>
-    private const string MaximizeSymbol = "\uE922";
+    private const string MaximizeIconKey = "MaximizeIcon";
 
     /// <summary>
-    /// The glyph the maximize button shows while the window is maximized.
+    /// The key of the icon the maximize button shows while the window is maximized.
     /// </summary>
-    private const string RestoreSymbol = "\uE923";
+    private const string RestoreIconKey = "RestoreIcon";
 
     /// <summary>
     /// The content grid's column that holds the outline, at the right of the document.
@@ -464,7 +465,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     private void ShowMaximizeOrRestore()
     {
         bool maximized = this.WindowState == WindowState.Maximized;
-        this.MaximizeGlyph.Text = maximized ? RestoreSymbol : MaximizeSymbol;
+        this.MaximizeIcon.Data = this.FindResource(maximized ? RestoreIconKey : MaximizeIconKey) as Geometry;
         AutomationProperties.SetName(this.MaximizeButton, maximized ? "Restore" : "Maximize");
     }
 

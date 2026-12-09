@@ -9,8 +9,7 @@
     commands as the title bar and the keyboard shortcuts.
   -->
   <UserControl.Styles>
-    <Style Selector="TextBlock.glyph">
-      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+    <Style Selector="PathIcon.icon">
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.start">
@@ -42,14 +41,14 @@
         <Button Classes="start accent" Command="{Binding Commands.OpenFileCommand}"
                 ToolTip.Tip="Open a file (Ctrl+O)" AutomationProperties.Name="Open file">
           <StackPanel Orientation="Horizontal" Spacing="10">
-            <TextBlock Classes="glyph" Text="&#xE8B7;" />
+            <PathIcon Classes="icon" Data="{StaticResource FolderIcon}" />
             <TextBlock Text="Open file" FontWeight="SemiBold" />
           </StackPanel>
         </Button>
         <Button Classes="start" Command="{Binding Commands.NewTabCommand}"
                 ToolTip.Tip="New file (Ctrl+N)" AutomationProperties.Name="New file">
           <StackPanel Orientation="Horizontal" Spacing="10">
-            <TextBlock Classes="glyph" Text="&#xE710;" />
+            <PathIcon Classes="icon" Data="{StaticResource AddIcon}" />
             <TextBlock Text="New file" FontWeight="SemiBold" />
           </StackPanel>
         </Button>
@@ -68,7 +67,8 @@
                       Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).Commands.OpenRecentCommand}"
                       CommandParameter="{Binding}">
                 <Grid ColumnDefinitions="Auto,*">
-                  <TextBlock Classes="glyph" Text="&#xE8A5;" FontSize="20" Opacity="0.7" Margin="0,0,14,0" />
+                  <PathIcon Classes="icon" Data="{StaticResource DocumentIcon}" Width="24" Height="24" Opacity="0.7"
+                            Margin="0,0,14,0" />
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Location}" FontSize="11" Opacity="0.6"

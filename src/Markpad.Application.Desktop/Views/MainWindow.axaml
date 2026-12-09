@@ -23,6 +23,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://Markpad/Assets/Toolbar/ToolbarIcons.axaml" />
+        <ResourceInclude Source="avares://Markpad/Assets/Toolbar/WindowIcons.axaml" />
       </ResourceDictionary.MergedDictionaries>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
@@ -93,10 +94,9 @@
       <Setter Property="Focusable" Value="False" />
       <Setter Property="IsTabStop" Value="False" />
     </Style>
-    <!-- Segoe Fluent Icons is Windows 11's caption glyph font; Segoe MDL2 Assets is Windows 10's. -->
-    <Style Selector="Button.caption TextBlock">
-      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-      <Setter Property="FontSize" Value="10" />
+    <Style Selector="Button.caption PathIcon">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
     </Style>
     <Style Selector="Button.caption /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
@@ -138,12 +138,19 @@
       <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
     </Style>
     <!--
-      Each icon is drawn in its 20 by 20 frame, at the 20 pixels it was designed for. PathIcon's own template
-      stretches a shape to fill the icon, which would make a narrow B as tall as the frame and a wide list short.
+      Each icon is drawn in its 20 by 20 frame: the toolbar's at the 20 pixels it was designed for, the window's
+      (the icon class) at 16 unless a style below sizes it. PathIcon's own template stretches a shape to fill the
+      icon, which would make a narrow B as tall as the frame and a wide list short.
     -->
+    <Style Selector="PathIcon.icon">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+    </Style>
     <Style Selector="Button.format PathIcon">
       <Setter Property="Width" Value="20" />
       <Setter Property="Height" Value="20" />
+    </Style>
+    <Style Selector="Button.format PathIcon, PathIcon.icon">
       <Setter Property="Template">
         <ControlTemplate TargetType="PathIcon">
           <Viewbox>
@@ -205,9 +212,9 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.tabbutton TextBlock">
-      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-      <Setter Property="FontSize" Value="8" />
+    <Style Selector="Button.tabbutton PathIcon">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
     </Style>
     <Style Selector="Button.docbar">
       <Setter Property="Width" Value="32" />
@@ -227,10 +234,6 @@
     </Style>
     <Style Selector="Button.crumb:pointerover">
       <Setter Property="Opacity" Value="1" />
-    </Style>
-    <Style Selector="Button.docbar TextBlock">
-      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-      <Setter Property="FontSize" Value="14" />
     </Style>
     <!-- The table size picker's cells: an outline, filled in the accent color while inside the size it marks. -->
     <Style Selector="Border.tableCell">
@@ -281,12 +284,12 @@
           Background="{DynamicResource MarkpadChromeBackground}"
           Classes.inactive="{Binding !$parent[Window].IsActive}"
           chrome:WindowDecorationProperties.ElementRole="TitleBar">
-      <!-- The window's menu, behind Windows' Global Navigation glyph. -->
+      <!-- The window's menu, behind a menu icon. -->
       <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
         <Button x:Name="MenuButton" Classes="toolbar" VerticalAlignment="Center"
                 AutomationProperties.Name="Menu" ToolTip.Tip="Menu"
                 chrome:WindowDecorationProperties.ElementRole="User">
-          <TextBlock Text="&#xE700;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+          <PathIcon Classes="icon" Data="{StaticResource MenuIcon}" />
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedLeft">
               <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding Commands.OpenFileCommand}"
@@ -328,7 +331,7 @@
                 <Button Classes="tabbutton tabclose" AutomationProperties.Name="Close tab" ToolTip.Tip="Close (Ctrl+W)"
                         Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Commands.CloseTabCommand}"
                         CommandParameter="{Binding}">
-                  <TextBlock Text="&#xE8BB;" />
+                  <PathIcon Classes="icon" Data="{StaticResource CloseIcon}" />
                 </Button>
               </StackPanel>
             </DataTemplate>
@@ -337,7 +340,7 @@
         <Button Grid.Column="1" Classes="toolbar" VerticalAlignment="Center" Margin="4,0,0,0"
                 Command="{Binding Commands.NewTabCommand}" AutomationProperties.Name="New tab"
                 ToolTip.Tip="New tab (Ctrl+N)" chrome:WindowDecorationProperties.ElementRole="User">
-          <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
+          <PathIcon Classes="icon" Data="{StaticResource AddIcon}" Width="14" Height="14" />
         </Button>
       </Grid>
       <StackPanel Grid.Column="2" Orientation="Horizontal">
@@ -345,25 +348,25 @@
         <Button x:Name="TabListButton" Classes="toolbar" VerticalAlignment="Center" Margin="0,0,8,0"
                 IsVisible="{Binding TabStrip.HasTabs}" AutomationProperties.Name="All tabs" ToolTip.Tip="All tabs"
                 chrome:WindowDecorationProperties.ElementRole="User">
-          <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
+          <PathIcon Classes="icon" Data="{StaticResource ChevronDownIcon}" />
         </Button>
         <!-- Shows or hides the outline, which sits at the right of the document, as Obsidian's right sidebar does. -->
         <Button x:Name="SidePaneButton" Classes="toolbar" VerticalAlignment="Center" Margin="0,0,8,0"
                 Click="OnSidePaneClick" AutomationProperties.Name="Hide the outline" ToolTip.Tip="Hide the outline"
                 chrome:WindowDecorationProperties.ElementRole="User">
-          <TextBlock Text="&#xE90D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+          <PathIcon Classes="icon" Data="{StaticResource SidePaneIcon}" />
         </Button>
         <Button x:Name="MinimizeButton" Classes="caption" AutomationProperties.Name="Minimize" Click="OnMinimizeClick"
                 chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
-          <TextBlock Text="&#xE921;" />
+          <PathIcon Classes="icon" Data="{StaticResource MinimizeIcon}" />
         </Button>
         <Button x:Name="MaximizeButton" Classes="caption" AutomationProperties.Name="Maximize" Click="OnMaximizeClick"
                 chrome:WindowDecorationProperties.ElementRole="MaximizeButton">
-          <TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" />
+          <PathIcon x:Name="MaximizeIcon" Classes="icon" Data="{StaticResource MaximizeIcon}" />
         </Button>
         <Button x:Name="CloseButton" Classes="caption close" AutomationProperties.Name="Close" Click="OnCloseClick"
                 chrome:WindowDecorationProperties.ElementRole="CloseButton">
-          <TextBlock Text="&#xE8BB;" />
+          <PathIcon Classes="icon" Data="{StaticResource CloseIcon}" />
         </Button>
       </StackPanel>
     </Grid>
@@ -427,10 +430,15 @@
                       IsVisible="{Binding TabStrip.SelectedTab.IsMarkdown, FallbackValue=False}"
                       ToolTip.Tip="{Binding TabStrip.SelectedTab.ModeTip}"
                       AutomationProperties.Name="{Binding TabStrip.SelectedTab.ModeTip}">
-                <TextBlock Text="{Binding TabStrip.SelectedTab.ModeGlyph}" />
+                <Panel>
+                  <PathIcon Classes="icon" Data="{StaticResource EditIcon}"
+                            IsVisible="{Binding TabStrip.SelectedTab.IsReading, FallbackValue=False}" />
+                  <PathIcon Classes="icon" Data="{StaticResource ReadIcon}"
+                            IsVisible="{Binding !TabStrip.SelectedTab.IsReading, FallbackValue=False}" />
+                </Panel>
               </Button>
               <Button Classes="docbar" AutomationProperties.Name="More options" ToolTip.Tip="More options">
-                <TextBlock Text="&#xE712;" RenderTransform="rotate(90deg)" />
+                <PathIcon Classes="icon" Data="{StaticResource MoreIcon}" />
                 <Button.Flyout>
                   <MenuFlyout Placement="BottomEdgeAlignedRight">
                     <MenuItem Header="_Save" InputGesture="Ctrl+S" Command="{Binding Commands.SaveCommand}" />

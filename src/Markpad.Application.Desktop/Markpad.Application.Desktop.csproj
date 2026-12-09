@@ -20,8 +20,9 @@
   </ItemGroup>
 
   <!--
-    The toolbar's icons (Assets\Toolbar\ToolbarIcons.axaml) are copied from Microsoft's Fluent UI System Icons under
-    the MIT license, whose notice must go with every copy, so it goes out in a Licenses folder beside the exe.
+    The toolbar's and the window's icons (Assets\Toolbar\ToolbarIcons.axaml and WindowIcons.axaml) are copied from
+    Microsoft's Fluent UI System Icons under the MIT license, whose notice must go with every copy, so it goes out in a
+    Licenses folder beside the exe.
   -->
   <ItemGroup>
     <None Update="Assets\Toolbar\LICENSE.txt" Link="Licenses\fluentui-system-icons.txt"

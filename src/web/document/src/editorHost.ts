@@ -21,11 +21,11 @@ export interface EditorHost extends PreviewHost {
   /** Asks the host to map a Live Preview tab now, after its waiting edits. */
   sendMapNow(tabId: TabId): void;
 
-  /** Sends an image the user pasted or dropped, for the host to save. */
+  /** Sends an image the user pasted, for the host to save. */
   sendImage(tabId: TabId, image: PageImage): void;
 
   /**
-   * Sends files dropped on a tab with their paths, so the host links each where it is or copies it (PRD IMG-11).
+   * Sends files dropped on a tab with their paths, so the host links each where it is (PRD IMG-11).
    * @param tabId The tab.
    * @param files The files.
    * @returns Whether they were sent: false without WebView2, which alone carries a file's path.

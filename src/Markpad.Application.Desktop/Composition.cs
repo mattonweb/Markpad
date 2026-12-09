@@ -130,22 +130,29 @@ internal static class Composition
 
     /// <summary>
     /// Gets Markpad's folder in the local, unsynced application-data folder, which holds the session store, the app
-    /// state and WebView2's profile (PRD SESS-7, docs/SDD.md section 7).
+    /// state and WebView2's profile (PRD SESS-7, docs/SDD.md section 7). On Linux that is <c>~/.local/share</c>, which
+    /// a new account may not have yet, and without <see cref="Environment.SpecialFolderOption.Create"/> .NET then
+    /// gives no path at all.
     /// </summary>
     /// <returns>The folder's path.</returns>
     private static string LocalMarkpadFolder()
     {
-        string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string localData = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.Create);
         return Path.Combine(localData, "Markpad");
     }
 
     /// <summary>
-    /// Gets Markpad's folder in the roaming application-data folder, which holds <c>settings.json</c>.
+    /// Gets Markpad's folder in the roaming application-data folder, which holds <c>settings.json</c>: on Linux,
+    /// <c>~/.config</c>, made if a new account has none yet.
     /// </summary>
     /// <returns>The folder's path.</returns>
     private static string RoamingMarkpadFolder()
     {
-        string roamingData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string roamingData = Environment.GetFolderPath(
+            Environment.SpecialFolder.ApplicationData,
+            Environment.SpecialFolderOption.Create);
         return Path.Combine(roamingData, "Markpad");
     }
 

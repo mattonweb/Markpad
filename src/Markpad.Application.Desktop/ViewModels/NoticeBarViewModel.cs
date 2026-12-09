@@ -181,7 +181,7 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
 
         if (!await this._launch(new FilePath(file.Value)).ConfigureAwait(true))
         {
-            this.Show($"Windows could not open {Path.GetFileName(file.Value)}.");
+            this.Show($"The system could not open {Path.GetFileName(file.Value)}.");
         }
     }
 

@@ -104,7 +104,7 @@ internal sealed partial class PrintViewModel : ObservableObject
             }
             else if (!this._page.ShowPrintDialog())
             {
-                this._bars.Notice.Show($"Markpad could not print {name}: printing needs WebView2.");
+                this._bars.Notice.Show($"Markpad could not print {name}: the page cannot print yet.");
             }
         }
         finally
@@ -165,7 +165,7 @@ internal sealed partial class PrintViewModel : ObservableObject
         }
         else
         {
-            this._bars.Notice.Show($"Markpad could not export {name}: Windows refused to write it.");
+            this._bars.Notice.Show($"Markpad could not export {name}: the system refused to write it.");
         }
     }
 

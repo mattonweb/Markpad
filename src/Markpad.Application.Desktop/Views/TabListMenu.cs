@@ -14,11 +14,6 @@ using Markpad.Application.Desktop.ViewModels;
 /// </summary>
 internal static class TabListMenu
 {
-    /// <summary>
-    /// The glyph fonts of Windows 11 and Windows 10.
-    /// </summary>
-    private static readonly FontFamily Glyphs = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
-
     #region Public Methods
 
     /// <summary>
@@ -32,7 +27,7 @@ internal static class TabListMenu
         {
             if (button.DataContext is MainWindowViewModel window)
             {
-                Build(window.TabList).ShowAt(button);
+                Build(window.TabList, button).ShowAt(button);
             }
         };
     }
@@ -45,14 +40,15 @@ internal static class TabListMenu
     /// Makes the menu: Close all, then the open tabs.
     /// </summary>
     /// <param name="list">The tab list.</param>
+    /// <param name="button">The button, whose window holds the icons.</param>
     /// <returns>The menu.</returns>
-    private static MenuFlyout Build(TabListViewModel list)
+    private static MenuFlyout Build(TabListViewModel list, Button button)
     {
         MenuFlyout menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
         menu.Items.Add(new MenuItem
         {
             Header = "Close _all",
-            Icon = Glyph(""),
+            Icon = Icon(button, "CloseIcon"),
             Command = list.CloseAllCommand,
         });
         menu.Items.Add(new Separator());
@@ -60,8 +56,8 @@ internal static class TabListMenu
         {
             MenuItem item = new MenuItem
             {
-                Header = Header(tab, tab == list.SelectedTab),
-                Icon = Glyph(""),
+                Header = Header(tab, tab == list.SelectedTab, button),
+                Icon = Icon(button, "DocumentIcon"),
                 Command = list.SelectTabCommand,
                 CommandParameter = tab,
             };
@@ -78,10 +74,11 @@ internal static class TabListMenu
     /// </summary>
     /// <param name="tab">The tab.</param>
     /// <param name="selected">Whether it is the selected tab.</param>
+    /// <param name="button">The button, whose window holds the icons.</param>
     /// <returns>The line.</returns>
-    private static DockPanel Header(TabViewModel tab, bool selected)
+    private static DockPanel Header(TabViewModel tab, bool selected, Button button)
     {
-        TextBlock check = Glyph("");
+        PathIcon check = Icon(button, "CheckIcon");
         check.Margin = new Thickness(24, 0, 0, 0);
         check.Opacity = selected ? 1 : 0;
         DockPanel.SetDock(check, Dock.Right);
@@ -91,19 +88,20 @@ internal static class TabListMenu
     }
 
     /// <summary>
-    /// Makes a glyph from Windows' icon font, at the size of the menu's text.
+    /// Makes one of the window's icons (Assets/Toolbar/WindowIcons.axaml), drawn as the icon class draws it.
     /// </summary>
-    /// <param name="glyph">The glyph.</param>
-    /// <returns>The glyph's text block.</returns>
-    private static TextBlock Glyph(string glyph)
+    /// <param name="button">The button, whose window holds the icons.</param>
+    /// <param name="key">The icon's key.</param>
+    /// <returns>The icon.</returns>
+    private static PathIcon Icon(Button button, string key)
     {
-        return new TextBlock
+        PathIcon icon = new PathIcon
         {
-            Text = glyph,
-            FontFamily = Glyphs,
-            FontSize = 14,
+            Data = button.FindResource(key) as Geometry,
             VerticalAlignment = VerticalAlignment.Center,
         };
+        icon.Classes.Add("icon");
+        return icon;
     }
 
     #endregion Private Methods

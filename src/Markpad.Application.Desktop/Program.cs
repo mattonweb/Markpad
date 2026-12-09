@@ -36,6 +36,7 @@ internal static class Program
         return AppBuilder
             .Configure(() => new App { Services = services })
             .UsePlatformDetect()
+            .With(LinuxOptions())
             .StartWithClassicDesktopLifetime(args);
     }
 
@@ -46,12 +47,26 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp()
     {
         AppBuilder builder = AppBuilder.Configure<App>();
-        return builder.UsePlatformDetect();
+        return builder.UsePlatformDetect().With(LinuxOptions());
     }
 
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Builds the options for X11, which Windows ignores. The window draws its own title bar, which on Windows takes
+    /// the place of the system's; an X11 window manager would still draw its own above it, so Avalonia draws the
+    /// window's frame itself, with its resize borders, and the window manager draws none. Avalonia marks the option
+    /// experimental; its version is pinned, so it changes only when the pin does.
+    /// </summary>
+    /// <returns>The options.</returns>
+    private static X11PlatformOptions LinuxOptions()
+    {
+#pragma warning disable AVALONIA_X11_CSD // Experimental: without it a window manager draws a second title bar.
+        return new X11PlatformOptions { EnableDrawnDecorations = true };
+#pragma warning restore AVALONIA_X11_CSD
+    }
 
     /// <summary>
     /// Becomes the running instance, or sends the command line's files, as full paths, to the one already running.

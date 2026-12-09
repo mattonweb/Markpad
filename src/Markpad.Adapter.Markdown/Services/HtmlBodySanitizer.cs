@@ -18,12 +18,20 @@ using Markpad.Adapter.Markdown.Contracts;
 /// <remarks>
 /// Whatever is not listed here is removed: <c>script</c>, <c>style</c>, <c>iframe</c>, <c>object</c>, <c>embed</c>,
 /// <c>form</c> and <c>svg</c> elements, every <c>on*</c> and <c>style</c> attribute, and every link or image address
-/// whose scheme is not <c>http</c>, <c>https</c> or <c>mailto</c>. Relative addresses and <c>#</c> links stay. Table
-/// alignment arrives as <c>align</c>, written by <see cref="TableAlignmentConverter"/>.
+/// whose scheme is not <c>http</c>, <c>https</c> or <c>mailto</c>, but for an image's <c>markpad:</c> address.
+/// Relative addresses and <c>#</c> links stay. Table alignment arrives as <c>align</c>, written by
+/// <see cref="TableAlignmentConverter"/>.
 /// </remarks>
 internal sealed class HtmlBodySanitizer
 {
     #region Private Fields
+
+    /// <summary>
+    /// The scheme Markpad serves a document's images from on Linux, where WebKit will not let it answer https
+    /// requests (<see cref="RenderOptions.ImageBaseAddress"/>). It is kept on an image's address only: the image
+    /// rewriter has already replaced every image address a document wrote itself in this scheme with a placeholder.
+    /// </summary>
+    private const string ImageScheme = "markpad:";
 
     /// <summary>
     /// The elements a document may contain.
@@ -72,6 +80,7 @@ internal sealed class HtmlBodySanitizer
     {
         this._sanitizer = new HtmlSanitizer(CreateOptions());
         this._sanitizer.PostProcessDom += OnPostProcessDom;
+        this._sanitizer.FilterUrl += OnFilterUrl;
     }
 
     #endregion
@@ -167,6 +176,20 @@ internal sealed class HtmlBodySanitizer
         foreach (IElement checkbox in inputs.Where(IsCheckbox))
         {
             checkbox.SetAttribute("disabled", string.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Keeps an image's <c>markpad:</c> address, which the scheme check would remove.
+    /// </summary>
+    /// <param name="sender">The sanitizer.</param>
+    /// <param name="eventArguments">The address and the element that holds it.</param>
+    private static void OnFilterUrl(object? sender, FilterUrlEventArgs eventArguments)
+    {
+        bool isImage = eventArguments.Tag is IHtmlImageElement;
+        if (isImage && eventArguments.OriginalUrl.StartsWith(ImageScheme, StringComparison.OrdinalIgnoreCase))
+        {
+            eventArguments.SanitizedUrl = eventArguments.OriginalUrl;
         }
     }
 
