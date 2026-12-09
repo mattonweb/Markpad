@@ -46,9 +46,9 @@ internal sealed partial class FormattingViewModel : ObservableObject
     private readonly TabStripViewModel _tabs;
 
     /// <summary>
-    /// Asks the user for an image to insert, starting in a folder, and reads it.
+    /// Asks the user for an image to insert, starting in a folder.
     /// </summary>
-    private readonly Func<string?, Task<PickedImage?>> _pickImage;
+    private readonly Func<string?, Task<DocumentPath?>> _pickImage;
 
     /// <summary>
     /// Saves pasted, dropped and picked images.
@@ -78,13 +78,13 @@ internal sealed partial class FormattingViewModel : ObservableObject
     /// <param name="page">The document page.</param>
     /// <param name="bars">The tab strip, whose selected tab the commands act on, and the notice bar, which says why an
     /// image was not inserted.</param>
-    /// <param name="pickImage">Asks the user for an image to insert, starting in a folder, and reads it.</param>
+    /// <param name="pickImage">Asks the user for an image to insert, starting in a folder.</param>
     /// <param name="attachments">Saves pasted, dropped and picked images.</param>
     /// <param name="converter">Writes pasted HTML as Markdown.</param>
     public FormattingViewModel(
         IDocumentPage page,
         WindowBars bars,
-        Func<string?, Task<PickedImage?>> pickImage,
+        Func<string?, Task<DocumentPath?>> pickImage,
         IAttachments attachments,
         IHtmlConverter converter)
     {
@@ -240,8 +240,7 @@ internal sealed partial class FormattingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Links each file the user dropped, in the order dropped: where it is when it is already the document's, and
-    /// from a copy in the attachment folder otherwise (PRD IMG-11).
+    /// Links each file the user dropped where it is, in the order dropped (PRD IMG-11).
     /// </summary>
     /// <param name="dropped">The page's message, with the files' paths.</param>
     /// <returns>A task that completes when the page has every link.</returns>
@@ -249,8 +248,7 @@ internal sealed partial class FormattingViewModel : ObservableObject
     {
         foreach (DocumentPath file in dropped.Files)
         {
-            AttachOutcome outcome = await this._attachments.LinkAsync(dropped.Tab, file).ConfigureAwait(true);
-            await this.InsertLinkAsync(dropped.Tab, outcome).ConfigureAwait(true);
+            await this.InsertLinkAsync(dropped.Tab, this._attachments.Link(dropped.Tab, file)).ConfigureAwait(true);
         }
     }
 
@@ -276,8 +274,8 @@ internal sealed partial class FormattingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Asks the user for an image, starting in the document's folder, then saves it and inserts its link at the
-    /// cursor. A tab that has never been saved has no folder to save the image beside, so it is told so first.
+    /// Asks the user for an image, starting in the document's folder, then inserts a link to it where it is, without
+    /// copying it (PRD IMG-11). A tab that has never been saved has no folder to link from, so it is told so first.
     /// </summary>
     /// <param name="tab">The tab, which must be the selected one in Live Preview or Source mode.</param>
     /// <returns>A task that completes when the page has the link, or the user cancelled.</returns>
@@ -294,28 +292,10 @@ internal sealed partial class FormattingViewModel : ObservableObject
             return;
         }
 
-        PickedImage? image = await this.ReadPickedAsync(Path.GetDirectoryName(document.Value)).ConfigureAwait(true);
-        if (image is not null)
+        DocumentPath? image = await this._pickImage(Path.GetDirectoryName(document.Value)).ConfigureAwait(true);
+        if (image is { } picked)
         {
-            await this.InsertImageAsync(tab, image.FileName, image.Content).ConfigureAwait(true);
-        }
-    }
-
-    /// <summary>
-    /// Asks the user for an image and reads it, or says why it could not be read.
-    /// </summary>
-    /// <param name="folder">The folder the dialog starts in.</param>
-    /// <returns>The image, or <see langword="null"/> when the user cancelled or it could not be read.</returns>
-    private async Task<PickedImage?> ReadPickedAsync(string? folder)
-    {
-        try
-        {
-            return await this._pickImage(folder).ConfigureAwait(true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            this._notice.Show(Notices.ImageUnread);
-            return null;
+            await this.InsertLinkAsync(tab, this._attachments.Link(tab, picked)).ConfigureAwait(true);
         }
     }
 

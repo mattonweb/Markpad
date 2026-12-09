@@ -16,10 +16,9 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// <summary>
 /// Saves pasted and dropped images into the attachment folder of a tab's document, and writes the Markdown that links
 /// to each (PRD IMG-9, docs/SDD.md section 4.5): in an Obsidian vault, the folder the vault's settings name; anywhere
-/// else, the folder the <c>attachmentFolder</c> setting names beside the document, <c>assets</c> by default. A dropped
-/// file whose path the host knows is linked where it is when it is already in the document's folder or vault, and
-/// copied into the attachment folder only from outside (PRD IMG-11). The link is an ordinary Markdown link from the
-/// document's folder, which Obsidian reads too.
+/// else, the folder the <c>attachmentFolder</c> setting names beside the document, <c>assets</c> by default. A file
+/// the user dropped or picked is never copied: it is linked where it is, so no second copy of it is made (PRD
+/// IMG-11). The link is an ordinary Markdown link from the document's folder, which Obsidian reads too.
 /// </summary>
 internal sealed class Attachments : IAttachments
 {
@@ -132,28 +131,13 @@ internal sealed class Attachments : IAttachments
     }
 
     /// <inheritdoc/>
-    public async Task<AttachOutcome> LinkAsync(
-        TabId tab,
-        DocumentPath file,
-        CancellationToken cancellationToken = default)
+    public AttachOutcome Link(TabId tab, DocumentPath file)
     {
         TabSnapshot? snapshot = this._workspace.Tabs.FirstOrDefault(open => open.Id == tab);
         AttachStatus status = StatusBefore(snapshot, image: true, length: 0);
-        if (status != AttachStatus.Attached || snapshot?.Path is not { } document)
-        {
-            return new AttachOutcome { Status = status };
-        }
-
-        if (this.IsTheDocuments(file, document))
-        {
-            return Linked(file, document);
-        }
-
-        AttachmentName name = DroppedName(Path.GetFileName(file.Value));
-        DocumentPath? copied = await this._writer
-            .CopyAsync(this.AttachmentFolderOf(document), name, file, cancellationToken)
-            .ConfigureAwait(false);
-        return Linked(copied, document);
+        return status == AttachStatus.Attached && snapshot?.Path is { } document
+            ? Linked(file, document)
+            : new AttachOutcome { Status = status };
     }
 
     #endregion
@@ -213,9 +197,9 @@ internal sealed class Attachments : IAttachments
     }
 
     /// <summary>
-    /// Makes the outcome for a file saved, copied or linked where it is.
+    /// Makes the outcome for an image saved, or a file linked where it is.
     /// </summary>
-    /// <param name="file">The file, or <see langword="null"/> when the write or copy was refused.</param>
+    /// <param name="file">The file, or <see langword="null"/> when the write was refused.</param>
     /// <param name="document">The document the link is in.</param>
     /// <returns>The outcome.</returns>
     private static AttachOutcome Linked(DocumentPath? file, DocumentPath document)
@@ -238,7 +222,8 @@ internal sealed class Attachments : IAttachments
     /// <summary>
     /// Writes the Markdown that links a file from the document's folder, each part of the address encoded and joined
     /// with <c>/</c>: an image to show, with its name without the extension as the alternative text, and any other
-    /// file with its whole name as the link's text.
+    /// file with its whole name as the link's text. A file on another drive, which no relative path reaches, is
+    /// linked by a <c>file:///</c> address.
     /// </summary>
     /// <param name="file">The file.</param>
     /// <param name="documentFolder">The document's folder.</param>
@@ -249,22 +234,11 @@ internal sealed class Attachments : IAttachments
         bool image = IsImage(name);
         string shown = image ? Path.GetFileNameWithoutExtension(name) : name;
         string text = new string(shown.Where(c => c != '[' && c != ']').ToArray());
-        string[] parts = Path.GetRelativePath(documentFolder, file.Value).Split(Path.DirectorySeparatorChar);
+        string relative = Path.GetRelativePath(documentFolder, file.Value);
+        string[] parts = relative.Split(Path.DirectorySeparatorChar);
         string address = string.Join('/', parts.Select(EscapeAddressPart));
-        return (image ? "!" : string.Empty) + "[" + text + "](" + address + ")";
-    }
-
-    /// <summary>
-    /// Tells whether a path is a folder's or inside it, ignoring case as Windows does.
-    /// </summary>
-    /// <param name="path">The full path.</param>
-    /// <param name="folder">The folder's full path.</param>
-    /// <returns>Whether it is.</returns>
-    private static bool IsInside(string path, string folder)
-    {
-        string root = Path.TrimEndingDirectorySeparator(folder);
-        return path.Equals(root, StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        string reached = Path.IsPathRooted(relative) ? "file:///" + address : address;
+        return (image ? "!" : string.Empty) + "[" + text + "](" + reached + ")";
     }
 
     /// <summary>
@@ -290,20 +264,6 @@ internal sealed class Attachments : IAttachments
         string beside = Path.GetDirectoryName(document.Value) ?? document.Value;
         FolderLocation? vaultFolder = this._vaults.AttachmentFolderOf(new DocumentLocation(document.Value));
         return new FolderPath(vaultFolder?.Value ?? Path.Combine(beside, this._settings.Current.AttachmentFolder.Value));
-    }
-
-    /// <summary>
-    /// Tells whether a dropped file is already the document's: in its folder or below it, or in its vault.
-    /// </summary>
-    /// <param name="file">The dropped file.</param>
-    /// <param name="document">The document.</param>
-    /// <returns>Whether it is, so it is linked where it is.</returns>
-    private bool IsTheDocuments(DocumentPath file, DocumentPath document)
-    {
-        string beside = Path.GetDirectoryName(document.Value) ?? document.Value;
-        FolderLocation? vault = this._vaults.VaultFolderOf(new DocumentLocation(document.Value));
-        string path = Path.GetFullPath(file.Value);
-        return IsInside(path, beside) || (vault is { } root && IsInside(path, root.Value));
     }
 
     /// <summary>

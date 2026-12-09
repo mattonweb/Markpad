@@ -173,9 +173,9 @@ Images are a core feature, not a detail of rendering. Goal 4 depends on this sec
 | IMG-6 | Must | Size hints apply: Obsidian's `\|300` and `\|300x200`, and HTML `width` and `height` attributes. |
 | IMG-7 | Must | The rendered view can read only the image files the document references. Nothing in a document can make Markpad hand any other file to the page. |
 | IMG-8 | Must | A document with 200 images opens as fast as one with none: images load as they scroll into view. A 10 MB image displays within 1 second of coming into view. |
-| IMG-9 | Should | Pasting an image, or dropping an image file into the editor, copies it into the attachment folder and inserts a relative link. The attachment folder is a setting (default: an `assets` folder beside the document); in an Obsidian vault, the vault's own attachment setting applies. A pasted image is saved as PNG. |
+| IMG-9 | Should | Pasting an image saves it in the attachment folder and inserts a relative link. The attachment folder is a setting (default: an `assets` folder beside the document); in an Obsidian vault, the vault's own attachment setting applies. A pasted image is saved as PNG. |
 | IMG-10 | Should | Clicking an image opens it full size, with zoom. |
-| IMG-11 | Should | A dropped file that is already in the document's folder or below it, or in the document's Obsidian vault, is linked where it is, not copied; a file from anywhere else is copied into the attachment folder. Any type of file can be dropped: an image is linked to show, on a line of its own with the cursor below it so it shows at once, and any other file is linked by its name. |
+| IMG-11 | Should | A file dropped into the editor, or picked with the Image button, is linked where it is, by a relative path from the document (a `file:///` address on another drive), and never copied, so no second copy of it is made. Any type of file can be dropped: an image is linked to show, on a line of its own with the cursor below it so it shows at once, and any other file is linked by its name. |
 
 ### 6.5 Editing
 

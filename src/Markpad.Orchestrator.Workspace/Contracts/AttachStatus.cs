@@ -6,7 +6,7 @@ namespace Markpad.Orchestrator.Workspace.Contracts;
 public enum AttachStatus
 {
     /// <summary>
-    /// The image or file is in the attachment folder, or was linked where it is, and the outcome holds its Markdown.
+    /// The image was saved in the attachment folder, or the file was linked where it is, and the outcome holds the link.
     /// </summary>
     Attached,
 

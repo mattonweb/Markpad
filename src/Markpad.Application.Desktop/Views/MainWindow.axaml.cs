@@ -229,7 +229,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     /// <inheritdoc/>
-    public async Task<PickedImage?> PickImageAsync(string? folder)
+    public async Task<DocumentPath?> PickImageAsync(string? folder)
     {
         FilePickerOpenOptions options = new FilePickerOpenOptions
         {
@@ -243,18 +243,9 @@ internal sealed partial class MainWindow : Window, IWindowServices
         IReadOnlyList<IStorageFile> files = await this.StorageProvider
             .OpenFilePickerAsync(options)
             .ConfigureAwait(true);
-        if (files.Count == 0)
-        {
-            return null;
-        }
-
-        Stream stream = await files[0].OpenReadAsync().ConfigureAwait(true);
-        await using (stream.ConfigureAwait(true))
-        {
-            using MemoryStream content = new MemoryStream();
-            await stream.CopyToAsync(content).ConfigureAwait(true);
-            return new PickedImage { FileName = files[0].Name, Content = content.ToArray() };
-        }
+        return files.Count > 0 && files[0].TryGetLocalPath() is { } path && Path.IsPathFullyQualified(path)
+            ? new DocumentPath(path)
+            : null;
     }
 
     /// <inheritdoc/>

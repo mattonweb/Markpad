@@ -31,13 +31,12 @@ public interface IAttachments
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gives the Markdown that links a dropped file of any type: where it is, when it is in the document's folder or
-    /// below it, or in the document's vault; otherwise from a copy in the attachment folder, under a name no file
-    /// there has. An image is linked to show, as <c>![name](path)</c>, and any other file as <c>[name](path)</c>.
+    /// Gives the Markdown that links a dropped or picked file of any type where it is, from the document's folder,
+    /// without copying it (PRD IMG-11). An image is linked to show, as <c>![name](path)</c>, and any other file as
+    /// <c>[name](path)</c>.
     /// </summary>
-    /// <param name="tab">The tab the file was dropped into.</param>
-    /// <param name="file">The dropped file.</param>
-    /// <param name="cancellationToken">A token that cancels the copy.</param>
+    /// <param name="tab">The tab the file goes in.</param>
+    /// <param name="file">The file.</param>
     /// <returns>How linking went.</returns>
-    Task<AttachOutcome> LinkAsync(TabId tab, DocumentPath file, CancellationToken cancellationToken = default);
+    AttachOutcome Link(TabId tab, DocumentPath file);
 }

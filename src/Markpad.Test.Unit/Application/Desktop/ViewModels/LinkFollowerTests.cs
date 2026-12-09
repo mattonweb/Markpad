@@ -118,7 +118,7 @@ public sealed class LinkFollowerTests
             throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public Task<PickedImage?> PickImageAsync(string? folder) => throw new NotSupportedException();
+        public Task<DocumentPath?> PickImageAsync(string? folder) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public Task<SaveChoice> AskSaveChangesAsync(string name) => throw new NotSupportedException();

@@ -17,15 +17,6 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// </summary>
 internal static class Notices
 {
-    #region Public Properties
-
-    /// <summary>
-    /// Gets the notice that the image the user picked could not be read.
-    /// </summary>
-    public static string ImageUnread => "Markpad could not add the image: Windows refused to read it.";
-
-    #endregion Public Properties
-
     #region Public Methods
 
     /// <summary>
@@ -177,7 +168,7 @@ internal static class Notices
             AttachStatus.TooLarge =>
                 "Markpad did not add the image: it is larger than 50 MB.",
             _ =>
-                "Markpad could not add the file: Windows refused to read it or to write it in the attachment folder.",
+                "Markpad could not save the image: Windows refused to write it in the assets folder.",
         };
     }
 

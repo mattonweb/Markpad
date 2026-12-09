@@ -479,8 +479,8 @@ Routes considered and rejected:
 or the `attachmentFolder` setting), writes the file through `Adapter.Documents` under a name that cannot collide, and
 returns the relative link. The host sends it to the page as a text change at the cursor. The toolbar's Image button,
 and Image in the right-click menu, which asks the host with `pickImage`, open a file dialog that starts in the
-document's folder and offers the image types attachments take; the window reads the chosen file, and it is saved and
-linked as a dropped file is (added 2026-12-06).
+document's folder and offers the image types attachments take (added 2026-12-06). A dropped or picked file is linked
+where it is, not saved (PRD IMG-11, section 12.9).
 
 **Pasting formatted text** (added 2026-12-06). A paste that carries HTML, as a copy from a web page, Word, Google
 Docs or Read mode does, goes to the host with `paste`, and `Adapter.Markdown`'s `IHtmlConverter` writes it as
@@ -1322,19 +1322,19 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   the block's first line. It matches names that start with what is typed, as the emoji suggestions do. The list
   holds 109 names for 38 languages, and highlight.js's aliases are many and odd (`pluto` for Lua, `pm` for Perl),
   so each language's own name comes before every alias: `p` lists `python` fifth rather than after `patch`.
-- **Dropped files** (added 2026-12-08, PRD IMG-11) reach the host with their paths, which the page itself never
-  sees: the page sends a `filesDropped` message with the files through WebView2's own
-  `chrome.webview.postMessageWithAdditionalObjects`, and `WebView2ResourceChannel` reads each file's path from the
-  native message's `AdditionalObjects`. Avalonia's WebView reads the page's other messages; this one carries only the
-  tab, and the native event is the only place its files appear. `Attachments.LinkAsync` links a file where it is
-  when it is in the document's folder or below it, or in the vault (`IVaultReader.VaultFolderOf`), and otherwise
-  copies it into the attachment folder through `IAttachmentWriter.CopyAsync`, which streams, so a dropped file has
-  no size limit. Before this, dropping a photo from the document's own folder made a second copy in a new `assets`
-  folder. Any file can be dropped: an image is linked with `![name](path)` and any other file with
+- **Dropped and picked files** (added 2026-12-08, PRD IMG-11) are linked where they are and never copied, which
+  Matt chose so that no file is ever duplicated: before, dropping a photo from the document's own folder made a
+  second copy in a new `assets` folder. The page sends a `filesDropped` message with the files through WebView2's
+  own `chrome.webview.postMessageWithAdditionalObjects`, and `WebView2ResourceChannel` reads each file's path from
+  the native message's `AdditionalObjects`, since the page itself never sees a path. Avalonia's WebView reads the
+  page's other messages; this one carries only the tab, and the native event is the only place its files appear.
+  The Image button's dialog gives the path of the file picked. `Attachments.Link` writes the link: a relative path
+  from the document's folder, with `..` when it is elsewhere, or a `file:///` address on another drive, which no
+  relative path reaches. Any file can be dropped: an image is linked with `![name](path)` and any other file with
   `[name.ext](path)`. An image's link is inserted as a block with the cursor on the line below it, made at the end
   of the document if need be, since Live Preview shows the Markdown of the line the cursor is on, and a dropped image
-  should show at once. A page without WebView2's bridge still reads dropped images and sends their bytes, as a paste
-  does. The toolbar's Image button still saves a copy of the chosen image wherever it is.
+  should show at once. A pasted image has no file to link, so it is still saved in the attachment folder (PRD
+  IMG-9), and so is a dropped image on a page without WebView2's bridge, which gives no path.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 
