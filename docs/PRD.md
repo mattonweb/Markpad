@@ -269,7 +269,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 
 | Id | Priority | Requirement |
 |---|---|---|
-| NAV-1 | Must | An outline panel lists the document's headings; clicking one scrolls both views to it. The panel highlights the heading in view. |
+| NAV-1 | Must | An outline panel lists the document's headings; clicking one scrolls both views to it. The panel highlights the heading in view. It is hidden until a button in the title bar shows it, and stays as the user last left it. |
 | NAV-2 | Must | Find in the rendered view (Ctrl+F in read mode). |
 | NAV-3 | Must | Links: `#anchor` scrolls; a relative link to a `.md` file opens it in Markpad; any other link opens in the default browser or handler after the user confirms the target address. |
 | NAV-4 | Should | Zoom the rendered view (Ctrl+plus, Ctrl+minus, Ctrl+0), remembered across sessions. |

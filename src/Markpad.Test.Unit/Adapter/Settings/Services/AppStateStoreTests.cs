@@ -151,11 +151,11 @@ public sealed class AppStateStoreTests
     }
 
     /// <summary>
-    /// Unit test to verify that a first run shows the outline at its default width.
+    /// Unit test to verify that a first run hides the outline, at the default width it opens at.
     /// </summary>
     /// <returns>A task that completes when the test has run.</returns>
     [TestMethod]
-    public async Task ReadAsync_NoFile_ShowsTheOutline()
+    public async Task ReadAsync_NoFile_HidesTheOutline()
     {
         // Arrange (Given)
         IAppStateStore store = this._store!;
@@ -165,9 +165,9 @@ public sealed class AppStateStoreTests
 
         // Assert (Then)
         Assert.AreEqual(
-            OutlineLayout.Default,
+            new OutlineLayout { Shown = false, Width = OutlineWidth.Default },
             state.Outline,
-            "A first run should show the outline at the default width.");
+            "A first run should hide the outline, at the default width.");
     }
 
     /// <summary>

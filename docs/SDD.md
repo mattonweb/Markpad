@@ -1190,7 +1190,9 @@ and 8:
 - **`state.json` holds the outline's layout** beside the recent files, and every write goes through
   `IAppStateStore.UpdateAsync`, one at a time, so the two never overwrite each other. A width outside 120 to 1200
   pixels reads as the nearest one. The window writes the layout when the outline is shown or hidden and when a drag
-  of its edge ends, not at quit. Window positions and zoom are not kept yet.
+  of its edge ends, not at quit. Window positions and zoom are not kept yet. A first run hides the outline (added
+  2026-12-08): Matt found it took space he never used, so it waits for the title bar's button, and a `state.json`
+  written before keeps the choice it holds.
 - **Single instance.** `Program.Main` builds the services first. On Windows it claims a mutex named
   `Local\Markpad`; a start that cannot claim it sends its arguments, made full paths, over the pipe
   `Markpad-<session id>`, which accepts only the same user, and exits. A start whose send fails after 5 seconds runs

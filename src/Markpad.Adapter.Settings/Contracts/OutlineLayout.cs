@@ -6,9 +6,10 @@ namespace Markpad.Adapter.Settings.Contracts;
 public sealed record OutlineLayout
 {
     /// <summary>
-    /// The layout of a first run: shown, at the default width.
+    /// The layout of a first run: hidden until the title bar's button shows it, since most people write without it,
+    /// at the default width it then opens at.
     /// </summary>
-    public static readonly OutlineLayout Default = new OutlineLayout { Shown = true, Width = OutlineWidth.Default };
+    public static readonly OutlineLayout Default = new OutlineLayout { Shown = false, Width = OutlineWidth.Default };
 
     /// <summary>
     /// Gets a value indicating whether the outline is shown.
