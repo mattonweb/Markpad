@@ -346,6 +346,7 @@ export class EditorTabs {
     if (update.docChanged) {
       tab.pending = tab.pending === undefined ? update.changes : tab.pending.compose(update.changes);
       this.batchTimer ??= window.setTimeout(() => this.sendCurrent(), batchMilliseconds);
+      this.scheduleVisibleRange();
     }
 
     if (tab.mode === 'livePreview' && cursorLine(update.startState) !== cursorLine(update.state)) {
@@ -399,7 +400,7 @@ export class EditorTabs {
     }
   }
 
-  /** Reports what is in view after the view settles. */
+  /** Reports what is in view once scrolling or typing settles: an edit changes the text in view as a scroll does. */
   private scheduleVisibleRange(): void {
     window.clearTimeout(this.settleTimer);
     this.settleTimer = window.setTimeout(() => this.sendVisibleRange(), settleMilliseconds);

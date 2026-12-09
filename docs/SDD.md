@@ -1003,8 +1003,10 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   its line's hidden syntax and moves the text, so the editor's own double-click took whatever moved under the
   pointer, often a `*`. The page's paper is drawn on a layer beneath the editor's selection, not as the content's
   background, which had covered every selection in Live Preview.
-- **The editor reports its visible range** 120 ms after scrolling settles. Until it has, the host maps the first 4,000
-  characters. A map made from an older version than the one the host last sent is dropped.
+- **The editor reports its visible range** 120 ms after scrolling or typing settles. Until it has, the host maps the
+  first 4,000 characters. A map made from an older version than the one the host last sent is dropped. Typing
+  counts (fixed 2026-12-08): a new tab reports its empty view as 0 to 0, which maps two characters, and a document
+  shorter than the window never scrolls, so text typed into one stayed unrendered until the tab was selected again.
 - **Above 1,000,000 characters, a Live Preview tab shows as Source** with a notice (PRD QUAL-2). The limit counts
   characters of session text, not bytes on disk. Read mode still renders such a file. The notice, not the status bar
   the PRD names, says why.
