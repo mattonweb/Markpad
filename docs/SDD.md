@@ -1403,8 +1403,9 @@ Where it differs from section 6 and the plan:
   and `Setup.exe` inside the existing pack step, with the workflow signing in to Azure through OpenID Connect and
   no secret in the repository. SignPath Foundation's free signing for open source was the alternative considered;
   it names SignPath as the publisher and signs outside the run, which fits `vpk pack` poorly.
-- **The icon is a notepad** (Matt's choice of three, 2026-12-06): a white sheet with a blue binding, a `#` heading
-  and lines of text. It lives in `Markpad.Application.Desktop/Assets/Icon`: three SVG drawings (the full one for 32
+- **The icon is a document** (Matt, 2026-12-08, in place of the notepad he chose on 2026-12-06): a white page with a
+  folded corner and a blue band across it holding a white `#`, so it reads as a file at a glance, as document icons
+  such as PDF's do. The `#` is as wide as its strokes and gaps are even, so its hole stays open at 32 pixels. It lives in `Markpad.Application.Desktop/Assets/Icon`: three SVG drawings (the full one for 32
   pixels and up, and pixel-by-pixel ones at 24 and 16 so the small sizes stay sharp), and `markpad.ico` (16 to 256
   pixels) and `markpad.png` (256, for the Linux package) built from them by `BuildIcon.cs`. That file runs by hand
   with `dotnet run` after a drawing changes, has Edge draw each size, and packs the pictures; the built files are

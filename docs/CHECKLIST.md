@@ -28,7 +28,7 @@ clean machine, and record the result at the end.
 - [ ] Markpad starts when the installer finishes. It is installed in `%LOCALAPPDATA%\MarkpadApp`.
 - [ ] The Start menu has a Markpad shortcut, and it starts Markpad. There is no desktop shortcut.
 - [ ] `MarkpadApp-win-Setup.exe`, the shortcut, the taskbar button, Alt+Tab and a `.md` file opened with Markpad all
-  show the notepad icon.
+  show the document icon: a page with a folded corner and a blue band holding a `#`.
 - [ ] Explorer's "Open with" for a `.md`, `.markdown`, `.txt` and `.log` file lists Markpad, without having
   started Markpad from its window menu (the install hook registered it, PRD OPEN-2).
 - [ ] Settings > Apps > Default apps lists Markpad, for `.md` and `.markdown` only (PRD open question 4).
