@@ -1,13 +1,33 @@
 // Table editing (PRD LIVE-8): Tab and Shift+Tab move between a pipe table's cells, and commands add and remove rows
-// and columns. Each edit realigns the table it changed, and only that table, so the cells line up in Source mode.
+// and columns, align a column and delete the table. Each edit realigns the table it changed, and only that table, so
+// the cells line up in Source mode.
 import type { EditorState, TransactionSpec } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 
-/** The table commands: moving between cells, and adding and removing rows and columns. */
-export type TableCommand = 'nextCell' | 'previousCell' | 'addRow' | 'removeRow' | 'addColumn' | 'removeColumn';
+/** The table commands: moving between cells, adding and removing rows and columns, aligning, and deleting. */
+export type TableCommand =
+  | 'nextCell'
+  | 'previousCell'
+  | 'addRowAbove'
+  | 'addRow'
+  | 'removeRow'
+  | 'addColumnLeft'
+  | 'addColumn'
+  | 'removeColumn'
+  | 'alignLeft'
+  | 'alignCenter'
+  | 'alignRight'
+  | 'deleteTable';
 
 /** A column's alignment, as its delimiter cell gives it. */
 type Alignment = 'none' | 'left' | 'center' | 'right';
+
+/** The alignment each align command sets. */
+const alignCommands: ReadonlyMap<TableCommand, Alignment> = new Map<TableCommand, Alignment>([
+  ['alignLeft', 'left'],
+  ['alignCenter', 'center'],
+  ['alignRight', 'right'],
+]);
 
 /** A cell's place: its row, the header being 0, and its column. */
 interface CellPlace {
@@ -241,12 +261,20 @@ function apply(
       const back = row > 0 ? { row: row - 1, column: columns - 1 } : { row, column };
       return { rows, alignments, target: column > 0 ? { row, column: column - 1 } : back };
     }
+    case 'addRowAbove':
+      return row === 0 ? undefined : { rows: rows.toSpliced(row, 0, empty()), alignments, target: { row, column } };
     case 'addRow':
       return { rows: rows.toSpliced(row + 1, 0, empty()), alignments, target: { row: row + 1, column } };
     case 'removeRow':
       return row === 0
         ? undefined
         : { rows: rows.toSpliced(row, 1), alignments, target: { row: Math.min(row, rows.length - 2), column } };
+    case 'addColumnLeft':
+      return {
+        rows: rows.map((cells) => cells.toSpliced(column, 0, '')),
+        alignments: alignments.toSpliced(column, 0, 'none'),
+        target: { row, column },
+      };
     case 'addColumn':
       return {
         rows: rows.map((cells) => cells.toSpliced(column + 1, 0, '')),
@@ -261,7 +289,48 @@ function apply(
             alignments: alignments.toSpliced(column, 1),
             target: { row, column: Math.min(column, columns - 2) },
           };
+    default: {
+      const alignment = alignCommands.get(command);
+      return alignment === undefined
+        ? undefined
+        : { rows, alignments: align(alignments, column, alignment), target: { row, column } };
+    }
   }
+}
+
+/**
+ * Sets a column's alignment, or takes it off when the column already has it, as the formatting commands do.
+ * @param alignments The columns' alignments.
+ * @param column The column.
+ * @param alignment The alignment.
+ * @returns The alignments after.
+ */
+function align(alignments: Alignment[], column: number, alignment: Alignment): Alignment[] {
+  return alignments.with(column, alignments[column] === alignment ? 'none' : alignment);
+}
+
+/**
+ * Deletes a table's lines, with one blank line of those around it when it stood between two, and puts the cursor
+ * where it was.
+ * @param state The editor state.
+ * @param table The table.
+ * @returns The transaction.
+ */
+function deleteTable(state: EditorState, table: Table): TransactionSpec {
+  const doc = state.doc;
+  const from = table.lines[0]?.from ?? 0;
+  const end = table.lines.at(-1)?.to ?? from;
+  const first = doc.lineAt(from);
+  const blankAbove = first.number === 1 || doc.line(first.number - 1).text.trim() === '';
+  const below = doc.lineAt(end).number < doc.lines ? doc.line(doc.lineAt(end).number + 1) : undefined;
+  const blankBelow = below !== undefined && below.text.trim() === '';
+  let to = below === undefined ? end : below.from;
+  if (blankAbove && blankBelow) {
+    to = below.number < doc.lines ? below.to + 1 : below.to;
+  }
+
+  const start = below === undefined && from > 0 ? from - 1 : from;
+  return { changes: { from: start, to }, selection: { anchor: start }, scrollIntoView: true };
 }
 
 /**
@@ -281,6 +350,10 @@ export function inTable(state: EditorState): boolean {
  */
 export function tableCommand(state: EditorState, command: TableCommand): TransactionSpec | null {
   const table = findTable(state);
+  if (table !== undefined && command === 'deleteTable') {
+    return deleteTable(state, table);
+  }
+
   const result = table === undefined ? undefined : apply(table, command);
   return table === undefined || result === undefined
     ? null

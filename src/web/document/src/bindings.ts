@@ -95,12 +95,28 @@ const formatItems: readonly ([MenuCommand, string] | null)[] = [
   ['codeBlock', 'Code block'],
 ];
 
-/** The table menu's items, shown first while the cursor is in a table. */
-const tableItems: readonly [TableCommand, string][] = [
-  ['addRow', 'Add row below'],
-  ['removeRow', 'Remove row'],
-  ['addColumn', 'Add column right'],
-  ['removeColumn', 'Remove column'],
+/** The table's items, shown first while the cursor is in a table: Row and Column open submenus. */
+const tableItems: readonly [string, readonly ([TableCommand, string] | null)[]][] = [
+  [
+    'Row',
+    [
+      ['addRowAbove', 'Add row above'],
+      ['addRow', 'Add row below'],
+      ['removeRow', 'Remove row'],
+    ],
+  ],
+  [
+    'Column',
+    [
+      ['addColumnLeft', 'Add column left'],
+      ['addColumn', 'Add column right'],
+      ['removeColumn', 'Remove column'],
+      null,
+      ['alignLeft', 'Align left'],
+      ['alignCenter', 'Align center'],
+      ['alignRight', 'Align right'],
+    ],
+  ],
 ];
 
 /**
@@ -131,8 +147,11 @@ function menuItems(view: EditorView, pickImage: () => void): MenuItem[] {
     return items;
   }
 
-  const table = tableItems.map(([command, label]) => ({ label, run: () => void runTable(view, command) }));
-  return [...table, null, ...items];
+  const command = (item: [TableCommand, string] | null): MenuItem =>
+    item === null ? null : { label: item[1], run: () => void runTable(view, item[0]) };
+  const table: MenuItem[] = tableItems.map(([label, commands]) => ({ label, items: commands.map(command) }));
+  const deleteTable = { label: 'Delete table', run: () => void runTable(view, 'deleteTable') };
+  return [...table, deleteTable, null, ...items];
 }
 
 /**

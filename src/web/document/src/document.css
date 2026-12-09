@@ -364,6 +364,14 @@ body {
   outline: none;
 }
 
+/* An item that opens a submenu beside it, as a table's Row and Column do. */
+.markpad-menu button.markpad-submenu::after {
+  content: '\203A';
+  float: right;
+  margin-left: 24px;
+  color: #59636e;
+}
+
 .markpad-menu hr {
   width: 100%;
   margin: 4px 0;

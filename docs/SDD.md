@@ -1286,6 +1286,14 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   Markpad's Markdown has `~~` strikethrough and `==` highlight, and one `~` or `=` alone renders as itself. It
   leaves the character to type as usual when any selection is empty, or starts or ends in code, HTML or a comment,
   and while an input method is composing.
+- **More table commands** (added 2026-12-08, PRD LIVE-11) in `tables.ts`: add a row above (not above the header,
+  which stays the header), add a column left, align a column, and delete the table. Aligning sets the column's
+  delimiter cell to `:--`, `:-:` or `--:`, and the same command again sets it back to `---`, as the formatting
+  commands take their own formatting off. Delete table removes the table's lines, and one of the blank lines around
+  it when it stood between two, and leaves the cursor where it was. The right-click menu gained submenus
+  (`menu.ts`): an item can hold items of its own, opened beside it on hover, click or the right arrow key, and
+  closed by the left arrow key or by moving to another item. In a table the menu starts with Row, Column and Delete
+  table, rather than one long list.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 

@@ -61,6 +61,28 @@ describe('tableCommand', () => {
     expect(run('| A | B^ |\n| :- | -: |', 'removeColumn')).toBe('| [A]   |\n| :-- |');
   });
 
+  it('adds a row above a body row, but none above the header', () => {
+    expect(run('| A |\n| - |\n| 1^ |', 'addRowAbove')).toBe('| A   |\n| --- |\n| []    |\n| 1   |');
+    expect(run('| A^ |\n| - |\n| 1 |', 'addRowAbove')).toBeNull();
+  });
+
+  it('adds a column left of the cursor, keeping the others alignment', () => {
+    expect(run('| A | B^ |\n| - | -: |', 'addColumnLeft')).toBe('| A   | []    | B   |\n| --- | --- | --: |');
+  });
+
+  it('aligns the cursor column, and takes the alignment off when it has it', () => {
+    expect(run('| A | B^ |\n| - | - |', 'alignCenter')).toBe('| A   | [B]   |\n| --- | :-: |');
+    expect(run('| A | B^ |\n| - | :-: |', 'alignRight')).toBe('| A   | [B]   |\n| --- | --: |');
+    expect(run('| A^ | B |\n| :- | - |', 'alignLeft')).toBe('| [A]   | B   |\n| --- | --- |');
+  });
+
+  it('deletes the table with one of the blank lines around it', () => {
+    expect(run(beds, 'deleteTable')).toBe('Beds:\n\n[]After.');
+    expect(run('Beds:\n| A |\n| - |\n| 1^ |\nAfter.', 'deleteTable')).toBe('Beds:\n[]After.');
+    expect(run('Beds:\n\n| A |\n| - |\n| 1^ |', 'deleteTable')).toBe('Beds:\n[]');
+    expect(run('| A |\n| - |\n| 1^ |', 'deleteTable')).toBe('[]');
+  });
+
   it('fills short rows rather than dropping cells', () => {
     expect(run('| A | B |\n| - | - |\n| 1 |\n| 2 | 3 | 4^ |', 'nextCell')).toBe(
       '| A   | B   |     |\n| --- | --- | --- |\n| 1   |     |     |\n| 2   | 3   | 4   |\n| []    |     |     |',
