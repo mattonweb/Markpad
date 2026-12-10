@@ -235,6 +235,15 @@
     <Style Selector="Button.crumb:pointerover">
       <Setter Property="Opacity" Value="1" />
     </Style>
+    <!-- The status bar's switch between Markdown and plain text: status-bar text until the pointer is over it. -->
+    <Style Selector="Button.status">
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource MarkpadStatusForeground}" />
+    </Style>
     <!-- The table size picker's cells: an outline, filled in the accent color while inside the size it marks. -->
     <Style Selector="Border.tableCell">
       <Setter Property="Width" Value="18" />
@@ -562,7 +571,8 @@
           </WrapPanel>
           <!--
             The status bar (PRD EDIT-9), at the right under the page as Obsidian's is: the cursor's line and column, the
-            word count, and the encoding and line ending a save writes. A part with nothing to show is hidden.
+            word count, the encoding and line ending a save writes, and a switch that shows the tab as Markdown or as
+            plain text (PRD PLAIN-2). A part with nothing to show is hidden.
           -->
           <StackPanel x:Name="StatusBar" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
                       Height="26" Margin="16,0" Spacing="20" AutomationProperties.Name="Status bar"
@@ -571,6 +581,11 @@
             <TextBlock Text="{Binding StatusBar.Words}" />
             <TextBlock Text="{Binding StatusBar.EncodingName}" ToolTip.Tip="Encoding" />
             <TextBlock Text="{Binding StatusBar.LineEndingName}" ToolTip.Tip="Line endings" />
+            <Button Classes="status" Command="{Binding Commands.SwitchKindCommand}"
+                    Content="{Binding TabStrip.SelectedTab.KindName, FallbackValue={x:Null}}"
+                    ToolTip.Tip="{Binding TabStrip.SelectedTab.KindTip, FallbackValue={x:Null}}"
+                    AutomationProperties.Name="{Binding TabStrip.SelectedTab.KindTip, FallbackValue={x:Null}}"
+                    IsVisible="{Binding TabStrip.SelectedTab, Converter={x:Static ObjectConverters.IsNotNull}}" />
           </StackPanel>
           <!-- The page is hidden, not covered, while a folder is listed, as for the start screen. -->
           <Panel>

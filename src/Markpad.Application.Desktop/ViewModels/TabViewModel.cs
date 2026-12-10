@@ -65,6 +65,8 @@ internal sealed partial class TabViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(SourceLabel))]
     [NotifyPropertyChangedFor(nameof(IsEditable))]
     [NotifyPropertyChangedFor(nameof(IsMarkdown))]
+    [NotifyPropertyChangedFor(nameof(KindName))]
+    [NotifyPropertyChangedFor(nameof(KindTip))]
     [NotifyPropertyChangedFor(nameof(Title))]
     public partial TabSnapshot Snapshot { get; private set; }
 
@@ -95,9 +97,12 @@ internal sealed partial class TabViewModel : ObservableObject
 
     /// <summary>
     /// Gets the title the document bar shows: a Markdown file's name without its extension, as Obsidian shows a
-    /// note, or a plain-text file's whole name.
+    /// note, or any other file's whole name. A file shown the other way by the status bar's switch keeps its whole
+    /// name, so <c>notes.txt</c> shown as Markdown still says what it is.
     /// </summary>
-    public string Title => this.IsMarkdown ? Path.GetFileNameWithoutExtension(this.Name) : this.Name;
+    public string Title => this.IsMarkdown && MarkdownFiles.HasMarkdownExtension(this.Name)
+        ? Path.GetFileNameWithoutExtension(this.Name)
+        : this.Name;
 
     /// <summary>
     /// Gets a value indicating whether the tab reads, so the button that switches it between reading and editing
@@ -119,6 +124,17 @@ internal sealed partial class TabViewModel : ObservableObject
     /// Gets a value indicating whether the tab holds Markdown, which switches between reading and editing and exports.
     /// </summary>
     public bool IsMarkdown => this.Snapshot.Mode != TabMode.PlainText;
+
+    /// <summary>
+    /// Gets how the status bar's switch names the way the tab is shown: <c>Markdown</c> or <c>Plain text</c>
+    /// (PRD PLAIN-2).
+    /// </summary>
+    public string KindName => this.IsMarkdown ? "Markdown" : "Plain text";
+
+    /// <summary>
+    /// Gets the tooltip, and the accessible name, of the status bar's switch, which says what clicking it does.
+    /// </summary>
+    public string KindTip => this.IsMarkdown ? "Show as plain text" : "Show as Markdown";
 
     /// <summary>
     /// Gets a value indicating whether the tab edits Markdown, in Live Preview or Source mode, which the formatting

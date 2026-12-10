@@ -76,9 +76,7 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     /// <returns>A task that completes when the tab is shown or the notice says why not.</returns>
     public async Task OpenDocumentAsync(DocumentPath path)
     {
-        string extension = Path.GetExtension(path.Value).ToUpperInvariant();
-        bool markdown = extension is ".MD" or ".MARKDOWN" or ".MDOWN" or ".MKD";
-        TabMode mode = markdown ? this.MarkdownMode() : TabMode.PlainText;
+        TabMode mode = MarkdownFiles.HasMarkdownExtension(path.Value) ? this.MarkdownMode() : TabMode.PlainText;
         OpenOutcome outcome = await this._workspace.OpenAsync(path, mode).ConfigureAwait(true);
         if (outcome.Tab is TabSnapshot tab)
         {
@@ -260,6 +258,19 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     {
         await this.SwitchModeAsync(static mode => mode == TabMode.Source ? TabMode.LivePreview : TabMode.Source)
             .ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Switches the selected tab between Markdown and plain text, as the status bar's switch does (PRD PLAIN-2). The
+    /// file is never touched: the tab's mode, which the session keeps across restarts, says how it is shown.
+    /// </summary>
+    /// <returns>A task that completes when the page shows the tab the other way.</returns>
+    [RelayCommand]
+    private async Task SwitchKindAsync()
+    {
+        await this.SwitchModeAsync(mode => mode == TabMode.PlainText ? this.MarkdownMode() : TabMode.PlainText)
+            .ConfigureAwait(true);
+        this.OnSelectionChanged(this, this._bars.Tabs.SelectedTab);
     }
 
     /// <summary>

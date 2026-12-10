@@ -101,7 +101,7 @@ into the two projects that serve it.
 
 | Package | Builds | Embedded in | Used by |
 |---|---|---|---|
-| `src/web/render/` | `render.js` and the stylesheets: draws math, diagrams and code highlighting inside a container of rendered HTML | `Adapter.Markdown`, `Assets/Web/Render/` | Read mode, the source side view, Live Preview block widgets, and exported HTML |
+| `src/web/render/` | `render.js` and the stylesheets: draws math, diagrams and code highlighting inside a container of rendered HTML | `Adapter.Markdown`, `Assets/Web/Render/` | Read mode, Live Preview block widgets, and exported HTML |
 | `src/web/document/` | `document.html` and its script: CodeMirror, an editor state per tab, Live Preview decorations, the modes, the bridge | `Application.Desktop`, `Assets/Web/Document/` | The document page in each window |
 
 - Versions are exact in `package.json`, with `package-lock.json` committed and the Node version pinned in
@@ -131,7 +131,7 @@ into the two projects that serve it.
                                           │  ├ TabStrip, Toolbar, Outline, StatusBar │
                                           │  └ DocumentView: WebView, document page  │
                                           │       ├ CodeMirror: one state per tab    │
-                                          │       └ rendered view (Read, side view)  │
+                                          │       └ rendered view (Read mode)        │
                                           └──────────────────────────────────────────┘
                                                  ▲ text changes │ renders, maps,
                                                  │  (per tab)   ▼ images
@@ -152,7 +152,7 @@ into the two projects that serve it.
   shows its first screen of text natively until the page has drawn it (section 3.1).
 - **Editing.** The page owns the editor and its undo history. It sends every change to the host, which keeps the
   authoritative copy of the text (section 5.3). Each settled change triggers a render on a background thread, and the
-  result goes back to the page: rendered HTML for Read mode and the side view, a Live Preview map for Live Preview. A
+  result goes back to the page: rendered HTML for Read mode, a Live Preview map for Live Preview. A
   newer change cancels an older render, so the latest text always wins and typing never waits.
 
 ### 3.1 Startup timing
@@ -740,9 +740,9 @@ Validation is per key (PRD UI-3):
 - A file that is not valid JSON is never overwritten: Markpad runs on defaults and says so.
 
 Phase 1 settings: `openMode`, `newTabMode`, `restoreSession`, `theme`, `allowRemoteImages`, `attachmentFolder`,
-`autosave`, `editorFontFamily`, `editorFontSize`, `lineNumbers`, `wordWrap`, `sourceSideView`,
-`previewSizeThreshold`, `checkForUpdates` (section 12.10). The 10 MB file limit is not a setting. Each maps to a
-member of one options type per consumer.
+`autosave`, `editorFontFamily`, `editorFontSize`, `lineNumbers`, `wordWrap`, `previewSizeThreshold`,
+`checkForUpdates` (section 12.10). `sourceSideView` was removed with the side view (section 12.13). The 10 MB file
+limit is not a setting. Each maps to a member of one options type per consumer.
 
 ## 8. Application layer
 
@@ -1503,6 +1503,25 @@ which he halved from the 5 MB first proposed. `Markpad.Adapter.Logging` was adde
   reports its version as `1.0.0`; a release reports its tag.
 - **Not built yet:** errors inside the document page (its scripts) are not logged, and neither are the app's own
   swallowed errors in the WebView2 and WebKit channels, which reach the user as notices.
+
+### 12.13 Markdown or plain text, and no split views
+
+Matt asked for the manual switch between Markdown and plain text (PRD PLAIN-2) on 2026-12-09, and ruled out split
+views, so the side view (PRD EDIT-1's toggle, EDIT-8's scroll sync) is dropped and will not be built, and so is
+Ctrl+Shift+T (PRD TAB-3). No project or package was added.
+
+- **The switch** is the last item in the status bar: `Markdown` or `Plain text`, with a tooltip that says what a click
+  does. A click sets the tab's mode to plain text, or back to the mode the `openMode` setting names, through the same
+  path as Ctrl+E, so the page reconfigures the editor's language in place and the tab keeps its text, cursor and
+  undo history. The file is never touched. The mode is the tab's, kept in the session store, so the choice survives
+  a restart; opening the file again in a new tab goes by its extension again.
+- **Which files are Markdown** by extension (`.md`, `.markdown`, `.mdown`, `.mkd`) is decided in one place,
+  `MarkdownFiles`, which opening a file and the tab's title share. A tab drops its file's extension from the title
+  only when the file is Markdown and shown as Markdown, so `notes.txt` shown as Markdown keeps its whole name.
+- **`sourceSideView` is gone** from the settings, the schema and the settings window's code; it was never acted on.
+  A settings file that still holds it gets the notice every unknown key gets.
+- **Tried in the app:** a `.txt` file holding Markdown switched to Live Preview with the toolbar and outline, kept
+  that across a restart without its file being written, and switched back.
 
 ## 13. Dependencies
 
