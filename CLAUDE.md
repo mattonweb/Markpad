@@ -2,6 +2,11 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-09: Markpad writes a log (PRD QUAL-4).** `Markpad.Adapter.Logging` exists, with
+  `Microsoft.Extensions.Logging`; every class logs through an injected `ILogger<T>`, and each adapter that logs
+  registers `AddLogging()` itself. The files in `Logs` never take more than 2.5 MB (512 KB a file, seven days), and
+  the home folder is written as `~`. Report a problem… in the window menu opens the folder and the bug form in
+  `.github/ISSUE_TEMPLATE/bug.yml`. `docs/SDD.md` section 12.12 records how.
 - **2026-12-06: Markpad has an icon**, a notepad Matt chose from three designs. The SVG drawings, the built
   `markpad.ico` and `markpad.png`, and `BuildIcon.cs`, which builds them when run by hand with `dotnet run`, are in
   `src/Markpad.Application.Desktop/Assets/Icon`. The exe, both windows and the installer carry it. `docs/SDD.md`
@@ -122,6 +127,7 @@ tree, decline it and say why.
 | TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Every adapter but `Markpad.Adapter.Shell` |
 | TestableIO.System.IO.Abstractions.TestingHelpers | 23.1.0 | `Markpad.Test.Unit` |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Application.Desktop`, both test projects |
+| Microsoft.Extensions.Logging | 10.0.15, kept on `.DependencyInjection`'s line | `Markpad.Adapter.Logging`, and every adapter that logs: Documents, Settings, Shell, Updates |
 | Microsoft.Extensions.TimeProvider.Testing | 10.11.1 | `Markpad.Test.Unit` (`FakeTimeProvider`) |
 | MSTest | 4.5.3 | Both test projects |
 | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent | 12.2.1 | `Markpad.Application.Desktop` |
@@ -145,6 +151,8 @@ dotnet-tools.json                   local .NET tools: vpk, which packs the relea
 .github/workflows/
   build.yml                         builds and tests every push to main, on Windows
   release.yml                       run by hand: versions, packs Windows and Linux, tags, publishes the Windows release
+.github/ISSUE_TEMPLATE/
+  bug.yml                           the bug form Report a problem… opens, with the version and system filled in
 docs/
   PRD.md                            phase 1 product requirements
   SDD.md                            phase 1 software design, with the milestones
@@ -160,6 +168,7 @@ src/
                                     pasted and dropped images (into the vault's attachment folder in a vault)
   Markpad.Adapter.Documents/        text files: size and text checks, encodings, line endings, atomic save, watcher,
                                     session store, attachment writes
+  Markpad.Adapter.Logging/          the log: rolling files in Logs, 2.5 MB at most, with the home folder written as ~
   Markpad.Adapter.Markdown/         Markdown to sanitized HTML, with the outline and front matter properties;
                                     the Obsidian syntax, and vault link resolution; pasted HTML written as Markdown,
                                     with Quill's license for the code ported from it in Licenses/
