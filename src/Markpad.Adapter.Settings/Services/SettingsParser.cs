@@ -57,7 +57,6 @@ internal static class SettingsParser
                 reasons),
             LineNumbers = Flag(file, SettingKeys.LineNumbers, fallback.LineNumbers, reasons),
             WordWrap = Flag(file, SettingKeys.WordWrap, fallback.WordWrap, reasons),
-            SourceSideView = Flag(file, SettingKeys.SourceSideView, fallback.SourceSideView, reasons),
             PreviewSizeThreshold = Number(
                 file,
                 SettingKeys.PreviewSizeThreshold,

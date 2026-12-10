@@ -327,7 +327,6 @@ public sealed class SettingsStoreTests
             EditorFontSize = settings.EditorFontSize,
             LineNumbers = settings.LineNumbers,
             WordWrap = settings.WordWrap,
-            SourceSideView = settings.SourceSideView,
             PreviewSizeThreshold = settings.PreviewSizeThreshold,
             CheckForUpdates = settings.CheckForUpdates,
         };

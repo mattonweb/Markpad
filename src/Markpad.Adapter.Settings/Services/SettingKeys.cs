@@ -68,11 +68,6 @@ internal static class SettingKeys
     public const string WordWrap = "wordWrap";
 
     /// <summary>
-    /// Whether Source mode shows the rendered view beside it.
-    /// </summary>
-    public const string SourceSideView = "sourceSideView";
-
-    /// <summary>
     /// The longest text Live Preview shows.
     /// </summary>
     public const string PreviewSizeThreshold = "previewSizeThreshold";
@@ -98,7 +93,6 @@ internal static class SettingKeys
         EditorFontSize,
         LineNumbers,
         WordWrap,
-        SourceSideView,
         PreviewSizeThreshold,
         CheckForUpdates,
     ];

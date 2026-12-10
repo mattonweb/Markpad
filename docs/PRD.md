@@ -76,7 +76,7 @@ These settle disagreements about scope. A feature request that conflicts with on
 1. Markpad is the handler for `.md` and `.markdown` on Windows 11, and a double-click opens the file rendered.
 2. The rendered view matches GitHub for GitHub Flavored Markdown and matches Obsidian for the subset in section 6.3,
    checked against a fixture set of sample documents.
-3. A user can edit in Live Preview, or in the source with a rendered view beside it, then save, and export to HTML
+3. A user can edit in Live Preview, or in the Markdown source, then save, and export to HTML
    and PDF. A person who doesn't know Markdown can make the common edits (text, headings, lists, links, images, task
    checkboxes) in Live Preview without seeing or typing any syntax.
 4. Every image a document references displays in the rendered view and survives HTML export, wherever the image
@@ -101,6 +101,8 @@ These settle disagreements about scope. A feature request that conflicts with on
 - **A macOS release.** The architecture allows it; macOS is not built. Linux is published as an AppImage for
   testers (UPD-5) without Windows' shell integration: a second start opens a second window, and nothing is
   registered with the desktop.
+- **Split views.** A tab shows one view of its document: Source mode shows the source alone, never with a rendered
+  view beside it, and the window never splits into panes (Matt, 2026-12-09).
 - **Paid features and licensing.** A paid edition may come later; nothing in phase 1 depends on it.
 - **Vim key bindings, spell check, localization.** English only in phase 1, with user-facing strings kept in
   resources so translation is possible later.
@@ -120,7 +122,7 @@ release. **Should** is planned for phase 1 and can slip. **Could** is welcome if
 | OPEN-4 | Must | `markpad <path>` opens that file in a tab; `markpad` with no argument starts Markpad, or brings the running window to the front. |
 | OPEN-5 | Must | File > Open, drag-and-drop of a file onto the window, and a recent-files list of the last 10 files. |
 | OPEN-6 | Must | Opening a file adds a tab to the running Markpad window (section 6.7). Opening a file that is already open selects its tab. |
-| OPEN-7 | Must | A Markdown file opens in the mode set by the `openMode` setting: `live` (Live Preview, the default), `read` (rendered and read-only) or `source` (Markdown source, with the rendered view beside it if the user turned that on). Other text files open in plain-text mode (section 6.6). |
+| OPEN-7 | Must | A Markdown file opens in the mode set by the `openMode` setting: `live` (Live Preview, the default), `read` (rendered and read-only) or `source` (Markdown source). Other text files open in plain-text mode (section 6.6). |
 | OPEN-8 | Must | Encoding is detected from the byte-order mark, then by validating UTF-8, then by falling back to the system ANSI code page. The detected encoding is shown in the status bar. |
 | OPEN-9 | Should | A file that is not valid in the detected encoding opens read-only with a message, rather than being decoded lossily and then saved. |
 | OPEN-10 | Must | A file larger than 10 MB is not opened. Markpad shows a message naming the file and its size, saying that Markpad opens files up to 10 MB. No tab is created. A file that grows past 10 MB while open keeps its tab, and reloading it is refused with the same message. |
@@ -207,14 +209,14 @@ Source.
 
 | Id | Priority | Requirement |
 |---|---|---|
-| EDIT-1 | Must | Source mode shows the Markdown with syntax highlighting. A toggle shows the rendered view beside it. |
-| EDIT-2 | Must | In source mode the rendered view updates after typing pauses, within 300 ms for a 100 KB document. In every mode, typing never waits for rendering. |
+| EDIT-1 | Must | Source mode shows the Markdown with syntax highlighting. (A rendered view beside it was dropped on 2026-12-09: no split views, section 5.) |
+| EDIT-2 | Must | Live Preview's rendering updates after typing pauses, within 300 ms for a 100 KB document. In every mode, typing never waits for rendering. |
 | EDIT-3 | Must | Line numbers (toggle, source mode) and word wrap (toggle). |
 | EDIT-4 | Must | Find and replace in Live Preview and source modes: match case, whole word, regular expression. |
 | EDIT-5 | Must | Undo and redo grouped by typing burst. Undo with an empty history does nothing. |
 | EDIT-6 | Must | Formatting commands with shortcuts: bold, italic, inline code, link, heading levels 1 to 6, bullet list, numbered list, task list, quote, code block. Each wraps the selection or the word at the caret, and toggles off when applied twice. |
 | EDIT-7 | Should | Enter in a list item continues the list; Enter on an empty item ends it. Tab and Shift+Tab indent and outdent list items. |
-| EDIT-8 | Should | In source mode, the rendered view beside it scrolls to follow the source, and the reverse. Switching modes keeps the same part of the document in view. |
+| EDIT-8 | Should | Switching modes keeps the same part of the document in view. (Scrolling a rendered view beside the source was dropped with it on 2026-12-09, section 5.) |
 | EDIT-9 | Should | Status bar: line and column, word count (of the selection when there is one), encoding, line endings. |
 | EDIT-10 | Could | A command to change the encoding or line endings, which marks the document modified. |
 | EDIT-11 | Should | Typing a link to a heading suggests the document's headings, in document order, narrowed by what is typed: after `](#` in a Markdown link, the anchor the rendered page gives the heading; after `[[#` in a wikilink, the heading's text. |
@@ -241,7 +243,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 |---|---|---|
 | TAB-1 | Must | One window holds every open document as a tab. A tab shows the file name, or the first words of an untitled tab's text, with a dot when it has unsaved changes and the full path as a tooltip. The tab keeps its width; the document bar shows the folder the file is in before its title, and the folder above it too when another open tab's file of the same name is in a folder of the same name, never more than two folders. |
 | TAB-2 | Must | Ctrl+N opens a new untitled tab in the mode set by the `newTabMode` setting (`markdown`, the default, or `plain`). Ctrl+W closes a tab, Ctrl+Tab and Ctrl+Shift+Tab move between tabs, middle-click closes, and dragging reorders. |
-| TAB-3 | Should | Ctrl+Shift+T reopens the last closed tab, including its unsaved text. |
+| TAB-3 | Dropped | Ctrl+Shift+T reopening the last closed tab was dropped (Matt, 2026-12-09). |
 | TAB-4 | Could | Dragging a tab out of the window opens it in a second window. |
 | SESS-1 | Must | Quitting Markpad never asks to save. Every tab is restored on the next start: saved files, files with unsaved edits, and untitled tabs, each with its text, mode, cursor position and scroll position, in the same order, with the same tab selected. |
 | SESS-2 | Must | Unsaved text reaches the session store on disk within 2 seconds of the last keystroke. A crash, a power cut or a forced Windows restart loses at most those 2 seconds. |

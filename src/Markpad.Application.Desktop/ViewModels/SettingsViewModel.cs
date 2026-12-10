@@ -170,7 +170,6 @@ internal sealed partial class SettingsViewModel : ObservableObject
             EditorFontSize = new EditorFontSize(WholeSize(this.FontSize)),
             LineNumbers = this.LineNumbers,
             WordWrap = this.WordWrap,
-            SourceSideView = this._original.SourceSideView,
             PreviewSizeThreshold = this._original.PreviewSizeThreshold,
             CheckForUpdates = this.CheckForUpdates,
         };

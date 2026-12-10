@@ -68,11 +68,6 @@
       "type": "boolean",
       "default": true
     },
-    "sourceSideView": {
-      "description": "Show the rendered view beside Source mode. Not built yet.",
-      "type": "boolean",
-      "default": false
-    },
     "previewSizeThreshold": {
       "description": "The longest Markdown text, in characters, that Live Preview shows. A longer one shows as Source.",
       "type": "integer",

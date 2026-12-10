@@ -58,7 +58,6 @@ public sealed class HostMessageWriterTests
             EditorFontSize = new EditorFontSize(16),
             LineNumbers = false,
             WordWrap = false,
-            SourceSideView = defaults.SourceSideView,
             PreviewSizeThreshold = defaults.PreviewSizeThreshold,
             CheckForUpdates = defaults.CheckForUpdates,
         };

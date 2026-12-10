@@ -22,7 +22,6 @@ public sealed record AppSettings
         EditorFontSize = EditorFontSize.Default,
         LineNumbers = true,
         WordWrap = true,
-        SourceSideView = false,
         PreviewSizeThreshold = PreviewSizeThreshold.Default,
         CheckForUpdates = true,
     };
@@ -81,11 +80,6 @@ public sealed record AppSettings
     /// Gets a value indicating whether the editor wraps long lines (PRD EDIT-3).
     /// </summary>
     required public bool WordWrap { get; init; }
-
-    /// <summary>
-    /// Gets a value indicating whether Source mode shows the rendered view beside the source (PRD EDIT-1).
-    /// </summary>
-    required public bool SourceSideView { get; init; }
 
     /// <summary>
     /// Gets the longest text Live Preview shows (PRD QUAL-2).
