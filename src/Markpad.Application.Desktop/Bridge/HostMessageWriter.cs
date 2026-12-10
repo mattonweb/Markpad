@@ -296,39 +296,22 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
-    /// Writes the script that lays out a document in the page's print copy, before the host prints it or writes it as
-    /// PDF (PRD EXP-4). The page answers <c>printReady</c>.
+    /// Writes a message object and wraps it in the call that delivers it. <see cref="PrintMessageWriter"/> writes its
+    /// messages with it too.
     /// </summary>
-    /// <param name="title">The document's title, which the page takes as its own.</param>
-    /// <param name="body">The document's sanitized HTML, as Read mode renders it.</param>
+    /// <param name="writeMembers">Writes the object's members.</param>
     /// <returns>The script.</returns>
-    public static string Print(string title, HtmlFragment body)
+    public static string Script(Action<Utf8JsonWriter> writeMembers)
     {
-        ArgumentNullException.ThrowIfNull(title);
-        return Script(writer =>
+        ArrayBufferWriter<byte> buffer = new ArrayBufferWriter<byte>();
+        using (Utf8JsonWriter writer = new Utf8JsonWriter(buffer))
         {
-            writer.WriteString("type", "print");
-            writer.WriteString("title", title);
-            writer.WriteString("body", body.Value);
-        });
-    }
+            writer.WriteStartObject();
+            writeMembers(writer);
+            writer.WriteEndObject();
+        }
 
-    /// <summary>
-    /// Writes a plain-text document, for the page to lay out in its print copy in the editor's font (PRD PLAIN-5).
-    /// </summary>
-    /// <param name="title">The document's title, which the PDF and the print dialog take.</param>
-    /// <param name="text">The document's text, which the page shows as text, never as HTML.</param>
-    /// <returns>The script that delivers the message.</returns>
-    public static string PrintText(string title, string text)
-    {
-        ArgumentNullException.ThrowIfNull(title);
-        ArgumentNullException.ThrowIfNull(text);
-        return Script(writer =>
-        {
-            writer.WriteString("type", "printText");
-            writer.WriteString("title", title);
-            writer.WriteString("text", text);
-        });
+        return "window.markpad.receive(" + Encoding.UTF8.GetString(buffer.WrittenSpan) + ");";
     }
 
     #endregion Public Methods
@@ -476,24 +459,6 @@ internal static class HostMessageWriter
             writer.WriteBoolean("blocks", blocks);
             writer.WriteBoolean("below", below);
         });
-    }
-
-    /// <summary>
-    /// Writes a message object and wraps it in the call that delivers it.
-    /// </summary>
-    /// <param name="writeMembers">Writes the object's members.</param>
-    /// <returns>The script.</returns>
-    private static string Script(Action<Utf8JsonWriter> writeMembers)
-    {
-        ArrayBufferWriter<byte> buffer = new ArrayBufferWriter<byte>();
-        using (Utf8JsonWriter writer = new Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartObject();
-            writeMembers(writer);
-            writer.WriteEndObject();
-        }
-
-        return "window.markpad.receive(" + Encoding.UTF8.GetString(buffer.WrittenSpan) + ");";
     }
 
     #endregion Private Methods

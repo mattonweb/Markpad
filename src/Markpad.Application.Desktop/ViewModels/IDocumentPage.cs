@@ -148,6 +148,14 @@ internal interface IDocumentPage
     Task<bool> PrepareToPrintTextAsync(string title, string text);
 
     /// <summary>
+    /// Has the page copy a document as rich text (PRD EXP-5). The page answers with a <see cref="Bridge.RichTextCopied"/>
+    /// message once the copy is made.
+    /// </summary>
+    /// <param name="body">The document's sanitized HTML, as Read mode renders it.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task CopyRichTextAsync(HtmlFragment body);
+
+    /// <summary>
     /// Shows the print dialog for the print copy. It returns at once; the dialog prints or closes by itself.
     /// </summary>
     /// <returns>Whether the page can print here.</returns>

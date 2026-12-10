@@ -298,6 +298,19 @@ internal sealed partial class MainWindow : Window, IWindowServices
         }
     }
 
+    /// <inheritdoc/>
+    public async Task CopyRichTextAsync(string html, string text)
+    {
+        if (this.Clipboard is { } clipboard)
+        {
+            DataTransferItem item = DataTransferItem.CreateText(text);
+            item.Set(ClipboardHtml.Format, ClipboardHtml.Bytes(html));
+            DataTransfer transfer = new DataTransfer();
+            transfer.Add(item);
+            await clipboard.SetDataAsync(transfer).ConfigureAwait(true);
+        }
+    }
+
     #endregion Public Methods
 
     #region Protected Methods

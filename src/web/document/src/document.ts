@@ -24,6 +24,7 @@ import { EmojiShortcodes } from './emoji';
 import { TabHeadings } from './headings';
 import { languageOptions } from './languages';
 import { preparePlainPrint, preparePrint } from './print';
+import { copyDocument, copySelections } from './richtext';
 import './document.css';
 
 declare global {
@@ -181,6 +182,15 @@ function receive(message: HostMessage): void {
         preparePlainPrint(printCopy, message.text, message.title);
         return Promise.resolve();
       });
+      break;
+    case 'copyRichText':
+      copyDocument(message.body, renderReady).then(
+        (copy) => send({ type: 'richText', ...copy, document: true }),
+        (error: unknown) => {
+          console.error(error);
+          send({ type: 'richText', html: '', text: '', document: true });
+        },
+      );
       break;
   }
 }
@@ -421,6 +431,7 @@ window.markpad = { receive };
 view.addEventListener('click', onLinkClick);
 view.addEventListener('auxclick', onLinkClick);
 showCopyButtons(view, renderReady);
+copySelections(view, renderReady, (copy) => send({ type: 'richText', ...copy, document: false }));
 document.addEventListener('keydown', onKeyDown, { capture: true });
 document.addEventListener('wheel', onWheel, { capture: true, passive: false });
 window.addEventListener('scroll', onScroll, { passive: true });

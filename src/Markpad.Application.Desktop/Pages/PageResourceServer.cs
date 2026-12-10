@@ -17,11 +17,12 @@ internal sealed class PageResourceServer
     /// The policy the page is sent with: scripts only from the page's own origin, never inline (PRD GFM-9). Styles
     /// may be inline because KaTeX and Mermaid set them on what they draw. Images may come from any https address,
     /// which covers the image host and remote images (PRD GFM-11), and from the <c>markpad:</c> scheme the Linux
-    /// route serves them from.
+    /// route serves them from. Scripts may read the image host's images, which a rich-text copy embeds (PRD EXP-5).
     /// </summary>
     public const string ContentSecurityPolicy =
         "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
-        + "img-src 'self' https: markpad: data:; base-uri 'none'; form-action 'none'";
+        + "img-src 'self' https: markpad: data:; connect-src https://" + PageAddresses.ResourceHost
+        + " markpad://resource; base-uri 'none'; form-action 'none'";
 
     /// <summary>
     /// The path under the app host that the render package is served from.
@@ -71,7 +72,8 @@ internal sealed class PageResourceServer
             PageResponseKind.Page =>
                 contentType + "\r\nCache-Control: no-cache\r\nContent-Security-Policy: " + ContentSecurityPolicy,
             PageResponseKind.Image =>
-                contentType + "\r\nCache-Control: max-age=31536000, immutable",
+                contentType + "\r\nCache-Control: max-age=31536000, immutable\r\nAccess-Control-Allow-Origin: "
+                + PageAddresses.PageOrigin,
             _ =>
                 contentType + "\r\nCache-Control: no-cache",
         };

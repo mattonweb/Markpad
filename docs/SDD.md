@@ -1568,6 +1568,42 @@ a deliberate action) and middle-click to close a tab. No project or package was 
   its text in the editor's font, wrapped, over two pages footed with its name and "Page 1 of 2"; a Markdown tab's
   preview was unchanged. Nothing was printed.
 
+### 12.16 Copy as rich text
+
+Matt asked for copying as rich text (PRD EXP-5) on 2026-12-10. No project or package was added.
+
+- **Two ways in.** Copy as rich text in the document bar's ⋮ menu copies a Markdown tab whole, as Read mode renders
+  it, in any mode; the host renders the tab and sends it in a `copyRichText` message. Copying a selection in Read
+  mode with Ctrl+C copies that part the same way, with the elements around it (the table a few cells sit in, the
+  list an item sits in). Copying in the editor still copies Markdown, and a plain-text tab has
+  no menu item. The notice bar says when a whole tab was copied.
+- **The page makes the copy; the host writes the clipboard.** The page answers with a `richText` message holding the
+  HTML and its text, and the host writes both: as `HTML Format` beside the text on Windows, with the byte-offset
+  header that format needs (`ClipboardHtml`), and as `text/html` on Linux. A selection's text goes on the clipboard at
+  once, by the copy event, and the HTML joins it a moment later. The page's clipboard API would have sanitized the
+  HTML, and it needs the page to have focus, which a menu in the window takes.
+- **Every element carries its styles.** Pasted HTML keeps no style sheet, so the page lays the copy out in a hidden
+  frame holding the page's own style rules without their dark ones, which makes the copy light whatever Windows'
+  theme is, and writes each element's drawn styles into its style attribute: inherited ones where they differ from
+  the parent's, a block's margins, and padding, borders and backgrounds that draw something. Colors lose their
+  transparency over white, font lists lose the names only style sheets know (`-apple-system`, `ui-monospace`), and
+  alignments are written by side. Classes, ids and data attributes are dropped.
+- **What only Markpad shows is made portable.** A diagram becomes a PNG at twice its size, drawn in light colors as
+  NAV-8's Copy image draws it; a local image is read by the page and embedded as a `data:` address, so the image host
+  now answers the page's origin (`Access-Control-Allow-Origin`) and the policy has a `connect-src` for it; a remote
+  image stays a link. Math becomes MathML with its TeX as `alttext`, and as TeX in the text; a task's box becomes ☑ or
+  ☐; a link to the web or an email address stays a link, and one to a heading, file or note becomes its text. Icons,
+  buttons, players and frames are left out.
+- **The print messages moved** to `PrintMessageWriter` beside the new one, which kept `HostMessageWriter` and its
+  tests under 500 lines; the tests file had passed it by 13 lines with the last commit.
+- **Not tried yet:** a paste into Word or Outlook. The `HTML Format` header is checked by a test, and nothing was put
+  on the real clipboard while testing.
+- **Tried in the app:** with the page's messages to the host recorded instead of sent, Copy as rich text on an
+  invented note with a table, a task list, a callout, math, highlighted code, a diagram and a local image gave HTML
+  that a bare browser page drew as Read mode does, in light colors, with the diagram and the image embedded; two
+  selections in Read mode, from a table into a nested list and from a heading to the diagram, kept their table, list
+  and diagram, and gave TeX in the text.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

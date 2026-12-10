@@ -33,6 +33,11 @@ internal static class PageAddresses
         new Uri(OperatingSystem.IsLinux() ? "markpad://app/document.html" : "https://" + AppHost + "/document.html");
 
     /// <summary>
+    /// The document page's origin, which may read the images the image host serves (PRD EXP-5).
+    /// </summary>
+    public static readonly string PageOrigin = DocumentPage.GetLeftPart(UriPartial.Authority);
+
+    /// <summary>
     /// The address local images are served under, which the renderer builds image addresses from.
     /// </summary>
     public static readonly Uri ImageBase =

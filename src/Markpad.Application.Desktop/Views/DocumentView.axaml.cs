@@ -243,13 +243,19 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// <inheritdoc/>
     public async Task<bool> PrepareToPrintAsync(string title, HtmlFragment body)
     {
-        return await this.PrepareCopyAsync(HostMessageWriter.Print(title, body)).ConfigureAwait(true);
+        return await this.PrepareCopyAsync(PrintMessageWriter.Print(title, body)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
     public async Task<bool> PrepareToPrintTextAsync(string title, string text)
     {
-        return await this.PrepareCopyAsync(HostMessageWriter.PrintText(title, text)).ConfigureAwait(true);
+        return await this.PrepareCopyAsync(PrintMessageWriter.PrintText(title, text)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task CopyRichTextAsync(HtmlFragment body)
+    {
+        await this.RunWhenReadyAsync(PrintMessageWriter.CopyRichText(body)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>

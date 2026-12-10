@@ -13,6 +13,13 @@ export interface ImageSize {
   readonly height: number;
 }
 
+/** A diagram's image, and the size it is shown at, in CSS pixels. */
+export interface DiagramImage {
+  readonly png: Blob;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** How long the button says how the copy went, in milliseconds. */
 const confirmMilliseconds = 1500;
 
@@ -68,6 +75,40 @@ export function imageSize(viewBox: string): ImageSize | undefined {
 
   const scale = Math.min(imageScale, maxImageSide / Math.max(width, height));
   return { width: Math.ceil(width * scale), height: Math.ceil(height * scale) };
+}
+
+/**
+ * Makes a PNG of a diagram's drawing on white, at twice the diagram's own size (PRD NAV-8, EXP-5).
+ * @param markup The diagram's SVG markup.
+ * @returns The PNG, with the diagram's own size, which it is shown at.
+ */
+export async function diagramImage(markup: string): Promise<DiagramImage> {
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  const svg = template.content.querySelector('svg');
+  const viewBox = svg?.getAttribute('viewBox') ?? '';
+  const size = imageSize(viewBox);
+  if (svg === null || size === undefined) {
+    throw new Error('The diagram has no size to copy.');
+  }
+
+  svg.setAttribute('width', String(size.width));
+  svg.setAttribute('height', String(size.height));
+  svg.style.removeProperty('max-width');
+  const image = new Image();
+  image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  await image.decode();
+  const canvas = new OffscreenCanvas(size.width, size.height);
+  const context = canvas.getContext('2d');
+  if (context === null) {
+    throw new Error('The page could not draw the diagram.');
+  }
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, size.width, size.height);
+  context.drawImage(image, 0, 0, size.width, size.height);
+  const [, , width = 0, height = 0] = viewBox.trim().split(/[\s,]+/).map(Number);
+  return { png: await canvas.convertToBlob({ type: 'image/png' }), width, height };
 }
 
 /**
@@ -182,7 +223,7 @@ class CopyButton {
     try {
       // The clipboard takes the image's promise at once, while the click still lets the page write to it.
       await (this.kind === 'diagram'
-        ? navigator.clipboard.write([new ClipboardItem({ 'image/png': this.diagramImage(block) })])
+        ? navigator.clipboard.write([new ClipboardItem({ 'image/png': this.copyImage(block) })])
         : navigator.clipboard.writeText(codeToCopy(block.querySelector(':scope > code')?.textContent ?? '')));
       this.confirm('Copied');
     } catch (error) {
@@ -196,32 +237,10 @@ class CopyButton {
    * @param block The diagram's `pre` element.
    * @returns The PNG.
    */
-  private async diagramImage(block: HTMLElement): Promise<Blob> {
+  private async copyImage(block: HTMLElement): Promise<Blob> {
     const render = await this.renderReady;
-    const template = document.createElement('template');
-    template.innerHTML = await render.lightDrawing(render.drawnSource(block) ?? '');
-    const svg = template.content.querySelector('svg');
-    const size = imageSize(svg?.getAttribute('viewBox') ?? '');
-    if (svg === null || size === undefined) {
-      throw new Error('The diagram has no size to copy.');
-    }
-
-    svg.setAttribute('width', String(size.width));
-    svg.setAttribute('height', String(size.height));
-    svg.style.removeProperty('max-width');
-    const image = new Image();
-    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-    await image.decode();
-    const canvas = new OffscreenCanvas(size.width, size.height);
-    const context = canvas.getContext('2d');
-    if (context === null) {
-      throw new Error('The page could not draw the diagram.');
-    }
-
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, size.width, size.height);
-    context.drawImage(image, 0, 0, size.width, size.height);
-    return canvas.convertToBlob({ type: 'image/png' });
+    const image = await diagramImage(await render.lightDrawing(render.drawnSource(block) ?? ''));
+    return image.png;
   }
 
   /**

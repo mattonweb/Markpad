@@ -141,7 +141,7 @@ internal sealed class MainWindowViewModel : ObservableObject
     public TabCommandsViewModel Commands { get; }
 
     /// <summary>
-    /// Gets the commands that print the selected tab and export it as PDF.
+    /// Gets the commands that print the selected tab, export it as PDF and copy it as rich text.
     /// </summary>
     public PrintViewModel Printing { get; }
 

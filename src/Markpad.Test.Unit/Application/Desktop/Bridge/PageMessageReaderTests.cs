@@ -62,6 +62,42 @@ public sealed class PageMessageReaderTests
     }
 
     /// <summary>
+    /// Unit test to verify that a rich-text copy is read with its HTML, its text and whether it is the whole document.
+    /// </summary>
+    [TestMethod]
+    public void Read_RichText_ReadsHtmlTextAndWhole()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"richText\",\"html\":\"<p style=\\\"color: #1f2328\\\">Sow</p>\","
+            + "\"text\":\"Sow\",\"document\":true}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new RichTextCopied { Html = "<p style=\"color: #1f2328\">Sow</p>", Text = "Sow", IsDocument = true },
+            message,
+            "The message should be the copy.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a rich-text copy that does not say whether it is the whole document is dropped.
+    /// </summary>
+    [TestMethod]
+    public void Read_RichTextWithoutDocument_IsDropped()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"richText\",\"html\":\"<p>Sow</p>\",\"text\":\"Sow\"}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.IsNull(message, "A malformed message should be dropped.");
+    }
+
+    /// <summary>
     /// Unit test to verify that the page's request to map now is read with its tab.
     /// </summary>
     [TestMethod]

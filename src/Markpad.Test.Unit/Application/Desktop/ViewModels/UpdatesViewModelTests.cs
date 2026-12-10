@@ -311,6 +311,9 @@ public sealed class UpdatesViewModelTests
         public Task CopyTextAsync(string text) => throw new NotSupportedException();
 
         /// <inheritdoc/>
+        public Task CopyRichTextAsync(string html, string text) => throw new NotSupportedException();
+
+        /// <inheritdoc/>
         public void Close()
         {
             this.Closed = true;

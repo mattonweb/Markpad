@@ -135,6 +135,18 @@ export interface PrintReadyMessage {
   readonly type: 'printReady';
 }
 
+/**
+ * A rich-text copy for the host to write to the clipboard (PRD EXP-5): of a selection in Read mode, or of the whole
+ * document, as the answer to `copyRichText`. An answer with no HTML says the copy could not be made.
+ */
+export interface RichTextMessage {
+  readonly type: 'richText';
+  readonly html: string;
+  readonly text: string;
+  /** Whether it is the whole document, which the host says it copied. */
+  readonly document: boolean;
+}
+
 /** A message the page sends. */
 export type PageMessage =
   | ReadyMessage
@@ -150,7 +162,8 @@ export type PageMessage =
   | ImageInsertedMessage
   | PickImageMessage
   | PasteMessage
-  | PrintReadyMessage;
+  | PrintReadyMessage
+  | RichTextMessage;
 
 /** A tab's rendered HTML, to show in place of what the view shows now. */
 export interface RenderedMessage {
@@ -294,6 +307,12 @@ export interface PrintTextMessage {
   readonly text: string;
 }
 
+/** A document's rendered HTML, to copy as rich text (PRD EXP-5); the page answers `richText`. */
+export interface CopyRichTextMessage {
+  readonly type: 'copyRichText';
+  readonly body: string;
+}
+
 /** A message the host sends. */
 export type HostMessage =
   | PreferencesMessage
@@ -310,4 +329,5 @@ export type HostMessage =
   | CommandMessage
   | InsertTextMessage
   | PrintMessage
-  | PrintTextMessage;
+  | PrintTextMessage
+  | CopyRichTextMessage;

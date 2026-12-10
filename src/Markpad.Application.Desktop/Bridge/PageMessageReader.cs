@@ -151,6 +151,13 @@ internal static class PageMessageReader
                 },
             "printReady" =>
                 new PrintReady(),
+            "richText" =>
+                new RichTextCopied
+                {
+                    Html = ReadString(message, "html"),
+                    Text = ReadString(message, "text"),
+                    IsDocument = message.GetProperty("document").GetBoolean(),
+                },
             _ =>
                 null,
         };

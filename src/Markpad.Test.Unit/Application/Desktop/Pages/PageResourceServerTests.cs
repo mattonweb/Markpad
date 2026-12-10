@@ -138,6 +138,10 @@ public sealed class PageResourceServerTests
             PageResourceServer.HeadersFor(response),
             "immutable",
             "The image should be cached for good.");
+        StringAssert.Contains(
+            PageResourceServer.HeadersFor(response),
+            "Access-Control-Allow-Origin: https://app.markpad",
+            "The page should be able to read the image, to embed it in a rich-text copy.");
     }
 
     /// <summary>

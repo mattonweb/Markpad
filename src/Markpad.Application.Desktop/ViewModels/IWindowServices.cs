@@ -100,6 +100,15 @@ internal interface IWindowServices
     Task CopyTextAsync(string text);
 
     /// <summary>
+    /// Puts formatted text on the clipboard as HTML, with its text beside it for programs that take only text, in place
+    /// of what the clipboard held (PRD EXP-5).
+    /// </summary>
+    /// <param name="html">The HTML, with its styles written into each element.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>A task that completes when the clipboard holds them.</returns>
+    Task CopyRichTextAsync(string html, string text);
+
+    /// <summary>
     /// Closes the window as its Close button does, which quits Markpad: unsaved tabs are kept or asked about, and the
     /// user can stay.
     /// </summary>

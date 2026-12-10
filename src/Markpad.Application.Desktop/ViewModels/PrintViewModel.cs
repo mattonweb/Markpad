@@ -8,13 +8,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.Services;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// Prints the selected tab, and exports it as PDF (PRD EXP-4, PLAIN-5). Both show a Markdown tab as Read mode renders
-/// it, whatever mode it is in, and a plain-text tab as its text in the editor's font: the page lays it out in its print
-/// copy, in light colors, and prints that.
+/// Prints the selected tab, exports it as PDF (PRD EXP-4, PLAIN-5), and copies it as rich text (PRD EXP-5). Each
+/// shows a Markdown tab as Read mode renders it, whatever mode it is in, in light colors, as paper, documents and email
+/// are white. Printing shows a plain-text tab as its text in the editor's font; a rich-text copy is only of Markdown.
+/// The page also makes a rich-text copy of a selection in Read mode, which this writes to the clipboard as well.
 /// </summary>
 internal sealed partial class PrintViewModel : ObservableObject
 {
@@ -48,6 +50,11 @@ internal sealed partial class PrintViewModel : ObservableObject
     /// </summary>
     private bool _busy;
 
+    /// <summary>
+    /// The name of the tab the page is copying as rich text, which the notice bar says was copied.
+    /// </summary>
+    private string _copying = string.Empty;
+
     #region Constructors
 
     /// <summary>
@@ -76,6 +83,7 @@ internal sealed partial class PrintViewModel : ObservableObject
         this._page = page;
         this._renderer = renderer;
         bars.Tabs.SelectionChanged += (_, _) => this.NotifyCommands();
+        page.MessageReceived += this.OnPageMessage;
     }
 
     #endregion Constructors
@@ -133,6 +141,62 @@ internal sealed partial class PrintViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Has the page copy the selected Markdown tab as rich text, as Read mode renders it. The page answers with the
+    /// copy, which <see cref="OnPageMessage"/> writes to the clipboard.
+    /// </summary>
+    /// <returns>A task that completes when the page has the tab.</returns>
+    [RelayCommand(CanExecute = nameof(CanPrint))]
+    private async Task CopyRichTextAsync()
+    {
+        TabSnapshot? snapshot = await this.FlushSelectedAsync().ConfigureAwait(true);
+        if (snapshot is null || snapshot.Mode == TabMode.PlainText)
+        {
+            return;
+        }
+
+        this._copying = this.NameOf(snapshot);
+        RenderedDocument document = await this.RenderAsync(snapshot).ConfigureAwait(true);
+        await this._page.CopyRichTextAsync(document.Body).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Writes a rich-text copy the page made to the clipboard, and says so when it is of the whole tab.
+    /// </summary>
+    /// <param name="sender">The page.</param>
+    /// <param name="message">The page's message.</param>
+    private void OnPageMessage(object? sender, PageMessage message)
+    {
+        if (message is RichTextCopied copied)
+        {
+            _ = this.WriteRichTextAsync(copied);
+        }
+    }
+
+    /// <summary>
+    /// Writes a rich-text copy to the clipboard.
+    /// </summary>
+    /// <param name="copied">The copy.</param>
+    /// <returns>A task that completes when the clipboard holds it, or the notice says it could not be made.</returns>
+    private async Task WriteRichTextAsync(RichTextCopied copied)
+    {
+        if (copied.Html.Length == 0)
+        {
+            if (copied.IsDocument)
+            {
+                this._bars.Notice.Show($"Markpad could not copy {this._copying}: the page could not make the copy.");
+            }
+
+            return;
+        }
+
+        await this._parts.Window.CopyRichTextAsync(copied.Html, copied.Text).ConfigureAwait(true);
+        if (copied.IsDocument)
+        {
+            this._bars.Notice.Show($"Copied {this._copying} as rich text.");
+        }
+    }
+
+    /// <summary>
     /// Asks where to export the selected tab as PDF, lays it out, writes it, and says how it went.
     /// </summary>
     /// <returns>A task that completes when the notice says how the export went.</returns>
@@ -184,12 +248,20 @@ internal sealed partial class PrintViewModel : ObservableObject
             return await this._page.PrepareToPrintTextAsync(this.NameOf(tab), text).ConfigureAwait(true);
         }
 
-        DocumentLocation? location = tab.Path is DocumentPath path ? new DocumentLocation(path.Value) : null;
-        RenderedDocument document = await this._renderer
-            .RenderAsync(location, tab.Text ?? SessionText.Empty)
-            .ConfigureAwait(true);
+        RenderedDocument document = await this.RenderAsync(tab).ConfigureAwait(true);
         string title = Path.GetFileNameWithoutExtension(this.NameOf(tab));
         return await this._page.PrepareToPrintAsync(title, document.Body).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Renders a Markdown tab as Read mode shows it.
+    /// </summary>
+    /// <param name="tab">The tab, loaded.</param>
+    /// <returns>The rendered document.</returns>
+    private async Task<RenderedDocument> RenderAsync(TabSnapshot tab)
+    {
+        DocumentLocation? location = tab.Path is DocumentPath path ? new DocumentLocation(path.Value) : null;
+        return await this._renderer.RenderAsync(location, tab.Text ?? SessionText.Empty).ConfigureAwait(true);
     }
 
     /// <summary>
@@ -251,6 +323,7 @@ internal sealed partial class PrintViewModel : ObservableObject
     {
         this.PrintCommand.NotifyCanExecuteChanged();
         this.ExportPdfCommand.NotifyCanExecuteChanged();
+        this.CopyRichTextCommand.NotifyCanExecuteChanged();
     }
 
     #endregion Private Methods
