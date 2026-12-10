@@ -17,7 +17,6 @@ public sealed record AppSettings
         Theme = ThemeChoice.System,
         AllowRemoteImages = true,
         AttachmentFolder = AttachmentFolderName.Default,
-        Autosave = false,
         EditorFontFamily = EditorFontFamily.Default,
         EditorFontSize = EditorFontSize.Default,
         LineNumbers = true,
@@ -55,11 +54,6 @@ public sealed record AppSettings
     /// Gets the folder pasted and dropped images go in outside a vault (PRD IMG-9).
     /// </summary>
     required public AttachmentFolderName AttachmentFolder { get; init; }
-
-    /// <summary>
-    /// Gets a value indicating whether a modified document saves itself after a pause (PRD SAVE-9).
-    /// </summary>
-    required public bool Autosave { get; init; }
 
     /// <summary>
     /// Gets the editor's font family in Source and plain-text modes (PRD UI-4).

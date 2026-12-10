@@ -322,7 +322,6 @@ public sealed class SettingsStoreTests
             Theme = ThemeChoice.Dark,
             AllowRemoteImages = settings.AllowRemoteImages,
             AttachmentFolder = settings.AttachmentFolder,
-            Autosave = settings.Autosave,
             EditorFontFamily = settings.EditorFontFamily,
             EditorFontSize = settings.EditorFontSize,
             LineNumbers = settings.LineNumbers,

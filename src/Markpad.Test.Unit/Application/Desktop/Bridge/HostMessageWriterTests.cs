@@ -53,7 +53,6 @@ public sealed class HostMessageWriterTests
             Theme = defaults.Theme,
             AllowRemoteImages = defaults.AllowRemoteImages,
             AttachmentFolder = defaults.AttachmentFolder,
-            Autosave = defaults.Autosave,
             EditorFontFamily = new EditorFontFamily("'Cascadia Code', monospace"),
             EditorFontSize = new EditorFontSize(16),
             LineNumbers = false,

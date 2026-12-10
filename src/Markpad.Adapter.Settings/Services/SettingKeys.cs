@@ -43,11 +43,6 @@ internal static class SettingKeys
     public const string AttachmentFolder = "attachmentFolder";
 
     /// <summary>
-    /// Whether documents save themselves.
-    /// </summary>
-    public const string Autosave = "autosave";
-
-    /// <summary>
     /// The editor's font family.
     /// </summary>
     public const string EditorFontFamily = "editorFontFamily";
@@ -88,7 +83,6 @@ internal static class SettingKeys
         Theme,
         AllowRemoteImages,
         AttachmentFolder,
-        Autosave,
         EditorFontFamily,
         EditorFontSize,
         LineNumbers,

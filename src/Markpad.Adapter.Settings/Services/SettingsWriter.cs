@@ -54,7 +54,6 @@ internal static class SettingsWriter
             settings.AttachmentFolder,
             fallback.AttachmentFolder,
             static folder => folder.Value.Replace('\\', '/'));
-        Put(file, SettingKeys.Autosave, settings.Autosave, fallback.Autosave, Flag);
         Put(
             file,
             SettingKeys.EditorFontFamily,

@@ -40,11 +40,6 @@
       "maxLength": 200,
       "default": "assets"
     },
-    "autosave": {
-      "description": "Save a modified document after it has been idle for 5 seconds. Not built yet.",
-      "type": "boolean",
-      "default": false
-    },
     "editorFontFamily": {
       "description": "The editor's font in Source and plain-text modes, as a CSS font list such as \"'Cascadia Code', monospace\". Empty means Consolas.",
       "type": "string",

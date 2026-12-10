@@ -42,7 +42,6 @@ internal static class SettingsParser
                 static text => new AttachmentFolderName(text),
                 fallback.AttachmentFolder,
                 reasons),
-            Autosave = Flag(file, SettingKeys.Autosave, fallback.Autosave, reasons),
             EditorFontFamily = Text(
                 file,
                 SettingKeys.EditorFontFamily,

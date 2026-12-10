@@ -101,6 +101,9 @@ These settle disagreements about scope. A feature request that conflicts with on
 - **A macOS release.** The architecture allows it; macOS is not built. Linux is published as an AppImage for
   testers (UPD-5) without Windows' shell integration: a second start opens a second window, and nothing is
   registered with the desktop.
+- **Autosave.** Saving a file is always the user's deliberate action (Ctrl+S); unsaved work is kept safe by the
+  session store instead (SESS-2). Saving on its own is what a cloud-hosted editor does, not a desktop app (Matt,
+  2026-12-10).
 - **Split views.** A tab shows one view of its document: Source mode shows the source alone, never with a rendered
   view beside it, and the window never splits into panes (Matt, 2026-12-09).
 - **Paid features and licensing.** A paid edition may come later; nothing in phase 1 depends on it.
@@ -242,7 +245,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 | Id | Priority | Requirement |
 |---|---|---|
 | TAB-1 | Must | One window holds every open document as a tab. A tab shows the file name, or the first words of an untitled tab's text, with a dot when it has unsaved changes and the full path as a tooltip. The tab keeps its width; the document bar shows the folder the file is in before its title, and the folder above it too when another open tab's file of the same name is in a folder of the same name, never more than two folders. |
-| TAB-2 | Must | Ctrl+N opens a new untitled tab in the mode set by the `newTabMode` setting (`markdown`, the default, or `plain`). Ctrl+W closes a tab, Ctrl+Tab and Ctrl+Shift+Tab move between tabs, middle-click closes, and dragging reorders. |
+| TAB-2 | Must | Ctrl+N opens a new untitled tab in the mode set by the `newTabMode` setting (`markdown`, the default, or `plain`). Ctrl+W closes a tab, Ctrl+Tab and Ctrl+Shift+Tab move between tabs, and dragging reorders. (Middle-click to close was dropped on 2026-12-10.) |
 | TAB-3 | Dropped | Ctrl+Shift+T reopening the last closed tab was dropped (Matt, 2026-12-09). |
 | TAB-4 | Could | Dragging a tab out of the window opens it in a second window. |
 | SESS-1 | Must | Quitting Markpad never asks to save. Every tab is restored on the next start: saved files, files with unsaved edits, and untitled tabs, each with its text, mode, cursor position and scroll position, in the same order, with the same tab selected. |
@@ -267,7 +270,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 | SAVE-6 | Must | Markpad ignores change notifications caused by its own saves, and compares content before reacting, so cloud-sync tools touching timestamps (OneDrive, Dropbox) raise no false alarms. |
 | SAVE-7 | Must | After a crash, the next start restores every tab as SESS-1 and SESS-2 describe, with no extra prompt. |
 | SAVE-8 | Must | A file deleted or renamed while open keeps its tab and text; the tab says the file is gone, and Save becomes Save As. |
-| SAVE-9 | Should | Autosave setting, off by default: saves a modified document after it has been idle for 5 seconds. |
+| SAVE-9 | Dropped | An autosave setting was dropped (Matt, 2026-12-10): saving is a deliberate action, section 5. |
 
 ### 6.9 Navigation and reading
 
@@ -339,7 +342,7 @@ from either.
   reformatted on open and save: list markers, indentation and blank lines changed, and whole-file diffs in Git.
   Principle 1 and SAVE-2 exist because of this.
 - Data-loss reports cluster around undo with an empty history, closing without a prompt, and autosave combined with
-  reformatting. SAVE-3, SAVE-4 and EDIT-5 answer them; autosave stays off by default.
+  reformatting. SAVE-3, SAVE-4 and EDIT-5 answer them, and Markpad has no autosave (section 5).
 - Large files and a big table froze the app, including when an accessibility client was running. QUAL-2 sets a
   target and QUAL-3 includes Narrator.
 - It draws one diagram type through a remote server by default. Principle 4 rules that out.

@@ -165,7 +165,6 @@ internal sealed partial class SettingsViewModel : ObservableObject
             Theme = Enum.IsDefined(theme) ? theme : this._original.Theme,
             AllowRemoteImages = this.AllowRemoteImages,
             AttachmentFolder = new AttachmentFolderName(this.AttachmentFolder),
-            Autosave = this._original.Autosave,
             EditorFontFamily = new EditorFontFamily(this.FontFamily),
             EditorFontSize = new EditorFontSize(WholeSize(this.FontSize)),
             LineNumbers = this.LineNumbers,
