@@ -115,6 +115,22 @@ body {
     padding: 0;
   }
 
+  /* A plain-text tab prints as its text in the editor's font, with long lines wrapped to the paper (PRD PLAIN-5). */
+  #print.markpad-plain {
+    display: block;
+    color: #1f2328;
+  }
+
+  #print.markpad-plain pre {
+    margin: 0;
+    font-family: var(--editor-font-family, Consolas, 'Cascadia Mono', monospace);
+    font-size: var(--editor-font-size, 14px);
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+  }
+
   #print :is(h1, h2, h3, h4, h5, h6) {
     break-after: avoid;
   }

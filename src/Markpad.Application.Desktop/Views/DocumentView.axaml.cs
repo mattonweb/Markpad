@@ -243,18 +243,13 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// <inheritdoc/>
     public async Task<bool> PrepareToPrintAsync(string title, HtmlFragment body)
     {
-        TaskCompletionSource printReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        this._printReady = printReady;
-        await this.RunWhenReadyAsync(HostMessageWriter.Print(title, body)).ConfigureAwait(true);
-        try
-        {
-            await printReady.Task.WaitAsync(PrintTimeout).ConfigureAwait(true);
-            return true;
-        }
-        catch (TimeoutException)
-        {
-            return false;
-        }
+        return await this.PrepareCopyAsync(HostMessageWriter.Print(title, body)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> PrepareToPrintTextAsync(string title, string text)
+    {
+        return await this.PrepareCopyAsync(HostMessageWriter.PrintText(title, text)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
@@ -434,6 +429,29 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         this._ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         this._restarting = true;
         this.Web.Navigate(PageAddresses.DocumentPage);
+    }
+
+    /// <summary>
+    /// Sends the page a document for its print copy and waits until the page says the copy is ready.
+    /// </summary>
+    /// <param name="script">The script that delivers the document.</param>
+    /// <returns>
+    /// <see langword="true"/> when the copy is ready; <see langword="false"/> when the page did not answer.
+    /// </returns>
+    private async Task<bool> PrepareCopyAsync(string script)
+    {
+        TaskCompletionSource printReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        this._printReady = printReady;
+        await this.RunWhenReadyAsync(script).ConfigureAwait(true);
+        try
+        {
+            await printReady.Task.WaitAsync(PrintTimeout).ConfigureAwait(true);
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
     }
 
     /// <summary>

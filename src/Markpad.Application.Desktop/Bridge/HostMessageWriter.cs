@@ -313,6 +313,24 @@ internal static class HostMessageWriter
         });
     }
 
+    /// <summary>
+    /// Writes a plain-text document, for the page to lay out in its print copy in the editor's font (PRD PLAIN-5).
+    /// </summary>
+    /// <param name="title">The document's title, which the PDF and the print dialog take.</param>
+    /// <param name="text">The document's text, which the page shows as text, never as HTML.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string PrintText(string title, string text)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(text);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "printText");
+            writer.WriteString("title", title);
+            writer.WriteString("text", text);
+        });
+    }
+
     #endregion Public Methods
 
     #region Private Methods

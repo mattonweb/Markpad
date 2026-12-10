@@ -137,6 +137,17 @@ internal interface IDocumentPage
     Task<bool> PrepareToPrintAsync(string title, HtmlFragment body);
 
     /// <summary>
+    /// Lays out a plain-text document in the page's print copy, in the editor's font with long lines wrapped
+    /// (PRD PLAIN-5).
+    /// </summary>
+    /// <param name="title">The document's title, which the PDF and the print dialog take.</param>
+    /// <param name="text">The document's text.</param>
+    /// <returns>
+    /// <see langword="true"/> when the copy is ready; <see langword="false"/> when the page did not answer.
+    /// </returns>
+    Task<bool> PrepareToPrintTextAsync(string title, string text);
+
+    /// <summary>
     /// Shows the print dialog for the print copy. It returns at once; the dialog prints or closes by itself.
     /// </summary>
     /// <returns>Whether the page can print here.</returns>

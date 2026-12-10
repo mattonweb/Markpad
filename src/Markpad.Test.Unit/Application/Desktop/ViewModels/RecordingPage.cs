@@ -111,6 +111,9 @@ internal sealed class RecordingPage : IDocumentPage
     public Task<bool> PrepareToPrintAsync(string title, HtmlFragment body) => Task.FromResult(false);
 
     /// <inheritdoc/>
+    public Task<bool> PrepareToPrintTextAsync(string title, string text) => Task.FromResult(false);
+
+    /// <inheritdoc/>
     public bool ShowPrintDialog() => false;
 
     /// <inheritdoc/>

@@ -284,6 +284,16 @@ export interface PrintMessage {
   readonly body: string;
 }
 
+/**
+ * A plain-text document, to lay out in the print copy in the editor's font (PRD PLAIN-5); the page answers
+ * `printReady`, as it does for `print`. The text is shown as text, never parsed as HTML.
+ */
+export interface PrintTextMessage {
+  readonly type: 'printText';
+  readonly title: string;
+  readonly text: string;
+}
+
 /** A message the host sends. */
 export type HostMessage =
   | PreferencesMessage
@@ -299,4 +309,5 @@ export type HostMessage =
   | EmojiMessage
   | CommandMessage
   | InsertTextMessage
-  | PrintMessage;
+  | PrintMessage
+  | PrintTextMessage;

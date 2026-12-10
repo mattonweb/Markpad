@@ -740,9 +740,9 @@ Validation is per key (PRD UI-3):
 - A file that is not valid JSON is never overwritten: Markpad runs on defaults and says so.
 
 Phase 1 settings: `openMode`, `newTabMode`, `restoreSession`, `theme`, `allowRemoteImages`, `attachmentFolder`,
-`autosave`, `editorFontFamily`, `editorFontSize`, `lineNumbers`, `wordWrap`, `previewSizeThreshold`,
-`checkForUpdates` (section 12.10). `sourceSideView` was removed with the side view (section 12.13). The 10 MB file
-limit is not a setting. Each maps to a member of one options type per consumer.
+`editorFontFamily`, `editorFontSize`, `lineNumbers`, `wordWrap`, `previewSizeThreshold`, `checkForUpdates`
+(section 12.10). `sourceSideView` was removed with the side view (section 12.13), and `autosave` when autosave was
+dropped (section 12.15). The 10 MB file limit is not a setting. Each maps to a member of one options type per consumer.
 
 ## 8. Application layer
 
@@ -973,8 +973,8 @@ measurements are in section 4.3. Where it differs from the sections above:
   go to line. The window's own shortcuts (Ctrl+O, N, S, Shift+S, W, E, Tab and Shift+Tab) are bound in the window,
   and the page forwards them when it has the focus.
 - **Not built yet:** the side view with scroll sync, line-number and wrap toggles, dragging tabs to reorder them,
-  middle-click to close, and reopening a closed tab (PRD TAB-3). Spike 2's checks by hand (shortcuts, focus, IME,
-  Narrator, and files in hidden folders) have not run.
+  middle-click to close, and reopening a closed tab (PRD TAB-3); the last two were dropped later. Spike 2's checks
+  by hand (shortcuts, focus, IME, Narrator, and files in hidden folders) have not run.
 
 ### 12.5 Start screen and recent files
 
@@ -1104,7 +1104,8 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
 - **The window takes its document services as one record**, `DocumentServices`, so its constructor stays within the
   analyzers' limit of seven parameters.
 - **Not built yet:** following a link inside a widget, such as a table cell; anchor links in Live Preview; callout
-  colors by kind, which Read mode has; and the status bar's switch between plain text and Markdown (PRD PLAIN-2).
+  colors by kind, which Read mode has; and the status bar's switch between plain text and Markdown (PRD PLAIN-2),
+  built later (section 12.13).
   Pipe tables cost Markdig about 47 ms to parse per 100 KB
   of tables, so a document made mostly of large tables maps more slowly than spike 6's measurements.
 
@@ -1188,9 +1189,9 @@ and 8:
   limit. `restoreSession` takes effect at the next start, since the workspace takes it when it is created, so
   `Composition` reads it before registering the workspace. With it off, quitting asks about each unsaved tab and
   Cancel keeps the window open. A file edited by hand is read at the next start.
-- **The settings window covers 10 of the 13 settings.** `autosave` and `sourceSideView` are read and kept but not
-  built, and `previewSizeThreshold` is in the file only. Edit settings.json opens the file in a tab, writing it first
-  when there is none.
+- **The settings window covers 10 of the 13 settings.** `autosave` and `sourceSideView` were read and kept but not
+  built, and have since been removed (sections 12.13 and 12.15); `previewSizeThreshold` is in the file only. Edit
+  settings.json opens the file in a tab, writing it first when there is none.
 - **The editor's settings reach the page in a `preferences` message**, sent when the page is ready and on every
   change. Line numbers and wrapping are CodeMirror compartments in every tab's state, so a change keeps each tab's
   undo history. The font and size apply to Source and plain text only; Live Preview keeps its reading font, hides
@@ -1211,7 +1212,8 @@ and 8:
   Unregistration came with the installer in milestone 9. The File > Open dialog's hidden items are unchanged.
 - **Restart registration** asks Windows to restart Markpad after an update or a restart of Windows, not after a crash
   or a hang.
-- **Not built yet:** the side view, autosave, and what milestone 7 left. Logging came later (section 12.12).
+- **Not built yet:** the side view and autosave, both dropped since, and what milestone 7 left. Logging came later
+  (section 12.12).
 
 ### 12.9 Milestone 9 (PDF) as built
 
@@ -1345,7 +1347,8 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   of the document if need be, since Live Preview shows the Markdown of the line the cursor is on, and a dropped image
   should show at once. A pasted image has no file to link, so it is still saved in the attachment folder (PRD
   IMG-9), and so is a dropped image on a page without WebView2's bridge, which gives no path.
-- **Not built yet:** printing a plain-text tab (PRD PLAIN-5) and a choice of paper or margins for the PDF. A print
+- **Not built yet:** printing a plain-text tab (PRD PLAIN-5, built later, section 12.15) and a choice of paper or
+  margins for the PDF. A print
   dialog that is open while the tab changes keeps the preview it has.
 
 ### 12.10 Milestone 9 (releases and updates) as built
@@ -1543,6 +1546,27 @@ level serves every tab and mode. No project or package was added.
   level kept. Restoring it at start is not written back.
 - **Tried in the app:** Ctrl+= twice gave 125%, which came back after a restart; a click landed on the right line and
   column at that level; Read mode was zoomed too; one Ctrl and wheel notch gave 110%; the status bar's level reset it.
+
+### 12.15 Printing plain text, and no autosave
+
+Matt asked for printing a plain-text tab (PRD PLAIN-5) on 2026-12-10, and dropped autosave (PRD SAVE-9: saving stays
+a deliberate action) and middle-click to close a tab. No project or package was added.
+
+- **Print… and Export as PDF… take any tab.** A plain-text tab goes to the page in a `printText` message with its text
+  rather than rendered HTML; the page sets it as the text of a `pre` in the print copy, so markup prints as written,
+  in the editor's font and size, with long lines wrapped to the paper and tabs four wide. The copy drops GitHub's
+  Markdown styles while it holds plain text, and a Markdown print puts them back. Export as HTML stays Markdown only.
+- **The footer** shows the file's whole name at the left and "Page n of m" at the right, from `@page` margin boxes the
+  page writes for a plain-text print. A page whose margin boxes have content prints without the browser's own footer,
+  which shows the page's internal address (`https://app.markpad/document.html`); the browser's header, with the date
+  and the title, stays. The file name is written into the rule as an escaped CSS string.
+- **`autosave` is gone** from the settings and the schema, as `sourceSideView` went (section 12.13). Unsaved work is
+  kept by the session store instead (PRD SESS-2).
+- **Not built yet:** a Markdown print still shows the browser's own footer, so the print dialog's preview shows the
+  page's internal address there; the PDF hides it.
+- **Tried in the app:** a 75-line `.txt` with markup, a tab and a long line showed in the print dialog's preview as
+  its text in the editor's font, wrapped, over two pages footed with its name and "Page 1 of 2"; a Markdown tab's
+  preview was unchanged. Nothing was printed.
 
 ## 13. Dependencies
 

@@ -12,8 +12,9 @@ using Markpad.Application.Desktop.Services;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// Prints the selected Markdown tab, and exports it as PDF (PRD EXP-4). Both show the tab as Read mode renders it,
-/// whatever mode it is in: the page lays the render out in its print copy, in light colors, and prints that.
+/// Prints the selected tab, and exports it as PDF (PRD EXP-4, PLAIN-5). Both show a Markdown tab as Read mode renders
+/// it, whatever mode it is in, and a plain-text tab as its text in the editor's font: the page lays it out in its print
+/// copy, in light colors, and prints that.
 /// </summary>
 internal sealed partial class PrintViewModel : ObservableObject
 {
@@ -170,13 +171,19 @@ internal sealed partial class PrintViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Renders a tab as Read mode shows it, and has the page lay the render out in its print copy, titled after the
-    /// tab's file.
+    /// Has the page lay a tab out in its print copy: a Markdown tab rendered as Read mode shows it, titled after its
+    /// file's name without the extension, and a plain-text tab as its text, titled with its file's whole name.
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <returns><see langword="true"/> when the print copy is ready.</returns>
     private async Task<bool> PrepareAsync(TabSnapshot tab)
     {
+        if (tab.Mode == TabMode.PlainText)
+        {
+            string text = (tab.Text ?? SessionText.Empty).Value;
+            return await this._page.PrepareToPrintTextAsync(this.NameOf(tab), text).ConfigureAwait(true);
+        }
+
         DocumentLocation? location = tab.Path is DocumentPath path ? new DocumentLocation(path.Value) : null;
         RenderedDocument document = await this._renderer
             .RenderAsync(location, tab.Text ?? SessionText.Empty)
@@ -211,12 +218,12 @@ internal sealed partial class PrintViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Gets whether a print or an export can start: a Markdown tab is selected and none is under way.
+    /// Gets whether a print or an export can start: a tab is selected and none is under way.
     /// </summary>
     /// <returns><see langword="true"/> when one can start.</returns>
     private bool CanPrint()
     {
-        return !this._busy && this._bars.Tabs.SelectedTab is { IsMarkdown: true };
+        return !this._busy && this._bars.Tabs.SelectedTab is not null;
     }
 
     /// <summary>

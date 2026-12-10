@@ -12,7 +12,6 @@ import type {
   HostMessage,
   PageMessage,
   PreferencesMessage,
-  PrintMessage,
   RenderedMessage,
   SelectMessage,
   TabId,
@@ -24,7 +23,7 @@ import { formatCommands, type FormatCommand, type TableSize } from './formatting
 import { EmojiShortcodes } from './emoji';
 import { TabHeadings } from './headings';
 import { languageOptions } from './languages';
-import { preparePrint } from './print';
+import { preparePlainPrint, preparePrint } from './print';
 import './document.css';
 
 declare global {
@@ -175,7 +174,13 @@ function receive(message: HostMessage): void {
       editors.insert(message.tabId, message.text, message.blocks, message.below);
       break;
     case 'print':
-      void print(message);
+      void print(message.title, async () => preparePrint(printCopy, message.body, await renderReady));
+      break;
+    case 'printText':
+      void print(message.title, () => {
+        preparePlainPrint(printCopy, message.text, message.title);
+        return Promise.resolve();
+      });
       break;
   }
 }
@@ -183,12 +188,13 @@ function receive(message: HostMessage): void {
 /**
  * Lays out the print copy, then tells the host it can print. The host waits for the answer, so it is sent even when
  * drawing fails.
- * @param message The document's title and rendered HTML.
+ * @param title The document's title, which the PDF and the print dialog take.
+ * @param prepare Lays the document out in the print copy.
  */
-async function print(message: PrintMessage): Promise<void> {
+async function print(title: string, prepare: () => Promise<void>): Promise<void> {
   try {
-    document.title = message.title;
-    await preparePrint(printCopy, message.body, await renderReady);
+    document.title = title;
+    await prepare();
   } finally {
     send({ type: 'printReady' });
   }
