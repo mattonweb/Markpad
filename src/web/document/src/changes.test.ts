@@ -1,6 +1,6 @@
 import { ChangeSet, Text } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
-import { shortcutFor, toWireChanges } from './changes';
+import { shortcutFor, toWireChanges, zoomFor } from './changes';
 
 describe('toWireChanges', () => {
   it('lists an insertion against the text before it', () => {
@@ -43,10 +43,29 @@ describe('shortcutFor', () => {
     expect(shortcutFor(press('Tab', true))).toBe('previousTab');
   });
 
+  it('zooms with plus and minus, shifted or not', () => {
+    expect(shortcutFor(press('='))).toBe('zoomIn');
+    expect(shortcutFor(press('+', true))).toBe('zoomIn');
+    expect(shortcutFor(press('-'))).toBe('zoomOut');
+    expect(shortcutFor(press('0'))).toBeUndefined();
+  });
+
   it('leaves editing keys to the editor', () => {
     expect(shortcutFor(press('z'))).toBeUndefined();
     expect(shortcutFor(press('f'))).toBeUndefined();
     expect(shortcutFor(press('o', false, true))).toBeUndefined();
     expect(shortcutFor({ key: 's', ctrlKey: false, shiftKey: false, altKey: false })).toBeUndefined();
+  });
+});
+
+describe('zoomFor', () => {
+  it('zooms in when Ctrl and the wheel turn up, and out when it turns down', () => {
+    expect(zoomFor({ ctrlKey: true, deltaY: -100 })).toBe('zoomIn');
+    expect(zoomFor({ ctrlKey: true, deltaY: 3 })).toBe('zoomOut');
+  });
+
+  it('leaves a turn without Ctrl, or a sideways one, to scroll', () => {
+    expect(zoomFor({ ctrlKey: false, deltaY: -100 })).toBeUndefined();
+    expect(zoomFor({ ctrlKey: true, deltaY: 0 })).toBeUndefined();
   });
 });

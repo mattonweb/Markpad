@@ -729,7 +729,7 @@ will need to accept as a second route.
 ## 7. Settings
 
 `settings.json` lives in `%APPDATA%\Markpad\`, with a JSON schema shipped beside the app and referenced from the file.
-App state (recent files and the outline's layout; window positions and zoom later) lives separately in
+App state (recent files, the outline's layout and the zoom level; window positions later) lives separately in
 `%LOCALAPPDATA%\Markpad\state.json`, so the user's settings file never changes on its own. Section 12.8 records how
 both files are read and written.
 
@@ -1198,7 +1198,7 @@ and 8:
 - **`state.json` holds the outline's layout** beside the recent files, and every write goes through
   `IAppStateStore.UpdateAsync`, one at a time, so the two never overwrite each other. A width outside 120 to 1200
   pixels reads as the nearest one. The window writes the layout when the outline is shown or hidden and when a drag
-  of its edge ends, not at quit. Window positions and zoom are not kept yet. A first run hides the outline (added
+  of its edge ends, not at quit. Window positions are not kept yet. A first run hides the outline (added
   2026-12-08): Matt found it took space he never used, so it waits for the title bar's button, and a `state.json`
   written before keeps the choice it holds.
 - **Single instance.** `Program.Main` builds the services first. On Windows it claims a mutex named
@@ -1522,6 +1522,27 @@ Ctrl+Shift+T (PRD TAB-3). No project or package was added.
   A settings file that still holds it gets the notice every unknown key gets.
 - **Tried in the app:** a `.txt` file holding Markdown switched to Live Preview with the toolbar and outline, kept
   that across a restart without its file being written, and switched back.
+
+### 12.14 Zoom
+
+Matt asked for the editor's zoom (PRD PLAIN-4) on 2026-12-09; it also gives the rendered view's (PRD NAV-4), since one
+level serves every tab and mode. No project or package was added.
+
+- **One level for the document,** from 50% to 300% in a browser's steps (50, 67, 75, 80, 90, 100, 110, 125, 150, 175,
+  200, 250, 300). Ctrl+plus and Ctrl+minus (the main keys or the number pad's), Ctrl and the mouse wheel, and Zoom in,
+  Zoom out and Reset zoom in the window menu change it. The status bar shows the level when it is not 100%, and a
+  click there resets it. The window's own chrome (tabs, toolbar, outline) does not zoom.
+- **Ctrl+0 stays Normal text,** the formatting shortcut it already was, so NAV-4's Ctrl+0 is not bound: Reset zoom
+  is in the window menu and the status bar instead.
+- **The page zooms itself.** The host sends a `zoom` message and the page sets CSS `zoom` on the editor and the
+  rendered view, not on the print copy, so printing and PDF stay at paper size. The heights taken from the window are
+  divided by the zoom, or a zoomed editor would run past the window's bottom. WebView2's own zoom is turned off
+  (`IsZoomControlEnabled`), so Ctrl+plus and the wheel never zoom the page twice; the page sends those keys and the
+  wheel to the host, at most one wheel step per 100 ms so a touchpad's pinch does not race through the levels.
+- **Kept in `state.json`** as `zoom`, a percentage; a missing one reads as 100% and one out of range as the nearest
+  level kept. Restoring it at start is not written back.
+- **Tried in the app:** Ctrl+= twice gave 125%, which came back after a restart; a click landed on the right line and
+  column at that level; Read mode was zoomed too; one Ctrl and wheel notch gave 110%; the status bar's level reset it.
 
 ## 13. Dependencies
 

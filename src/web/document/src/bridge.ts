@@ -47,7 +47,9 @@ export type ShortcutCommand =
   | 'toggleMode'
   | 'toggleSource'
   | 'settings'
-  | 'print';
+  | 'print'
+  | 'zoomIn'
+  | 'zoomOut';
 
 /** The user pressed an app shortcut while the page had focus. */
 export interface ShortcutMessage {
@@ -264,6 +266,14 @@ export interface PreferencesMessage {
   readonly fontSize: number;
 }
 
+/** The document's zoom level, sent when the page is ready and whenever the user changes it (PRD PLAIN-4). */
+export interface ZoomMessage {
+  readonly type: 'zoom';
+
+  /** The level as a percentage: 100 is the normal size. */
+  readonly percent: number;
+}
+
 /**
  * A document's rendered HTML, to lay out in the print copy before the host prints it or writes it as PDF; the page
  * answers `printReady`. The title becomes the page's, which the PDF and the print dialog use.
@@ -277,6 +287,7 @@ export interface PrintMessage {
 /** A message the host sends. */
 export type HostMessage =
   | PreferencesMessage
+  | ZoomMessage
   | RenderedMessage
   | RevealMessage
   | LoadMessage

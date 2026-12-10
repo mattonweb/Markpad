@@ -36,6 +36,15 @@ export function shortcutFor(press: KeyPress): ShortcutCommand | undefined {
   }
 
   const key = press.key.toLowerCase();
+  // Zoom takes Ctrl+= and Ctrl++ alike, since plus is Shift+= on most keyboards, and the number pad's keys too.
+  if (key === '=' || key === '+') {
+    return 'zoomIn';
+  }
+
+  if (key === '-') {
+    return 'zoomOut';
+  }
+
   if (key === 'tab') {
     return press.shiftKey ? 'previousTab' : 'nextTab';
   }
@@ -61,4 +70,24 @@ export function shortcutFor(press: KeyPress): ShortcutCommand | undefined {
     ',': 'settings',
   };
   return plain[key];
+}
+
+/** The parts of a mouse wheel turn that decide a zoom. */
+export interface WheelTurn {
+  readonly ctrlKey: boolean;
+  readonly deltaY: number;
+}
+
+/**
+ * Finds the zoom a turn of the mouse wheel asks for: Ctrl and the wheel turned up draws the document larger, as in a
+ * browser (PRD PLAIN-4).
+ * @param turn The wheel turn.
+ * @returns The command, or `undefined` for a turn that scrolls.
+ */
+export function zoomFor(turn: WheelTurn): ShortcutCommand | undefined {
+  if (!turn.ctrlKey || turn.deltaY === 0) {
+    return undefined;
+  }
+
+  return turn.deltaY < 0 ? 'zoomIn' : 'zoomOut';
 }

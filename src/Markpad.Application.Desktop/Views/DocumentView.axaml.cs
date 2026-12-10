@@ -59,6 +59,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     private string? _preferences;
 
     /// <summary>
+    /// The script that hands the page the zoom level, sent again each time the page is ready.
+    /// </summary>
+    private string? _zoom;
+
+    /// <summary>
     /// Lists the emoji shortcodes the editor suggests, sent to the page each time it is ready. Set by
     /// <see cref="Start"/>.
     /// </summary>
@@ -137,6 +142,19 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         if (this._ready.Task.IsCompleted)
         {
             _ = this.Web.InvokeScript(this._preferences);
+        }
+    }
+
+    /// <summary>
+    /// Draws the document at a zoom level (PRD PLAIN-4, NAV-4). A page not ready yet gets it when it is.
+    /// </summary>
+    /// <param name="zoom">The level.</param>
+    public void ApplyZoom(ZoomLevel zoom)
+    {
+        this._zoom = HostMessageWriter.Zoom(zoom);
+        if (this._ready.Task.IsCompleted)
+        {
+            _ = this.Web.InvokeScript(this._zoom);
         }
     }
 
@@ -382,6 +400,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
             if (this._preferences is not null)
             {
                 _ = this.Web.InvokeScript(this._preferences);
+            }
+
+            if (this._zoom is not null)
+            {
+                _ = this.Web.InvokeScript(this._zoom);
             }
 
             if (this._emoji is not null)

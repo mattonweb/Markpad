@@ -39,6 +39,20 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
+    /// Writes the document's zoom level, for the page to draw every tab at.
+    /// </summary>
+    /// <param name="zoom">The level.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string Zoom(ZoomLevel zoom)
+    {
+        return Script(writer =>
+        {
+            writer.WriteString("type", "zoom");
+            writer.WriteNumber("percent", zoom.Percent);
+        });
+    }
+
+    /// <summary>
     /// Writes a tab's rendered HTML, for the page to show.
     /// </summary>
     /// <param name="tab">The tab.</param>

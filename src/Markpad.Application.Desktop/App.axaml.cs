@@ -91,7 +91,23 @@ internal sealed partial class App : Avalonia.Application
     }
 
     /// <summary>
-    /// Restores the outline as the user left it, then the session.
+    /// Draws the document at each zoom level the user chooses, and keeps it in the app state for the next start.
+    /// </summary>
+    /// <param name="state">The app state.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="zoom">The document's zoom.</param>
+    private static void KeepZoom(IAppStateStore state, MainWindow window, ZoomViewModel zoom)
+    {
+        zoom.Changed += (_, _) =>
+        {
+            ZoomLevel level = zoom.Level;
+            window.Page.ApplyZoom(level);
+            _ = state.UpdateAsync(current => current.WithZoom(level));
+        };
+    }
+
+    /// <summary>
+    /// Restores the outline and the zoom as the user left them, then the session.
     /// </summary>
     /// <param name="state">The app state.</param>
     /// <param name="window">The window.</param>
@@ -106,6 +122,8 @@ internal sealed partial class App : Avalonia.Application
     {
         AppState kept = await state.ReadAsync().ConfigureAwait(true);
         window.ApplyOutline(kept.Outline);
+        viewModel.Zoom.Restore(kept.Zoom);
+        window.Page.ApplyZoom(kept.Zoom);
         await viewModel.StartAsync(args).ConfigureAwait(true);
     }
 
@@ -251,6 +269,7 @@ internal sealed partial class App : Avalonia.Application
         });
         IAppStateStore state = services.GetRequiredService<IAppStateStore>();
         KeepOutlineLayout(state, window);
+        KeepZoom(state, window, viewModel.Zoom);
         Task started = StartAsync(state, window, viewModel, args);
         if (OperatingSystem.IsWindows())
         {

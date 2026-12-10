@@ -146,6 +146,11 @@ internal sealed class MainWindowViewModel : ObservableObject
     public PrintViewModel Printing { get; }
 
     /// <summary>
+    /// Gets the document's zoom.
+    /// </summary>
+    public ZoomViewModel Zoom { get; } = new ZoomViewModel();
+
+    /// <summary>
     /// Gets the folder list, which the document bar's folders show in place of the page.
     /// </summary>
     public FolderViewModel Folder { get; }

@@ -104,7 +104,7 @@ internal sealed class AppStateStore : IAppStateStore, IDisposable
         ImmutableArray<RecentFile> recent = file.RecentFiles.IsDefault
             ? []
             : file.RecentFiles.Where(IsFullPath).Select(path => new RecentFile(path!)).ToImmutableArray();
-        return new AppState { RecentFiles = recent, Outline = OutlineOf(file.Outline) };
+        return new AppState { RecentFiles = recent, Outline = OutlineOf(file.Outline), Zoom = ZoomOf(file.Zoom) };
     }
 
     /// <inheritdoc/>
@@ -120,6 +120,7 @@ internal sealed class AppStateStore : IAppStateStore, IDisposable
                 Format = StateFile.CurrentFormat,
                 RecentFiles = state.RecentFiles.Select(recent => (string?)recent.Value).ToImmutableArray(),
                 Outline = new OutlineEntry { Shown = state.Outline.Shown, Width = state.Outline.Width.Pixels },
+                Zoom = state.Zoom.Percent,
             };
             string text = JsonSerializer.Serialize(file, Json);
             return await this._writer
@@ -168,6 +169,19 @@ internal sealed class AppStateStore : IAppStateStore, IDisposable
                 ? new OutlineWidth(Math.Clamp(width, OutlineWidth.Narrowest, OutlineWidth.Widest))
                 : OutlineWidth.Default,
         };
+    }
+
+    /// <summary>
+    /// Gets the zoom level from the file's entry: the normal size when it has none, and the nearest level kept for
+    /// one out of range, which a file edited by hand can hold.
+    /// </summary>
+    /// <param name="percent">The entry, or <see langword="null"/> when the file has none.</param>
+    /// <returns>The zoom level.</returns>
+    private static ZoomLevel ZoomOf(int? percent)
+    {
+        return percent is null
+            ? ZoomLevel.Default
+            : new ZoomLevel(Math.Clamp(percent.Value, ZoomLevel.Smallest, ZoomLevel.Largest));
     }
 
     /// <summary>

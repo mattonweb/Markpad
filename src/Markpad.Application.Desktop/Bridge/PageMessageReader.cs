@@ -300,6 +300,8 @@ internal static class PageMessageReader
             "toggleSource" => new ShortcutPressed { Command = ShortcutCommand.ToggleSource },
             "settings" => new ShortcutPressed { Command = ShortcutCommand.Settings },
             "print" => new ShortcutPressed { Command = ShortcutCommand.Print },
+            "zoomIn" => new ShortcutPressed { Command = ShortcutCommand.ZoomIn },
+            "zoomOut" => new ShortcutPressed { Command = ShortcutCommand.ZoomOut },
             _ => null,
         };
     }

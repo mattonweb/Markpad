@@ -36,7 +36,7 @@ body {
 #read.markdown-body {
   box-sizing: border-box;
   width: var(--markpad-page-width);
-  min-height: calc(100vh - 2 * var(--markpad-page-margin));
+  min-height: calc(100vh / var(--markpad-zoom, 1) - 2 * var(--markpad-page-margin));
   margin: var(--markpad-page-margin) auto;
   padding: var(--markpad-page-padding);
   box-shadow: var(--markpad-page-shadow);
@@ -46,9 +46,19 @@ body {
   color: var(--fgColor-muted, #59636e);
 }
 
+/*
+  The document's zoom (PRD PLAIN-4, NAV-4), which the host sets: the editor and the rendered view are drawn larger or
+  smaller, and the print copy, laid out for paper, is not. Zoom scales the window's height too, so the heights taken
+  from it below are divided by the zoom to fit the window still.
+*/
+#editor,
+#read {
+  zoom: var(--markpad-zoom, 1);
+}
+
 /* The editor fills the window and scrolls itself; the rendered view is hidden while it shows. */
 #editor {
-  height: 100vh;
+  height: calc(100vh / var(--markpad-zoom, 1));
 }
 
 #editor .cm-editor {

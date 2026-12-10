@@ -287,6 +287,10 @@
     <KeyBinding Gesture="Escape" Command="{Binding Folder.CloseCommand}" />
     <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding Menu.OpenSettingsCommand}" />
     <KeyBinding Gesture="Ctrl+P" Command="{Binding Printing.PrintCommand}" />
+    <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding Zoom.ZoomInCommand}" />
+    <KeyBinding Gesture="Ctrl+Add" Command="{Binding Zoom.ZoomInCommand}" />
+    <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding Zoom.ZoomOutCommand}" />
+    <KeyBinding Gesture="Ctrl+Subtract" Command="{Binding Zoom.ZoomOutCommand}" />
   </Window.KeyBindings>
   <DockPanel>
     <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40" ColumnDefinitions="Auto,*,Auto"
@@ -303,6 +307,11 @@
             <MenuFlyout Placement="BottomEdgeAlignedLeft">
               <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding Commands.OpenFileCommand}"
                         ToolTip.Tip="Open a file" />
+              <Separator />
+              <MenuItem Header="Zoom _in" InputGesture="Ctrl+OemPlus" Command="{Binding Zoom.ZoomInCommand}" />
+              <MenuItem Header="Zoom _out" InputGesture="Ctrl+OemMinus" Command="{Binding Zoom.ZoomOutCommand}" />
+              <MenuItem Header="_Reset zoom" Command="{Binding Zoom.ResetZoomCommand}"
+                        ToolTip.Tip="Draw the document at its normal size" />
               <Separator />
               <MenuItem Header="_Settings…" InputGesture="Ctrl+OemComma" Command="{Binding Menu.OpenSettingsCommand}" />
               <MenuItem Header="Make Markpad the _default app…" Command="{Binding Menu.MakeDefaultCommand}"
@@ -571,8 +580,9 @@
           </WrapPanel>
           <!--
             The status bar (PRD EDIT-9), at the right under the page as Obsidian's is: the cursor's line and column, the
-            word count, the encoding and line ending a save writes, and a switch that shows the tab as Markdown or as
-            plain text (PRD PLAIN-2). A part with nothing to show is hidden.
+            word count, the encoding and line ending a save writes, the zoom level when it is not 100% (PRD PLAIN-4), and
+            a switch that shows the tab as Markdown or as plain text (PRD PLAIN-2). A part with nothing to show is
+            hidden.
           -->
           <StackPanel x:Name="StatusBar" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
                       Height="26" Margin="16,0" Spacing="20" AutomationProperties.Name="Status bar"
@@ -581,6 +591,8 @@
             <TextBlock Text="{Binding StatusBar.Words}" />
             <TextBlock Text="{Binding StatusBar.EncodingName}" ToolTip.Tip="Encoding" />
             <TextBlock Text="{Binding StatusBar.LineEndingName}" ToolTip.Tip="Line endings" />
+            <Button Classes="status" Command="{Binding Zoom.ResetZoomCommand}" Content="{Binding Zoom.Label}"
+                    IsVisible="{Binding Zoom.IsZoomed}" ToolTip.Tip="Reset zoom" AutomationProperties.Name="Reset zoom" />
             <Button Classes="status" Command="{Binding Commands.SwitchKindCommand}"
                     Content="{Binding TabStrip.SelectedTab.KindName, FallbackValue={x:Null}}"
                     ToolTip.Tip="{Binding TabStrip.SelectedTab.KindTip, FallbackValue={x:Null}}"

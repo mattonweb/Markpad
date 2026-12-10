@@ -59,4 +59,14 @@ internal enum ShortcutCommand
     /// Ctrl+P: print the selected tab.
     /// </summary>
     Print,
+
+    /// <summary>
+    /// Ctrl+plus, or Ctrl and the wheel turned up: draw the document larger.
+    /// </summary>
+    ZoomIn,
+
+    /// <summary>
+    /// Ctrl+minus, or Ctrl and the wheel turned down: draw the document smaller.
+    /// </summary>
+    ZoomOut,
 }

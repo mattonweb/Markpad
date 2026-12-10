@@ -91,6 +91,9 @@ internal sealed class WebView2ResourceChannel
         core.NewWindowRequested += OnNewWindowRequested;
         core.WebMessageReceived += this.OnWebMessageReceived;
         core.Profile.PreferredColorScheme = this._page.Scheme;
+
+        // The browser's own zoom would scale the page a second time and forget it; Markpad zooms the document itself.
+        core.Settings.IsZoomControlEnabled = false;
         this._page = (core, this._page.Scheme);
         return true;
     }

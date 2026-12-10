@@ -29,6 +29,8 @@ internal static class ShortcutRunner
             ShortcutCommand.ToggleSource => window.Commands.ToggleSourceCommand,
             ShortcutCommand.Settings => window.Menu.OpenSettingsCommand,
             ShortcutCommand.Print => window.Printing.PrintCommand,
+            ShortcutCommand.ZoomIn => window.Zoom.ZoomInCommand,
+            ShortcutCommand.ZoomOut => window.Zoom.ZoomOutCommand,
             _ => window.Commands.OpenFileCommand,
         };
         if (action.CanExecute(null))

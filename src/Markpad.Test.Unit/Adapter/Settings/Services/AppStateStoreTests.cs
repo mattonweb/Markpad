@@ -219,5 +219,58 @@ public sealed class AppStateStoreTests
             "A width the splitter could not keep should come back as the narrowest.");
     }
 
+    /// <summary>
+    /// Unit test to verify that the zoom level is kept, alongside the outline written before it.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task UpdateAsync_Zoom_KeepsTheOutline()
+    {
+        // Arrange (Given)
+        IAppStateStore store = this._store!;
+        OutlineLayout shown = new OutlineLayout { Shown = true, Width = new OutlineWidth(310) };
+        await store.UpdateAsync(state => state.WithOutline(shown));
+
+        // Act (When)
+        await store.UpdateAsync(state => state.WithZoom(new ZoomLevel(125)));
+        AppState read = await store.ReadAsync();
+
+        // Assert (Then)
+        Assert.AreEqual(
+            125,
+            read.Zoom.Percent,
+            "The zoom level should come back as it was left.");
+        Assert.AreEqual(
+            shown,
+            read.Outline,
+            "Writing the zoom should keep the outline.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a state file without a zoom, or with one out of range, reads as a level Markpad keeps.
+    /// </summary>
+    /// <param name="zoom">The file's zoom entry, or an empty string for none.</param>
+    /// <param name="expected">The level read.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow("", 100)]
+    [DataRow(", \"zoom\": 10", ZoomLevel.Smallest)]
+    [DataRow(", \"zoom\": 900", ZoomLevel.Largest)]
+    public async Task ReadAsync_Zoom_IsAKeptLevel(string zoom, int expected)
+    {
+        // Arrange (Given)
+        string json = "{ \"format\": 1" + zoom + " }";
+        this._fileSystem!.AddFile(SettingsTestHost.StatePath, new MockFileData(json));
+
+        // Act (When)
+        AppState state = await this._store!.ReadAsync();
+
+        // Assert (Then)
+        Assert.AreEqual(
+            expected,
+            state.Zoom.Percent,
+            "A missing or out-of-range zoom should read as the nearest level Markpad keeps.");
+    }
+
     #endregion Public Methods
 }

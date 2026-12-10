@@ -26,4 +26,9 @@ internal sealed record StateFile
     /// Gets the outline's layout. A file written before milestone 8 has none.
     /// </summary>
     public OutlineEntry? Outline { get; init; }
+
+    /// <summary>
+    /// Gets the zoom level, as a percentage. A file written before the zoom existed has none.
+    /// </summary>
+    public int? Zoom { get; init; }
 }

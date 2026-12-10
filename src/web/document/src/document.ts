@@ -17,7 +17,7 @@ import type {
   SelectMessage,
   TabId,
 } from './bridge';
-import { shortcutFor } from './changes';
+import { shortcutFor, zoomFor } from './changes';
 import { showCopyButtons } from './copy';
 import { EditorTabs } from './editor';
 import { formatCommands, type FormatCommand, type TableSize } from './formatting';
@@ -43,6 +43,9 @@ declare global {
 /** How long the view must stay still before the page reports what is in view. */
 const settleMilliseconds = 120;
 
+/** The least time between two zoom steps from the mouse wheel. */
+const zoomPauseMilliseconds = 100;
+
 const view = document.getElementById('read') as HTMLElement;
 
 const editorElement = document.getElementById('editor') as HTMLElement;
@@ -61,6 +64,9 @@ let languages: Promise<readonly Completion[]> | undefined;
 let shownTab: TabId | undefined;
 let readMode = true;
 let settleTimer: number | undefined;
+
+/** When the mouse wheel last zoomed, in the event clock's milliseconds. */
+let lastZoomTime = Number.NEGATIVE_INFINITY;
 
 /**
  * Sends a message to the host.
@@ -127,6 +133,9 @@ function receive(message: HostMessage): void {
   switch (message.type) {
     case 'preferences':
       prefer(message);
+      break;
+    case 'zoom':
+      document.documentElement.style.setProperty('--markpad-zoom', String(message.percent / 100));
       break;
     case 'rendered':
       void show(message);
@@ -340,6 +349,24 @@ function onKeyDown(event: KeyboardEvent): void {
   }
 }
 
+/**
+ * Sends Ctrl and the mouse wheel to the host as a zoom, at most one step per pause, so a touchpad's pinch, which sends
+ * many small turns, does not race through the levels.
+ * @param event The wheel turn.
+ */
+function onWheel(event: WheelEvent): void {
+  const command = zoomFor(event);
+  if (command === undefined) {
+    return;
+  }
+
+  event.preventDefault();
+  if (event.timeStamp - lastZoomTime >= zoomPauseMilliseconds) {
+    lastZoomTime = event.timeStamp;
+    send({ type: 'shortcut', command });
+  }
+}
+
 /** Reports what is in view once scrolling settles. */
 function onScroll(): void {
   window.clearTimeout(settleTimer);
@@ -389,6 +416,7 @@ view.addEventListener('click', onLinkClick);
 view.addEventListener('auxclick', onLinkClick);
 showCopyButtons(view, renderReady);
 document.addEventListener('keydown', onKeyDown, { capture: true });
+document.addEventListener('wheel', onWheel, { capture: true, passive: false });
 window.addEventListener('scroll', onScroll, { passive: true });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void onThemeChanged());
 void renderReady.then(() => send({ type: 'ready' }));
