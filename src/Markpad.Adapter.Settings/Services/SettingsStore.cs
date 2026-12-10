@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Settings.Configuration;
 using Markpad.Adapter.Settings.Contracts;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Reads and writes <c>settings.json</c>, and holds the settings in effect. The file must be strict JSON: a file
@@ -39,6 +40,11 @@ internal sealed class SettingsStore : ISettingsStore
     private readonly PendingFileWriter _writer;
 
     /// <summary>
+    /// The log, which records why the settings file could not be read; the notice says only that it was not.
+    /// </summary>
+    private readonly ILogger<SettingsStore> _logger;
+
+    /// <summary>
     /// Guards <see cref="_current"/>.
     /// </summary>
     private readonly Lock _gate = new Lock();
@@ -58,14 +64,21 @@ internal sealed class SettingsStore : ISettingsStore
     /// <param name="fileSystem">The file system.</param>
     /// <param name="options">The folder the file lives in and the schema it names.</param>
     /// <param name="writer">Writes the file beside itself, then moves it into place.</param>
-    public SettingsStore(IFileSystem fileSystem, SettingsOptions options, PendingFileWriter writer)
+    /// <param name="logger">The log.</param>
+    public SettingsStore(
+        IFileSystem fileSystem,
+        SettingsOptions options,
+        PendingFileWriter writer,
+        ILogger<SettingsStore> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(logger);
         this._fileSystem = fileSystem;
         this._options = options;
         this._writer = writer;
+        this._logger = logger;
     }
 
     #endregion
@@ -184,6 +197,7 @@ internal sealed class SettingsStore : ISettingsStore
         catch (Exception exception) when (exception is JsonException or ArgumentException or IOException
             or UnauthorizedAccessException)
         {
+            this._logger.LogWarning(exception, "Could not read {Path}.", path);
             return null;
         }
     }

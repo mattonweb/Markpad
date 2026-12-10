@@ -15,7 +15,8 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="IAppStateStore"/> and <see cref="ISettingsStore"/> as singletons. The adapter uses the
-    /// registered <c>System.IO.Abstractions.IFileSystem</c>, and registers the real file system when there is none.
+    /// registered <c>System.IO.Abstractions.IFileSystem</c>, and registers the real file system when there is none;
+    /// it registers logging, which it writes files it could not read to.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <param name="options">The folders the app state and the settings are kept in.</param>
@@ -29,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PendingFileWriter>();
         services.AddSingleton<IAppStateStore, AppStateStore>();
         services.AddSingleton<ISettingsStore, SettingsStore>();
+        services.AddLogging();
         return services;
     }
 }

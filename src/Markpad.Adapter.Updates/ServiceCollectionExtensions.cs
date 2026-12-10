@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IAppUpdates"/> as a singleton.
+    /// Registers <see cref="IAppUpdates"/> as a singleton, and logging, which it writes to.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <param name="options">The repository whose releases hold the updates.</param>
@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(options);
         services.TryAddSingleton<IUpdateFeed, VelopackFeed>();
         services.AddSingleton<IAppUpdates, AppUpdates>();
+        services.AddLogging();
         return services;
     }
 }

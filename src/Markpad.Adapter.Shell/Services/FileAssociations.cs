@@ -6,6 +6,7 @@ using System.Security;
 using Markpad.Adapter.Shell.Configuration;
 using Markpad.Adapter.Shell.Contracts;
 using Markpad.Adapter.Shell.Entities;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Registers Markpad as a handler for its file types under <c>HKEY_CURRENT_USER</c>, or removes it, then tells
@@ -36,6 +37,11 @@ internal sealed class FileAssociations : IFileAssociations
     /// </summary>
     private readonly ShellOptions _options;
 
+    /// <summary>
+    /// The log, which records why Windows refused a registration; the notice says only that it did.
+    /// </summary>
+    private readonly ILogger<FileAssociations> _logger;
+
     #endregion
 
     #region Public Constructors
@@ -46,14 +52,21 @@ internal sealed class FileAssociations : IFileAssociations
     /// <param name="registry">Writes the values.</param>
     /// <param name="shell">Tells Explorer.</param>
     /// <param name="options">Names the program.</param>
-    public FileAssociations(ICurrentUserRegistry registry, INativeShell shell, ShellOptions options)
+    /// <param name="logger">The log.</param>
+    public FileAssociations(
+        ICurrentUserRegistry registry,
+        INativeShell shell,
+        ShellOptions options,
+        ILogger<FileAssociations> logger)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
         this._registry = registry;
         this._shell = shell;
         this._options = options;
+        this._logger = logger;
     }
 
     #endregion
@@ -79,6 +92,7 @@ internal sealed class FileAssociations : IFileAssociations
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
         {
+            this._logger.LogWarning(exception, "Windows refused to register Markpad.");
             return false;
         }
 
@@ -103,6 +117,7 @@ internal sealed class FileAssociations : IFileAssociations
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
         {
+            this._logger.LogWarning(exception, "Windows refused to remove Markpad's registration.");
             return false;
         }
 

@@ -14,7 +14,7 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="IInstanceChannel"/>, <see cref="IFileAssociations"/> and
-    /// <see cref="IApplicationRestart"/> as singletons.
+    /// <see cref="IApplicationRestart"/> as singletons, and logging, which it writes refused registrations to.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <param name="options">The instance's name and the program's path.</param>
@@ -29,6 +29,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IInstanceChannel, InstanceChannel>();
         services.AddSingleton<IFileAssociations, FileAssociations>();
         services.AddSingleton<IApplicationRestart, ApplicationRestart>();
+        services.AddLogging();
         return services;
     }
 }

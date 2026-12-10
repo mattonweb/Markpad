@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Adapters/">
     <Project Path="Markpad.Adapter.Documents/Markpad.Adapter.Documents.csproj" />
+    <Project Path="Markpad.Adapter.Logging/Markpad.Adapter.Logging.csproj" />
     <Project Path="Markpad.Adapter.Markdown/Markpad.Adapter.Markdown.csproj" />
     <Project Path="Markpad.Adapter.Settings/Markpad.Adapter.Settings.csproj" />
     <Project Path="Markpad.Adapter.Shell/Markpad.Adapter.Shell.csproj" />

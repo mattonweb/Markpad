@@ -68,6 +68,7 @@ by the milestone that first needs it (section 12), never ahead of it.
 | `Markpad.Adapter.Settings` | Adapter | `settings.json` with per-key validation, plus app state such as recent files and window positions. |
 | `Markpad.Adapter.Shell` | Adapter | Windows shell integration: per-user handler registration, the default-apps page, restart registration, and the named pipe that forwards a file path to the running instance. The only project with Windows-only code. |
 | `Markpad.Adapter.Updates` | Adapter | Updates through Velopack: checking the repository's GitHub releases, downloading a newer one, and having it installed when Markpad quits. |
+| `Markpad.Adapter.Logging` | Adapter | The log: a `Microsoft.Extensions.Logging` provider that writes rolling files in `Logs`, kept to a fixed size, with the home folder written as `~`. Added after milestone 9 (section 12.12). |
 | `Markpad.Orchestrator.Workspace` | Orchestrator | The open tabs and their document sessions across adapters: open, the edited text and its version, modified state, save (and recent files), external-change decisions, writing and restoring the session, pasted and dropped images, closing a tab. |
 | `Markpad.Orchestrator.Export` | Orchestrator | Export to HTML, as one file or a file beside a folder, with images embedded or copied, written atomically. References no UI assembly. |
 | `Markpad.Test.Unit` | Test | Unit tests for every project above. |
@@ -80,7 +81,8 @@ Application.Desktop
   ├──> Adapter.Markdown          (rendering and Live Preview maps, one call per update)
   ├──> Adapter.Settings          (settings window)
   ├──> Adapter.Shell             (startup, registration commands)
-  └──> Adapter.Updates           (update checks, installing at quit)
+  ├──> Adapter.Updates           (update checks, installing at quit)
+  └──> Adapter.Logging           (registered first; every class logs through ILogger<T>)
 ```
 
 No Adapter references another Adapter. Libraries from outside the solution play the Library role:
@@ -782,7 +784,7 @@ member of one options type per consumer.
   - One gap: the generated half of an `[ObservableProperty]` carries `/// <inheritdoc/>`, so the build accepts a
     hand-written half with no summary. Review checks it.
 - **Logging.** `Microsoft.Extensions.Logging` writes to rolling files in `%LOCALAPPDATA%\Markpad\Logs`. Log entries
-  never include document text, and nothing is sent anywhere (PRD QUAL-4).
+  never include document text, and nothing is sent anywhere (PRD QUAL-4). Section 12.12 records how it was built.
 
 ## 9. Testing
 
@@ -1209,7 +1211,7 @@ and 8:
   Unregistration came with the installer in milestone 9. The File > Open dialog's hidden items are unchanged.
 - **Restart registration** asks Windows to restart Markpad after an update or a restart of Windows, not after a crash
   or a hang.
-- **Not built yet:** the side view, autosave, and what milestone 7 left. Logging is not built.
+- **Not built yet:** the side view, autosave, and what milestone 7 left. Logging came later (section 12.12).
 
 ### 12.9 Milestone 9 (PDF) as built
 
@@ -1467,6 +1469,40 @@ manager. It has not run on a real Linux desktop. No project or package was added
   and its images, and Check for updates reads `releases.linux.json` and reports it is the latest version.
 - **Not built yet:** a single instance and desktop registration on Linux; Wayland without XWayland is untried; and
   installing an update on Linux waits for a second Linux release.
+
+### 12.12 Logging as built
+
+Matt asked for the log (PRD QUAL-4) on 2026-12-09, with a way for a user to reach it and a hard ceiling on its size,
+which he halved from the 5 MB first proposed. `Markpad.Adapter.Logging` was added, with `Microsoft.Extensions.Logging`
+10.0.15, the line `.DependencyInjection` is on (10.0.16 exists; the two move together).
+
+- **Where.** `Logs` in Markpad's local folder: `%LOCALAPPDATA%\Markpad\Logs` on Windows, `~/.local/share/Markpad/Logs`
+  on Linux. Each file is named for the local time it was started, `markpad-20261209-143005.log`, in UTF-8.
+- **Size.** A file holds one day and at most 512 KB; past either, the next entry starts a new file. Starting a file
+  deletes files more than seven days old, then the oldest until the rest, with room for the new file to fill, fit in
+  2.5 MB, so the folder never holds more. Files with other names in the folder are never touched. An entry is cut at
+  8,000 characters. Each entry is written to disk before the call returns, so a crash keeps what led to it; the file
+  is opened shared, so the user can read it while Markpad runs, and a second Markpad on Linux can add to it.
+- **What is written.** Information and above; debug never. An entry is one line, with its local time, level and
+  class, and the exception's lines indented under it. The user's home folder is written as `~`, with either
+  separator, because its name is usually the user's. Paths of files that could not be read or saved are written
+  (below `~`); document text never is.
+- **Repeats.** The same entry (class, level, message template and exception type) again within a minute is counted,
+  not written. When the minute is over, one line says how many times it repeated; at the quit, so do the counts still
+  open.
+- **A failed write** (a full disk, a folder that may not be written) stops logging for the rest of the run, quietly;
+  the log never stops a save or the app.
+- **What logs.** `RunLog` in the application logs each start (version, system, .NET), each quit, an error nothing
+  caught (which stops Markpad) and a failed task nothing awaited. The updates adapter logs a downloaded update, the
+  install at quit and a failed check; the documents adapter a file it could not read or save and a session store file
+  it could not read or write; the settings adapter a settings or state file it could not read; the shell adapter a
+  registration Windows refused. Each adapter registers `AddLogging()` itself, so it resolves alone in tests.
+- **Report a problem…** in the window menu opens the log folder in the system's file manager, then a new issue on
+  GitHub's bug form (`.github/ISSUE_TEMPLATE/bug.yml`) with the version and system filled in from the address. Markpad
+  sends nothing: the user reads the log, attaches it if they choose, and submits the issue. A build from source
+  reports its version as `1.0.0`; a release reports its tag.
+- **Not built yet:** errors inside the document page (its scripts) are not logged, and neither are the app's own
+  swallowed errors in the WebView2 and WebKit channels, which reach the user as notices.
 
 ## 13. Dependencies
 

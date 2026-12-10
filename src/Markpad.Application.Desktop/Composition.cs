@@ -6,6 +6,9 @@ using System.IO;
 using Markpad.Adapter.Documents;
 using Markpad.Adapter.Documents.Configuration;
 using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Logging;
+using Markpad.Adapter.Logging.Configuration;
+using Markpad.Adapter.Logging.Contracts;
 using Markpad.Adapter.Markdown;
 using Markpad.Adapter.Settings;
 using Markpad.Adapter.Settings.Configuration;
@@ -34,7 +37,8 @@ internal static class Composition
     private const string InstanceName = "Markpad";
 
     /// <summary>
-    /// The GitHub repository whose releases hold Markpad's updates, which the release workflow publishes.
+    /// The GitHub repository whose releases hold Markpad's updates, which the release workflow publishes, and whose
+    /// issues take problem reports.
     /// </summary>
     private const string ReleasesRepository = "https://github.com/mattonweb/Markpad";
 
@@ -48,6 +52,7 @@ internal static class Composition
     public static ServiceProvider BuildServices()
     {
         ServiceCollection services = new ServiceCollection();
+        services.AddLoggingAdapter(new LoggingOptions { Folder = LogFolder(), Home = HomeFolder() });
         services.AddMarkdownAdapter();
         services.AddDocumentsAdapter(CreateDocumentsOptions());
         services.AddSettingsAdapter(CreateSettingsOptions());
@@ -70,6 +75,7 @@ internal static class Composition
         services.AddSingleton<DocumentAssetReader>();
         services.AddSingleton<RenderResources>();
         services.AddSingleton<PageResourceServer>();
+        services.AddSingleton<RunLog>();
         return services.BuildServiceProvider();
     }
 
@@ -80,6 +86,29 @@ internal static class Composition
     public static DocumentPath SettingsFile()
     {
         return new DocumentPath(Path.Combine(RoamingMarkpadFolder(), "settings.json"));
+    }
+
+    /// <summary>
+    /// Gets the address of a new issue on GitHub, on the repository's bug form, with this version of Markpad and the
+    /// system it runs on filled in. Nothing is sent: the user reads the form, attaches a log if they choose, and
+    /// submits it themselves.
+    /// </summary>
+    /// <returns>The address.</returns>
+    public static Uri ProblemReport()
+    {
+        string version = Uri.EscapeDataString(RunLog.Version);
+        string system = Uri.EscapeDataString(RunLog.System);
+        return new Uri($"{ReleasesRepository}/issues/new?template=bug.yml&version={version}&system={system}");
+    }
+
+    /// <summary>
+    /// Gets the folder the log files are written to, which Report a problem opens: <c>Logs</c> in Markpad's local
+    /// folder, which stays on this computer (PRD QUAL-4).
+    /// </summary>
+    /// <returns>The folder.</returns>
+    public static LogFolder LogFolder()
+    {
+        return new LogFolder(Path.Combine(LocalMarkpadFolder(), "Logs"));
     }
 
     #endregion Public Methods
@@ -96,6 +125,16 @@ internal static class Composition
         services.AddSettingsAdapter(CreateSettingsOptions());
         using ServiceProvider provider = services.BuildServiceProvider();
         return provider.GetRequiredService<ISettingsStore>().Load().Settings.RestoreSession;
+    }
+
+    /// <summary>
+    /// Gets the user's home folder, which the log writes as <c>~</c>, since its name is usually the user's own.
+    /// </summary>
+    /// <returns>The folder, or <see langword="null"/> when the system names none.</returns>
+    private static HomeFolder? HomeFolder()
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return Path.IsPathFullyQualified(home) ? new HomeFolder(home) : null;
     }
 
     /// <summary>

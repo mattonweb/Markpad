@@ -215,6 +215,8 @@ internal sealed partial class App : Avalonia.Application
             new ShellServices
             {
                 SettingsFile = Composition.SettingsFile(),
+                Logs = Composition.LogFolder(),
+                ProblemReport = Composition.ProblemReport(),
                 Associations = associations,
                 Updates = services.GetRequiredService<IAppUpdates>(),
             });

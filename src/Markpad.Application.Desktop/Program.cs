@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.Versioning;
 using Avalonia;
 using Markpad.Adapter.Shell.Contracts;
+using Markpad.Application.Desktop.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
@@ -19,7 +20,7 @@ internal static class Program
     /// <summary>
     /// Starts Avalonia with the classic desktop lifetime, unless another Markpad is running, which then opens the
     /// files named on the command line and comes to the front. Each argument is a file to open. Run by the installer
-    /// with a hook's arguments, it carries out the hook and ends there.
+    /// with a hook's arguments, it carries out the hook and ends there. The log records the start and the quit.
     /// </summary>
     /// <param name="args">The command-line arguments.</param>
     /// <returns>The exit code.</returns>
@@ -33,11 +34,15 @@ internal static class Program
             return 0;
         }
 
-        return AppBuilder
+        RunLog log = services.GetRequiredService<RunLog>();
+        log.Start();
+        int exitCode = AppBuilder
             .Configure(() => new App { Services = services })
             .UsePlatformDetect()
             .With(LinuxOptions())
             .StartWithClassicDesktopLifetime(args);
+        log.Quit(exitCode);
+        return exitCode;
     }
 
     /// <summary>

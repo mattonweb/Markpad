@@ -101,6 +101,17 @@ Markpad keeps your open tabs, and any text you have not saved, in `%LOCALAPPDATA
 back after a quit, a crash or a Windows restart. That folder stays on your computer: Windows does not roam or sync it,
 and Markpad never logs what is in it. Turn off "Keep tabs" in Settings, and quitting asks about unsaved tabs instead.
 
+## Reporting a problem
+
+Report a problem… in the window menu opens the folder that holds Markpad's log files and a new issue on GitHub, with
+your version of Markpad and your system filled in. Markpad never sends its log anywhere: drag the newest
+`markpad-….log` file into the issue if you choose to. Read it first. It names the files Markpad could not open or
+save, with your home folder written as `~`, and never holds what your documents say.
+
+The logs are in `%LOCALAPPDATA%\Markpad\Logs` on Windows and `~/.local/share/Markpad/Logs` on Linux, so you can find
+them when Markpad will not start. They never take more than 2.5 MB: a file holds one day, up to 512 KB, and files
+older than a week are deleted.
+
 ## Settings
 
 Settings… in the window menu (Ctrl+,) covers the common ones. All of them live in

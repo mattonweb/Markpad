@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Updates.Contracts;
 using Markpad.Adapter.Updates.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
@@ -26,7 +27,7 @@ public sealed class AppUpdatesTests
     {
         // Arrange (Given)
         FakeFeed feed = new FakeFeed { IsInstalled = false };
-        AppUpdates updates = new AppUpdates(feed);
+        AppUpdates updates = new AppUpdates(feed, NullLogger<AppUpdates>.Instance);
 
         // Act (When)
         UpdateCheck check = await updates.PrepareAsync(CancellationToken.None);
@@ -51,7 +52,7 @@ public sealed class AppUpdatesTests
     {
         // Arrange (Given)
         FakeFeed feed = new FakeFeed { CurrentVersion = new ReleaseVersion("2026.1205.1") };
-        AppUpdates updates = new AppUpdates(feed);
+        AppUpdates updates = new AppUpdates(feed, NullLogger<AppUpdates>.Instance);
 
         // Act (When)
         UpdateCheck check = await updates.PrepareAsync(CancellationToken.None);
@@ -77,7 +78,7 @@ public sealed class AppUpdatesTests
     {
         // Arrange (Given)
         FakeFeed feed = new FakeFeed { Newer = new ReleaseVersion("2026.1210.1") };
-        AppUpdates updates = new AppUpdates(feed);
+        AppUpdates updates = new AppUpdates(feed, NullLogger<AppUpdates>.Instance);
         _ = await updates.PrepareAsync(CancellationToken.None);
 
         // Act (When)
@@ -107,7 +108,7 @@ public sealed class AppUpdatesTests
     {
         // Arrange (Given)
         FakeFeed feed = new FakeFeed { Failure = new HttpRequestException("No connection.") };
-        AppUpdates updates = new AppUpdates(feed);
+        AppUpdates updates = new AppUpdates(feed, NullLogger<AppUpdates>.Instance);
 
         // Act (When)
         UpdateCheck first = await updates.PrepareAsync(CancellationToken.None);
@@ -133,7 +134,7 @@ public sealed class AppUpdatesTests
     {
         // Arrange (Given)
         FakeFeed feed = new FakeFeed { Newer = new ReleaseVersion("2026.1210.1") };
-        AppUpdates updates = new AppUpdates(feed);
+        AppUpdates updates = new AppUpdates(feed, NullLogger<AppUpdates>.Instance);
         _ = await updates.PrepareAsync(CancellationToken.None);
 
         // Act (When)
@@ -155,7 +156,7 @@ public sealed class AppUpdatesTests
     {
         // Arrange (Given)
         FakeFeed feed = new FakeFeed();
-        AppUpdates updates = new AppUpdates(feed);
+        AppUpdates updates = new AppUpdates(feed, NullLogger<AppUpdates>.Instance);
         _ = await updates.PrepareAsync(CancellationToken.None);
 
         // Act (When)

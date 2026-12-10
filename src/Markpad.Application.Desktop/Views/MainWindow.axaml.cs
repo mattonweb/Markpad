@@ -283,6 +283,13 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     /// <inheritdoc/>
+    public async Task<bool> OpenFolderAsync(string folder)
+    {
+        DirectoryInfo info = new DirectoryInfo(folder);
+        return info.Exists && await this.Launcher.LaunchDirectoryInfoAsync(info).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
     public async Task CopyTextAsync(string text)
     {
         if (this.Clipboard is { } clipboard)

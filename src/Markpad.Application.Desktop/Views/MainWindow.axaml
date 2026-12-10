@@ -301,6 +301,8 @@
                         ToolTip.Tip="Register Markpad with Windows, then choose it in Default apps" />
               <MenuItem Header="Check for _updates…" Command="{Binding Menu.Updates.CheckCommand}"
                         ToolTip.Tip="Look for a new version of Markpad on GitHub" />
+              <MenuItem Header="Report a _problem…" Command="{Binding Menu.ReportProblemCommand}"
+                        ToolTip.Tip="Open Markpad's log folder and a new issue on GitHub" />
             </MenuFlyout>
           </Button.Flyout>
         </Button>

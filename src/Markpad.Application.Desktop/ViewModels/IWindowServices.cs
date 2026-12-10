@@ -86,6 +86,13 @@ internal interface IWindowServices
     Task<bool> LaunchAsync(FilePath path);
 
     /// <summary>
+    /// Opens a folder in the system's file manager: Explorer on Windows.
+    /// </summary>
+    /// <param name="folder">The folder's path.</param>
+    /// <returns>Whether the system accepted it; not when the folder does not exist.</returns>
+    Task<bool> OpenFolderAsync(string folder);
+
+    /// <summary>
     /// Puts text on the clipboard, in place of what it held.
     /// </summary>
     /// <param name="text">The text.</param>

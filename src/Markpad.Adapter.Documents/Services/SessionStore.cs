@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Configuration;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Documents.Entities;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Keeps the tab list in <c>session.json</c> and each tab's unsaved text in <c>tabs/&lt;TabId&gt;.json</c>, inside
@@ -45,6 +46,11 @@ internal sealed class SessionStore : ISessionStore
     /// </summary>
     private readonly DocumentsOptions _options;
 
+    /// <summary>
+    /// The log, which records a store file that could not be read or written, since that loses tabs at the next start.
+    /// </summary>
+    private readonly ILogger<SessionStore> _logger;
+
     #endregion
 
     #region Public Constructors
@@ -55,14 +61,21 @@ internal sealed class SessionStore : ISessionStore
     /// <param name="fileSystem">The file system the store is on.</param>
     /// <param name="writer">Writes the store's files atomically.</param>
     /// <param name="options">The adapter's options, which name the session folder.</param>
-    public SessionStore(IFileSystem fileSystem, AtomicFileWriter writer, DocumentsOptions options)
+    /// <param name="logger">The log.</param>
+    public SessionStore(
+        IFileSystem fileSystem,
+        AtomicFileWriter writer,
+        DocumentsOptions options,
+        ILogger<SessionStore> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
         this._fileSystem = fileSystem;
         this._writer = writer;
         this._options = options;
+        this._logger = logger;
     }
 
     #endregion
@@ -78,12 +91,9 @@ internal sealed class SessionStore : ISessionStore
         {
             return file is null ? SessionState.Empty : SessionFiles.ToState(file);
         }
-        catch (FormatException)
+        catch (Exception exception) when (exception is FormatException or ArgumentException)
         {
-            return SessionState.Empty;
-        }
-        catch (ArgumentException)
-        {
+            this._logger.LogWarning(exception, "The kept tabs are not valid, so Markpad starts with none.");
             return SessionState.Empty;
         }
     }
@@ -104,12 +114,9 @@ internal sealed class SessionStore : ISessionStore
         {
             return file is null ? null : SessionFiles.ToText(file);
         }
-        catch (FormatException)
+        catch (Exception exception) when (exception is FormatException or ArgumentException)
         {
-            return null;
-        }
-        catch (ArgumentException)
-        {
+            this._logger.LogWarning(exception, "A kept tab's unsaved text is not valid, so it is lost.");
             return null;
         }
     }
@@ -196,16 +203,14 @@ internal sealed class SessionStore : ISessionStore
                     .ConfigureAwait(false);
             }
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
+            // Nothing kept yet, which is no problem.
             return null;
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
-            return null;
-        }
-        catch (UnauthorizedAccessException)
-        {
+            this._logger.LogWarning(exception, "Could not read {Path}.", path);
             return null;
         }
     }
@@ -227,12 +232,9 @@ internal sealed class SessionStore : ISessionStore
             await this._writer.WriteAsync(path, bytes, cancellationToken).ConfigureAwait(false);
             return true;
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return false;
-        }
-        catch (UnauthorizedAccessException)
-        {
+            this._logger.LogWarning(exception, "Could not write {Path}.", path);
             return false;
         }
     }

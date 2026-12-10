@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Documents.Entities;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Reads and saves text files at their real locations (docs/SDD.md sections 5.1 and 5.2).
@@ -35,6 +36,11 @@ internal sealed class DocumentStore : IDocumentStore
     /// </summary>
     private readonly AtomicFileWriter _writer;
 
+    /// <summary>
+    /// The log, which records why a file could not be read or saved; the user sees only that it was not.
+    /// </summary>
+    private readonly ILogger<DocumentStore> _logger;
+
     #endregion
 
     #region Public Constructors
@@ -46,20 +52,24 @@ internal sealed class DocumentStore : IDocumentStore
     /// <param name="resolver">Resolves junctions and symbolic links.</param>
     /// <param name="decoder">Decodes bytes to text.</param>
     /// <param name="writer">Writes files atomically.</param>
+    /// <param name="logger">The log.</param>
     public DocumentStore(
         IFileSystem fileSystem,
         RealPathResolver resolver,
         TextDecoder decoder,
-        AtomicFileWriter writer)
+        AtomicFileWriter writer,
+        ILogger<DocumentStore> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(decoder);
         ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(logger);
         this._fileSystem = fileSystem;
         this._resolver = resolver;
         this._decoder = decoder;
         this._writer = writer;
+        this._logger = logger;
     }
 
     #endregion
@@ -73,12 +83,9 @@ internal sealed class DocumentStore : IDocumentStore
         {
             return await this.ReadResolvedAsync(this._resolver.Resolve(path), cancellationToken).ConfigureAwait(false);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return new ReadOutcome { Status = ReadStatus.Unreadable };
-        }
-        catch (UnauthorizedAccessException)
-        {
+            this._logger.LogWarning(exception, "Could not read {Path}.", path.Value);
             return new ReadOutcome { Status = ReadStatus.Unreadable };
         }
     }
@@ -103,12 +110,9 @@ internal sealed class DocumentStore : IDocumentStore
             await this._writer.WriteAsync(real.Value, bytes, cancellationToken).ConfigureAwait(false);
             return new SaveOutcome { Status = SaveStatus.Saved, Hash = ContentHasher.Hash(bytes), RealPath = real };
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return new SaveOutcome { Status = SaveStatus.Refused };
-        }
-        catch (UnauthorizedAccessException)
-        {
+            this._logger.LogWarning(exception, "Could not save {Path}.", path.Value);
             return new SaveOutcome { Status = SaveStatus.Refused };
         }
     }

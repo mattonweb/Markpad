@@ -10,8 +10,8 @@ using Markpad.Adapter.Shell.Contracts;
 using Markpad.Application.Desktop.Services;
 
 /// <summary>
-/// The window menu's commands that are not about documents: the settings window, making Markpad the default app, and
-/// checking for updates (PRD UI-2, OPEN-3, UPD-2).
+/// The window menu's commands that are not about documents: the settings window, making Markpad the default app,
+/// checking for updates, and reporting a problem (PRD UI-2, OPEN-3, UPD-2, QUAL-4).
 /// </summary>
 internal sealed partial class AppMenuViewModel : ObservableObject
 {
@@ -149,6 +149,28 @@ internal sealed partial class AppMenuViewModel : ObservableObject
         if (!await this._window.LaunchAsync(associations.DefaultAppsPage).ConfigureAwait(true))
         {
             this._notice.Show("Markpad is registered, but Windows did not open Default apps. Open it from Settings.");
+        }
+    }
+
+    /// <summary>
+    /// Opens the log folder, so the user can attach the newest log, then a new issue on GitHub with this version and
+    /// system filled in (PRD QUAL-4). Markpad sends nothing itself: the user submits the issue, with or without the
+    /// log.
+    /// </summary>
+    /// <returns>A task that completes when both are open or the notice says why not.</returns>
+    [RelayCommand]
+    private async Task ReportProblemAsync()
+    {
+        bool folderOpened = await this._window.OpenFolderAsync(this._shell.Logs.Value).ConfigureAwait(true);
+        if (!await this._window.LaunchAsync(this._shell.ProblemReport).ConfigureAwait(true))
+        {
+            this._notice.Show("Markpad could not open your browser. Report the problem on Markpad's GitHub issues.");
+            return;
+        }
+
+        if (!folderOpened)
+        {
+            this._notice.Show($"Markpad could not open the log folder. The logs are in {this._shell.Logs.Value}.");
         }
     }
 

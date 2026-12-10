@@ -15,7 +15,8 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="IDocumentStore"/> and <see cref="IChangeApplier"/> as singletons. The adapter uses the
-    /// registered <c>System.IO.Abstractions.IFileSystem</c>, and registers the real file system when there is none.
+    /// registered <c>System.IO.Abstractions.IFileSystem</c>, and registers the real file system when there is none;
+    /// it registers logging, which it writes failed reads and saves to.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <param name="options">The fallback code page and the session store's folder.</param>
@@ -37,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IChangeApplier, ChangeApplier>();
         services.AddSingleton<IDocumentWatcher, DocumentWatcher>();
         services.AddSingleton<ISessionStore, SessionStore>();
+        services.AddLogging();
         return services;
     }
 }

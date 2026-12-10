@@ -1,0 +1,47 @@
+# The form Markpad's "Report a problem…" menu item opens. The menu fills in the version and system fields by their ids,
+# so renaming either id breaks that; the address is built in src/Markpad.Application.Desktop/Composition.cs.
+name: Report a problem
+description: Something in Markpad did not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. Markpad's **Report a problem…** menu item fills in the version and system below,
+        and opens the folder that holds Markpad's log files.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what Markpad did instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a Markdown file with a table in it.
+        2. Switch to Live Preview.
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Markpad version
+      placeholder: "2026.1209.1"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Microsoft Windows 10.0.26100 (X64)
+  - type: textarea
+    id: log
+    attributes:
+      label: Log file
+      description: |
+        Drag the newest `markpad-….log` file here, or paste the lines from around the time of the problem. Markpad never
+        sends its log anywhere by itself. Read it first: it names the files Markpad could not open or save, with your
+        home folder written as `~`, and it never holds the text of your documents. The logs are in
+        `%LOCALAPPDATA%\Markpad\Logs` on Windows and `~/.local/share/Markpad/Logs` on Linux.

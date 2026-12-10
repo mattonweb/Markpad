@@ -305,6 +305,9 @@ public sealed class UpdatesViewModelTests
         public Task<bool> LaunchAsync(FilePath path) => throw new NotSupportedException();
 
         /// <inheritdoc/>
+        public Task<bool> OpenFolderAsync(string folder) => throw new NotSupportedException();
+
+        /// <inheritdoc/>
         public Task CopyTextAsync(string text) => throw new NotSupportedException();
 
         /// <inheritdoc/>

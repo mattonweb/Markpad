@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Markpad.Adapter.Settings.Configuration;
 using Markpad.Adapter.Settings.Contracts;
 using Markpad.Adapter.Settings.Entities;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Reads and writes <c>state.json</c>. A missing, unreadable or malformed file reads as
@@ -51,6 +52,11 @@ internal sealed class AppStateStore : IAppStateStore, IDisposable
     private readonly PendingFileWriter _writer;
 
     /// <summary>
+    /// The log, which records a state file that could not be read; Markpad then starts without the recent files.
+    /// </summary>
+    private readonly ILogger<AppStateStore> _logger;
+
+    /// <summary>
     /// Lets one update read, change and write the file at a time.
     /// </summary>
     private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
@@ -65,14 +71,21 @@ internal sealed class AppStateStore : IAppStateStore, IDisposable
     /// <param name="fileSystem">The file system.</param>
     /// <param name="options">The folder the state file lives in.</param>
     /// <param name="writer">Writes the file beside itself, then moves it into place.</param>
-    public AppStateStore(IFileSystem fileSystem, SettingsOptions options, PendingFileWriter writer)
+    /// <param name="logger">The log.</param>
+    public AppStateStore(
+        IFileSystem fileSystem,
+        SettingsOptions options,
+        PendingFileWriter writer,
+        ILogger<AppStateStore> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(logger);
         this._fileSystem = fileSystem;
         this._options = options;
         this._writer = writer;
+        this._logger = logger;
     }
 
     #endregion
@@ -173,16 +186,14 @@ internal sealed class AppStateStore : IAppStateStore, IDisposable
                     .ConfigureAwait(false);
             }
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
+            // Nothing kept yet, which is no problem.
             return null;
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
-            return null;
-        }
-        catch (UnauthorizedAccessException)
-        {
+            this._logger.LogWarning(exception, "Could not read {Path}.", path);
             return null;
         }
     }
