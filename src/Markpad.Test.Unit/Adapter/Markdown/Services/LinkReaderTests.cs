@@ -95,6 +95,31 @@ public sealed class LinkReaderTests
     }
 
     /// <summary>
+    /// Unit test to verify that a document link keeps the heading its address names, percent-decoded, and that one
+    /// naming none has no anchor.
+    /// </summary>
+    /// <param name="href">The link's address.</param>
+    /// <param name="anchor">The expected anchor, or <see langword="null"/>.</param>
+    [TestMethod]
+    [DataRow("guide.md#sowing-%C3%A9t%C3%A9", "sowing-été")]
+    [DataRow("guide.md#", null)]
+    [DataRow("guide.md", null)]
+    public void Read_DocumentLink_KeepsTheHeadingItNames(string href, string? anchor)
+    {
+        // Arrange (Given)
+        string html = $"<a href=\"{href}\">guide</a>";
+
+        // Act (When)
+        DocumentLink[] links = this.Read(html, MarkdownAdapterTestHost.Location);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            anchor,
+            links[0].Anchor?.Value,
+            $"'{href}' should name the heading '{anchor}'.");
+    }
+
+    /// <summary>
     /// Unit test to verify that an address linked twice is listed once.
     /// </summary>
     [TestMethod]

@@ -28,4 +28,10 @@ public sealed record DocumentLink
     /// Gets the address to open, for a <see cref="LinkKind.Web"/> link only.
     /// </summary>
     public Uri? WebAddress { get; init; }
+
+    /// <summary>
+    /// Gets the heading a <see cref="LinkKind.Document"/> link names after its <c>#</c>, percent-decoded, such as
+    /// <c>sowing-dates</c> in <c>Seed%20list.md#sowing-dates</c>; <see langword="null"/> when it names none.
+    /// </summary>
+    public HeadingAnchor? Anchor { get; init; }
 }

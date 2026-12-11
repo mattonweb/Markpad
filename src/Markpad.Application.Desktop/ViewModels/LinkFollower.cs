@@ -3,12 +3,14 @@ namespace Markpad.Application.Desktop.ViewModels;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 
 /// <summary>
 /// Does what a clicked link calls for, as the renderer resolved it (PRD NAV-3): a Markdown file opens in Markpad; an
-/// anchor scrolls to its heading, for the editor, whose page leaves anchors to the host; a web address or another file
-/// opens outside Markpad once the user confirms it; a link to nothing says so.
+/// anchor scrolls to its heading, for the editor, whose page leaves anchors to the host; a link to a heading in another
+/// Markdown file opens it, then scrolls to the heading once its headings are in; a web address or another file opens
+/// outside Markpad once the user confirms it; a link to nothing says so.
 /// </summary>
 internal sealed class LinkFollower
 {
@@ -26,6 +28,11 @@ internal sealed class LinkFollower
     /// Scrolls to the heading an anchor names, and tells whether one did.
     /// </summary>
     private readonly Func<string, bool> _revealAnchor;
+
+    /// <summary>
+    /// The last followed link, when it opened another Markdown file at a heading that has not been scrolled to yet.
+    /// </summary>
+    private DocumentLink? _awaited;
 
     #region Constructors
 
@@ -59,6 +66,7 @@ internal sealed class LinkFollower
     {
         ArgumentNullException.ThrowIfNull(links);
         DocumentLink? link = links.FirstOrDefault(candidate => candidate.Address == address);
+        this._awaited = link is { Kind: LinkKind.Document, Anchor: not null } ? link : null;
         switch (link?.Kind)
         {
             case LinkKind.Anchor:
@@ -78,6 +86,26 @@ internal sealed class LinkFollower
             default:
                 return $"Markpad cannot follow the link '{address.Value}'.";
         }
+    }
+
+    /// <summary>
+    /// Scrolls to the heading the last followed link named in another file, once that file is shown with its
+    /// headings. In Live Preview they come with the tab's first map, after the tab is shown with none. A file with
+    /// headings but not that one stays where it opened, at the top.
+    /// </summary>
+    /// <param name="shown">The shown tab's file, or <see langword="null"/> for one not yet saved.</param>
+    /// <param name="headings">The shown tab's headings.</param>
+    public void RevealAwaited(DocumentPath? shown, OutlineHeading[] headings)
+    {
+        ArgumentNullException.ThrowIfNull(headings);
+        if (this._awaited is not { Path: { } path, Anchor: { } anchor } || headings.Length == 0
+            || !string.Equals(shown?.Value, path.Value, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        this._awaited = null;
+        this._revealAnchor(anchor.Value);
     }
 
     #endregion Public Methods

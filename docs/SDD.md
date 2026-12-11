@@ -1146,8 +1146,8 @@ not in the window. Where it differs from section 4.2 and the sections above:
   or `.markdown`. A name with a drive, or a character Windows refuses, stays unresolved. An unresolved link keeps the
   written name as its address, and Ctrl+click on it says it was not found. A link to a note on another drive, which
   only a junction makes, gets a `file:` address that the sanitizer drops.
-- **Headings and blocks.** `[[Note#Heading]]` addresses the heading by its GitHub anchor, but following it opens the
-  note without scrolling to the heading yet. `[[#Heading]]` in the same document moves to the heading in both modes;
+- **Headings and blocks.** `[[Note#Heading]]` addresses the heading by its GitHub anchor. Following it opened the note
+  without scrolling to the heading until 2026-12-10 (section 12.19). `[[#Heading]]` in the same document moves to the heading in both modes;
   Live Preview finds it through the outline, so a footnote or block anchor there gives a notice instead. `^id` gives
   its block the `id` `^id`; in a list item the item takes it, and in a heading it stays text, so a heading keeps its
   anchor. A heading holding a tag or a wikilink gets its anchor again after parsing, since Markdig's identifiers leave
@@ -1165,7 +1165,7 @@ not in the window. Where it differs from section 4.2 and the sections above:
   from the vault's folder. A folder outside the vault, or an `app.json` that cannot be read, means the vault's folder.
   Outside a vault the folder is `assets`, as before. The image is linked with a relative Markdown link, never a
   wikilink, whatever the vault's link setting.
-- **Not built yet:** scrolling to a heading in another note, hover previews of links, and what milestones 5 and 6
+- **Not built yet:** hover previews of links, and what milestones 5 and 6
   left: the side view and reopening a closed tab. No test covers the index visiting a junction's
   folder once, since the fake file system has no junctions.
 
@@ -1669,6 +1669,28 @@ to start, on a transparent background. No project or package was added.
   Save PNG gave a 2305 by 380 PNG and Save SVG a 1149 by 184 SVG with no `foreignObject`, each with a clear corner
   and about 70% clear pixels, and the SVG drew its labels on white. With the messages sent, Save PNG showed the "Save
   diagram as PNG" dialog in the note's folder, suggesting "garden-plan diagram.png", and wrote the same bytes there.
+
+### 12.19 Links to a heading in another note
+
+Matt asked on 2026-12-10 for a link to a heading in another note to scroll to it, which section 12.7 left unbuilt. It
+covers `[[Seed list#Sowing dates]]` and `[sowing dates](Seed%20list.md#sowing-dates)` alike, since both reach the
+host as the same address, in Read mode and Live Preview. No project or package was added.
+
+- **The resolved link keeps its heading.** `DocumentLink` has an `Anchor`, the percent-decoded text after the `#` of a
+  link to a Markdown file, which `LinkReader` fills in.
+- **The host scrolls once the headings are in.** `LinkFollower` opens the note and remembers the link; each time the
+  shown tab's headings change, the window hands them to `LinkFollower.RevealAwaited`, which scrolls to the heading
+  through the outline, as a `#heading` link does, when the shown file is the linked one and has headings. A Read
+  mode tab has them when it is shown; a Live Preview tab is shown with none and gets them with its first map. Any
+  other link followed forgets it.
+- **A heading the note does not have opens the note at the top**, with no notice, as Obsidian does.
+- **Not built yet:** a link to a heading in the shown note written with its own file name, such as
+  `[x](Plan.md#y)` inside `Plan.md`: the tab is already shown, so no headings arrive, and the link only opens the
+  note. A link to a block, `[[Note#^id]]`, opens the note at the top.
+- **Tried in the app:** on an invented two-note vault, Ctrl+click in Live Preview on `[[Seed list#Sowing dates]]`, and
+  on the same heading's Markdown link, each opened "Seed list" in a new tab with "## Sowing dates" in view, which
+  before the change opened at the top. With "Seed list" already open in Read mode at the top, the wikilink selected
+  its tab and scrolled the heading into view.
 
 ## 13. Dependencies
 

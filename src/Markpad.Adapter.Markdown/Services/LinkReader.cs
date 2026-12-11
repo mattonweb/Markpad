@@ -74,6 +74,22 @@ internal sealed class LinkReader
     }
 
     /// <summary>
+    /// Reads the heading an address names after its <c>#</c>, which the document it opens scrolls to.
+    /// </summary>
+    /// <param name="address">The address as the HTML carries it.</param>
+    /// <returns>The percent-decoded anchor, or <see langword="null"/> when the address names none.</returns>
+    private static HeadingAnchor? AnchorOf(LinkAddress address)
+    {
+        int hash = address.Value.IndexOf('#', StringComparison.Ordinal);
+        if (hash < 0 || hash == address.Value.Length - 1)
+        {
+            return null;
+        }
+
+        return new HeadingAnchor(Uri.UnescapeDataString(address.Value.Substring(hash + 1)));
+    }
+
+    /// <summary>
     /// Resolves one link address.
     /// </summary>
     /// <param name="address">The address as the HTML carries it.</param>
@@ -109,8 +125,12 @@ internal sealed class LinkReader
             return new DocumentLink { Address = address, Kind = LinkKind.Unresolved, Path = path };
         }
 
-        LinkKind kind = IsMarkdown(path) ? LinkKind.Document : LinkKind.File;
-        return new DocumentLink { Address = address, Kind = kind, Path = path };
+        if (!IsMarkdown(path))
+        {
+            return new DocumentLink { Address = address, Kind = LinkKind.File, Path = path };
+        }
+
+        return new DocumentLink { Address = address, Kind = LinkKind.Document, Path = path, Anchor = AnchorOf(address) };
     }
 
     #endregion
