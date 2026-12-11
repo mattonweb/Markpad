@@ -69,13 +69,15 @@ internal sealed class WebKitResourceChannel
     /// Registers the scheme with a new native WebKitGTK view, before the page loads.
     /// </summary>
     /// <param name="adapter">The WebView's new adapter.</param>
+    /// <param name="log">Logs a PDF the view did not write.</param>
     /// <returns>
     /// The view's print, PDF and theme calls once the scheme is registered, so the page can load; or
     /// <see langword="null"/> when the view is not WebKitGTK.
     /// </returns>
-    public async Task<WebKitPage?> AttachAsync(WebViewAdapterEventArgs adapter)
+    public async Task<WebKitPage?> AttachAsync(WebViewAdapterEventArgs adapter, PageLog log)
     {
         ArgumentNullException.ThrowIfNull(adapter);
+        ArgumentNullException.ThrowIfNull(log);
         if (adapter.TryGetPlatformHandle() is not IGtkWebViewPlatformHandle handle)
         {
             return null;
@@ -83,7 +85,7 @@ internal sealed class WebKitResourceChannel
 
         IntPtr webView = handle.WebKitWebView;
         await this._gtk.InvokeAsync(() => this.Register(webView)).ConfigureAwait(true);
-        return new WebKitPage(this._gtk, handle);
+        return new WebKitPage(this._gtk, handle, log);
     }
 
     #endregion Public Methods

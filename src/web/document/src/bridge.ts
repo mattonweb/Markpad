@@ -159,6 +159,13 @@ export interface SaveDiagramMessage {
   readonly data: string;
 }
 
+/** An error the page's scripts threw and nothing caught, for the host's log: its kind and frames, never its message. */
+export interface PageErrorMessage {
+  readonly type: 'pageError';
+  readonly name: string;
+  readonly frames: readonly string[];
+}
+
 /** A message the page sends. */
 export type PageMessage =
   | ReadyMessage
@@ -176,7 +183,8 @@ export type PageMessage =
   | PasteMessage
   | PrintReadyMessage
   | RichTextMessage
-  | SaveDiagramMessage;
+  | SaveDiagramMessage
+  | PageErrorMessage;
 
 /** A tab's rendered HTML, to show in place of what the view shows now. */
 export interface RenderedMessage {

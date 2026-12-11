@@ -25,6 +25,7 @@ import { TabHeadings } from './headings';
 import { languageOptions } from './languages';
 import { preparePlainPrint, preparePrint } from './print';
 import { type DiagramFormat, showDiagram } from './diagramFiles';
+import { reportErrors } from './errors';
 import { copyDocument, copySelections } from './richtext';
 import { Viewer } from './viewer';
 import './document.css';
@@ -77,6 +78,9 @@ let lastZoomTime = Number.NEGATIVE_INFINITY;
 function send(message: PageMessage): void {
   window.invokeCSharpAction?.(JSON.stringify(message));
 }
+
+// From here on, an error the page's scripts throw and nothing catches goes to the host's log.
+reportErrors(window, send);
 
 /**
  * Sends dropped files to the host through WebView2, which gives the host each file's path (PRD IMG-11).

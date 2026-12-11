@@ -1512,7 +1512,8 @@ which he halved from the 5 MB first proposed. `Markpad.Adapter.Logging` was adde
   sends nothing: the user reads the log, attaches it if they choose, and submits the issue. A build from source
   reports its version as `1.0.0`; a release reports its tag.
 - **Not built yet:** errors inside the document page (its scripts) are not logged, and neither are the app's own
-  swallowed errors in the WebView2 and WebKit channels, which reach the user as notices.
+  swallowed errors in the WebView2 and WebKit channels, which reach the user as notices. Both were built on
+  2026-12-10 (section 12.20).
 
 ### 12.13 Markdown or plain text, and no split views
 
@@ -1695,6 +1696,33 @@ host as the same address, in Read mode and Live Preview. No project or package w
   on the same heading's Markdown link, each opened "Seed list" in a new tab with "## Sowing dates" in view, which
   before the change opened at the top. With "Seed list" already open in Read mode at the top, the wikilink selected
   its tab and scrolled the heading into view.
+
+### 12.20 The page's errors in the log
+
+Matt asked on 2026-12-10 for what section 12.12 left: the document page's own errors, and the failures the host
+turns into notices or recovers from by itself, now reach the log (PRD QUAL-4). No project or package was added.
+
+- **The page reports its errors** (`errors.ts`): an error its scripts threw that nothing caught, and a promise
+  rejected with nothing to catch it, each as a `pageError` message with the error's kind, such as `TypeError`, and
+  at most 8 stack frames, each `at` a function and an address in the page's scripts. It never sends the error's
+  message, which can quote a value from the document, so the log still holds no document text; a thrown value that
+  is not an error is sent by its type only. One page load reports at most 20, so an error thrown on every frame
+  cannot flood the host. The page starts reporting as its script starts, before it is ready.
+- **`PageLog` writes them**, in `Pages/`, as one error entry each, such as "The document page's script failed with
+  TypeError, at sowBeans (document.js:1:96); at …". The entry is written as finished text, without a template: the
+  log counts an entry with the template of one written in the last minute as a repeat (section 12.12), and every
+  page error would share one template, so a second, different error would only have been counted.
+- **The host's own failures** are warnings through `PageLog`: a PDF WebView2 or WebKitGTK did not write, with
+  WebView2's exception or WebKitGTK's `GError` message, or the two-minute wait running out; a print copy the page
+  did not make within 60 seconds; and the page's process ending, after which the host loads the page again. Each
+  still reaches the user as it did.
+- **Not built yet:** the page's errors caught by its own code, such as a diagram Mermaid cannot draw, which the page
+  shows in place. A frame points into the built, minified script; reading it back to the source needs the release's
+  source maps, which are not shipped.
+- **Tried in the app:** with a TypeError thrown twice from two places, a RangeError and a string rejected with
+  nothing to catch them, the log had four entries, each with its kind and place and none with the message's text.
+  Crashing the page's process over CDP wrote the warning, and the page came back with the note in its tab. A PDF
+  that is not written was checked by unit tests only.
 
 ## 13. Dependencies
 

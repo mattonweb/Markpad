@@ -160,6 +160,14 @@ internal static class PageMessageReader
                 },
             "saveDiagram" =>
                 ReadDiagram(message),
+            "pageError" =>
+                new PageErrorReported
+                {
+                    Name = ReadString(message, "name"),
+                    Frames = message.GetProperty("frames").EnumerateArray()
+                        .Select(static frame => frame.GetString() ?? string.Empty)
+                        .ToArray(),
+                },
             _ =>
                 null,
         };

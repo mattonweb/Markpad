@@ -70,6 +70,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     private IEmojiCatalog? _emoji;
 
     /// <summary>
+    /// Logs the page's script errors and the WebView's failures. Set by <see cref="Start"/>.
+    /// </summary>
+    private PageLog? _log;
+
+    /// <summary>
     /// Completes when the page answers the latest <c>print</c> message.
     /// </summary>
     private TaskCompletionSource? _printReady;
@@ -100,14 +105,17 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// </summary>
     /// <param name="server">Answers the page's requests.</param>
     /// <param name="emoji">Lists the emoji shortcodes the editor suggests.</param>
-    public void Start(PageResourceServer server, IEmojiCatalog emoji)
+    /// <param name="log">Logs the page's script errors and the WebView's failures.</param>
+    public void Start(PageResourceServer server, IEmojiCatalog emoji, PageLog log)
     {
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(emoji);
+        ArgumentNullException.ThrowIfNull(log);
         this._emoji = emoji;
+        this._log = log;
         if (OperatingSystem.IsWindows())
         {
-            this._channel = new WebView2ResourceChannel(server);
+            this._channel = new WebView2ResourceChannel(server, log);
             this._channel.Dropped += (_, dropped) => this.MessageReceived?.Invoke(this, dropped);
         }
 
@@ -357,7 +365,7 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     [SupportedOSPlatform("linux")]
     private async Task AttachLinuxAsync(WebKitResourceChannel channel, WebViewAdapterEventArgs adapter)
     {
-        this._linuxPage = await channel.AttachAsync(adapter).ConfigureAwait(true);
+        this._linuxPage = await channel.AttachAsync(adapter, this._log!).ConfigureAwait(true);
         if (this._linuxPage is null)
         {
             return;
@@ -390,6 +398,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     private void OnWebMessageReceived(object? sender, WebMessageReceivedEventArgs e)
     {
         PageMessage? message = PageMessageReader.Read(e.Body ?? string.Empty);
+        if (message is PageErrorReported error)
+        {
+            this._log?.ScriptFailed(error);
+            return;
+        }
+
         if (message is PrintReady)
         {
             this._printReady?.TrySetResult();
@@ -432,6 +446,7 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     /// <param name="e">Why the process ended.</param>
     private void OnProcessTerminated(object? sender, WebViewProcessTerminatedEventArgs e)
     {
+        this._log?.ProcessEnded();
         this._ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         this._restarting = true;
         this.Web.Navigate(PageAddresses.DocumentPage);
@@ -456,6 +471,7 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         }
         catch (TimeoutException)
         {
+            this._log?.PrintCopyNotReady(PrintTimeout);
             return false;
         }
     }

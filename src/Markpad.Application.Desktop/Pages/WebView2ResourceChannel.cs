@@ -37,6 +37,11 @@ internal sealed class WebView2ResourceChannel
     private readonly PageResourceServer _server;
 
     /// <summary>
+    /// Logs a PDF WebView2 did not write.
+    /// </summary>
+    private readonly PageLog _log;
+
+    /// <summary>
     /// The native WebView2 object, once attached, and the color scheme its page's <c>prefers-color-scheme</c> reports.
     /// </summary>
     private (CoreWebView2? Core, CoreWebView2PreferredColorScheme Scheme) _page =
@@ -48,10 +53,13 @@ internal sealed class WebView2ResourceChannel
     /// Initializes a new instance of the <see cref="WebView2ResourceChannel"/> class.
     /// </summary>
     /// <param name="server">Answers each request.</param>
-    public WebView2ResourceChannel(PageResourceServer server)
+    /// <param name="log">Logs a PDF WebView2 did not write.</param>
+    public WebView2ResourceChannel(PageResourceServer server, PageLog log)
     {
         ArgumentNullException.ThrowIfNull(server);
+        ArgumentNullException.ThrowIfNull(log);
         this._server = server;
+        this._log = log;
     }
 
     #endregion Constructors
@@ -145,6 +153,7 @@ internal sealed class WebView2ResourceChannel
     {
         if (this._page.Core is not CoreWebView2 core)
         {
+            this._log.PdfFailed("the page's WebView2 is not attached.");
             return false;
         }
 
@@ -160,10 +169,17 @@ internal sealed class WebView2ResourceChannel
 
         try
         {
-            return await core.PrintToPdfAsync(path, settings).ConfigureAwait(true);
+            if (await core.PrintToPdfAsync(path, settings).ConfigureAwait(true))
+            {
+                return true;
+            }
+
+            this._log.PdfFailed("WebView2 reported that it could not.");
+            return false;
         }
         catch (Exception exception) when (exception is ArgumentException or COMException)
         {
+            this._log.PdfFailed("WebView2 refused it.", exception);
             return false;
         }
     }

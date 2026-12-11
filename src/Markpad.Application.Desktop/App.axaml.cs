@@ -256,7 +256,8 @@ internal sealed partial class App : Avalonia.Application
         MainWindow window = new MainWindow();
         window.Page.Start(
             services.GetRequiredService<PageResourceServer>(),
-            services.GetRequiredService<IEmojiCatalog>());
+            services.GetRequiredService<IEmojiCatalog>(),
+            services.GetRequiredService<PageLog>());
         window.Page.ApplySettings(load.Settings);
         MainWindowViewModel viewModel = CreateViewModel(services, window);
         viewModel.NoticeBar.ShowUntilDismissed(Notices.Settings(load));

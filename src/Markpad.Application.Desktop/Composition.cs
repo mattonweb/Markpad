@@ -75,6 +75,7 @@ internal static class Composition
         services.AddSingleton<DocumentAssetReader>();
         services.AddSingleton<RenderResources>();
         services.AddSingleton<PageResourceServer>();
+        services.AddSingleton<PageLog>();
         services.AddSingleton<RunLog>();
         return services.BuildServiceProvider();
     }

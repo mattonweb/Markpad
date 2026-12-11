@@ -41,6 +41,11 @@ internal sealed class WebKitPage
     /// </summary>
     private readonly IGtkWebViewPlatformHandle _view;
 
+    /// <summary>
+    /// Logs a PDF the view did not write.
+    /// </summary>
+    private readonly PageLog _log;
+
     #region Constructors
 
     /// <summary>
@@ -48,12 +53,15 @@ internal sealed class WebKitPage
     /// </summary>
     /// <param name="gtk">Runs the calls on GTK's thread.</param>
     /// <param name="view">The native view.</param>
-    public WebKitPage(GtkThread gtk, IGtkWebViewPlatformHandle view)
+    /// <param name="log">Logs a PDF the view did not write.</param>
+    public WebKitPage(GtkThread gtk, IGtkWebViewPlatformHandle view, PageLog log)
     {
         ArgumentNullException.ThrowIfNull(gtk);
         ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(log);
         this._gtk = gtk;
         this._view = view;
+        this._log = log;
     }
 
     #endregion Constructors
@@ -101,7 +109,12 @@ internal sealed class WebKitPage
         ArgumentException.ThrowIfNullOrEmpty(path);
         TaskCompletionSource<bool> done = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        GtkNative.PrintFailedCallback onFailed = (_, _, _) => done.TrySetResult(false);
+        string failure = $"WebKitGTK did not finish it within {PdfTimeout.TotalMinutes} minutes.";
+        GtkNative.PrintFailedCallback onFailed = (_, error, _) =>
+        {
+            failure = MessageOf(error);
+            done.TrySetResult(false);
+        };
         GtkNative.PrintFinishedCallback onFinished = (_, _) => done.TrySetResult(true);
         IntPtr webView = this._view.WebKitWebView;
         IntPtr operation = IntPtr.Zero;
@@ -109,6 +122,7 @@ internal sealed class WebKitPage
             .ConfigureAwait(true);
         if (operation == IntPtr.Zero)
         {
+            this._log.PdfFailed("WebKitGTK could not start printing.");
             return false;
         }
 
@@ -118,12 +132,28 @@ internal sealed class WebKitPage
         await this._gtk.InvokeAsync(() => Release(operation)).ConfigureAwait(true);
         GC.KeepAlive(onFailed);
         GC.KeepAlive(onFinished);
+        if (!written)
+        {
+            this._log.PdfFailed(failure);
+        }
+
         return written;
     }
 
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Reads the message of the <c>GError</c> a failed print gives: after its domain and code, each 4 bytes.
+    /// </summary>
+    /// <param name="error">The <c>GError</c>, or zero.</param>
+    /// <returns>The message, or a stand-in when there is none.</returns>
+    private static string MessageOf(IntPtr error)
+    {
+        IntPtr message = error == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(error, 8);
+        return Marshal.PtrToStringUTF8(message) ?? "WebKitGTK gave no reason.";
+    }
 
     /// <summary>
     /// Finds GTK's file printer, on GTK's thread: the virtual printer that takes PDF. GTK loads its print backends the
