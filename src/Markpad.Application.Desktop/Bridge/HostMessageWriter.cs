@@ -296,6 +296,8 @@ internal static class HostMessageWriter
             PageMode.Read => "read",
             PageMode.LivePreview => "livePreview",
             PageMode.PlainText => "plainText",
+            PageMode.Yaml => "yaml",
+            PageMode.Toml => "toml",
             _ => "source",
         };
     }

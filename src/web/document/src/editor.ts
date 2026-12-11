@@ -21,6 +21,7 @@ import { insertBlocks, pasteInput } from './paste';
 import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
 import { livePreview, previewEffect } from './preview';
 import { statusReports, textStatus } from './status';
+import { dataLanguage, isMarkdownMode } from './syntax';
 
 /** The modes the editor shows; Read mode hides it. */
 export type EditorMode = Exclude<TabMode, 'read'>;
@@ -45,7 +46,7 @@ interface EditorTab {
   mapped: number;
 }
 
-/** Markdown coloring for Source mode, Live Preview's decorations, or nothing for plain text (PRD PLAIN-1). */
+/** Markdown coloring for Source mode, Live Preview's decorations, a data file's coloring, or nothing for plain text. */
 const language = new Compartment();
 
 /**
@@ -140,7 +141,7 @@ export class EditorTabs {
   /**
    * Shows a tab in a mode, after sending the shown tab's last edits.
    * @param tabId The tab, which the page holds.
-   * @param mode Live Preview, Source or plain text.
+   * @param mode Live Preview, Source, plain text, YAML or TOML.
    */
   select(tabId: TabId, mode: EditorMode): void {
     const next = this.tabs.get(tabId);
@@ -177,7 +178,7 @@ export class EditorTabs {
    */
   format(tabId: TabId, command: FormatCommand, size?: TableSize): void {
     const tab = this.tabs.get(tabId);
-    if (this.current === tabId && tab !== undefined && tab.mode !== 'plainText') {
+    if (this.current === tabId && tab !== undefined && isMarkdownMode(tab.mode)) {
       runFormat(this.view, command, size);
     }
   }
@@ -192,7 +193,7 @@ export class EditorTabs {
    */
   insert(tabId: TabId, text: string, blocks: boolean, below = false): void {
     const tab = this.tabs.get(tabId);
-    if (tab === undefined || tab.mode === 'plainText') {
+    if (tab === undefined || !isMarkdownMode(tab.mode)) {
       return;
     }
 
@@ -306,7 +307,7 @@ export class EditorTabs {
   /**
    * Gets the language extensions for a mode.
    * @param mode The mode.
-   * @returns Markdown with Live Preview's decorations, Markdown with its coloring, or nothing.
+   * @returns Markdown with Live Preview's decorations, Markdown with its coloring, a data file's coloring, or nothing.
    */
   private languageFor(mode: EditorMode): Extension {
     switch (mode) {
@@ -314,6 +315,9 @@ export class EditorTabs {
         return [this.markdownTools, markdown(), livePreview(this.host), slashMenu()];
       case 'source':
         return [this.markdownTools, markdown(), syntaxHighlighting(defaultHighlightStyle)];
+      case 'yaml':
+      case 'toml':
+        return dataLanguage(mode);
       default:
         return [];
     }

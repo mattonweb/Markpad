@@ -89,6 +89,8 @@ internal sealed class TabPresenter
             TabMode.Read => PageMode.Read,
             TabMode.Source => PageMode.Source,
             TabMode.PlainText => PageMode.PlainText,
+            TabMode.Yaml => PageMode.Yaml,
+            TabMode.Toml => PageMode.Toml,
             _ => this.IsTooLongToPreview(tab) ? PageMode.Source : PageMode.LivePreview,
         };
     }
@@ -110,8 +112,8 @@ internal sealed class TabPresenter
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <returns>
-    /// The render, or <see langword="null"/> for a plain-text tab, which is never parsed (PRD PLAIN-1), and for a Live
-    /// Preview tab, whose map gives the outline.
+    /// The render, or <see langword="null"/> for a tab that is not Markdown, which is never parsed (PRD PLAIN-1,
+    /// PLAIN-6), and for a Live Preview tab, whose map gives the outline.
     /// </returns>
     public async Task<RenderedDocument?> PresentAsync(TabSnapshot tab)
     {
@@ -123,7 +125,7 @@ internal sealed class TabPresenter
         }
 
         await this._page.SelectAsync(tab.Id, mode).ConfigureAwait(true);
-        if (mode is PageMode.PlainText or PageMode.LivePreview)
+        if (!DocumentKinds.IsMarkdown(tab.Mode) || mode == PageMode.LivePreview)
         {
             return null;
         }

@@ -69,14 +69,14 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
 
     /// <summary>
     /// Opens a file in a tab, or selects the tab that already shows it (PRD OPEN-6). Markdown opens in the mode the
-    /// <c>openMode</c> setting names, with Live Preview shown as Source when the text is too long for it; any other
-    /// text file opens as plain text (PRD OPEN-7, PLAIN-1, QUAL-2).
+    /// <c>openMode</c> setting names, with Live Preview shown as Source when the text is too long for it; YAML and TOML
+    /// open with their syntax colored; any other text file opens as plain text (PRD OPEN-7, PLAIN-1, PLAIN-6, QUAL-2).
     /// </summary>
     /// <param name="path">The file.</param>
     /// <returns>A task that completes when the tab is shown or the notice says why not.</returns>
     public async Task OpenDocumentAsync(DocumentPath path)
     {
-        TabMode mode = MarkdownFiles.HasMarkdownExtension(path.Value) ? this.MarkdownMode() : TabMode.PlainText;
+        TabMode mode = DocumentKinds.OpenModeOf(path.Value, this.MarkdownMode());
         OpenOutcome outcome = await this._workspace.OpenAsync(path, mode).ConfigureAwait(true);
         if (outcome.Tab is TabSnapshot tab)
         {
@@ -261,14 +261,16 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Switches the selected tab between Markdown and plain text, as the status bar's switch does (PRD PLAIN-2). The
-    /// file is never touched: the tab's mode, which the session keeps across restarts, says how it is shown.
+    /// Switches the selected tab between its file's kind (Markdown, YAML or TOML) and plain text, as the status bar's
+    /// switch does (PRD PLAIN-2, PLAIN-6). The file is never touched: the tab's mode, which the session keeps across
+    /// restarts, says how it is shown.
     /// </summary>
     /// <returns>A task that completes when the page shows the tab the other way.</returns>
     [RelayCommand]
     private async Task SwitchKindAsync()
     {
-        await this.SwitchModeAsync(mode => mode == TabMode.PlainText ? this.MarkdownMode() : TabMode.PlainText)
+        string? path = this._bars.Tabs.SelectedTab?.Snapshot.Path?.Value;
+        await this.SwitchModeAsync(mode => DocumentKinds.SwitchedFrom(mode, path, this.MarkdownMode()))
             .ConfigureAwait(true);
         this.OnSelectionChanged(this, this._bars.Tabs.SelectedTab);
     }

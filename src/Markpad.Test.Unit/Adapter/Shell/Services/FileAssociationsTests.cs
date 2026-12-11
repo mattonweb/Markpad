@@ -51,7 +51,7 @@ public sealed class FileAssociationsTests
             registered,
             "Registering should succeed.");
         CollectionAssert.AreEquivalent(
-            new[] { ".md", ".markdown", ".txt", ".log" },
+            new[] { ".md", ".markdown", ".txt", ".log", ".yml", ".yaml", ".toml" },
             registry.Entries
                 .Where(entry => entry.Key.EndsWith(@"\OpenWithProgids", StringComparison.Ordinal))
                 .Select(entry => entry.Key.Split('\\')[2])

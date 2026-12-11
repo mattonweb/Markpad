@@ -24,4 +24,14 @@ internal enum PageMode
     /// The editor, with no Markdown coloring (PRD PLAIN-1).
     /// </summary>
     PlainText,
+
+    /// <summary>
+    /// The editor, with YAML coloring (PRD PLAIN-6).
+    /// </summary>
+    Yaml,
+
+    /// <summary>
+    /// The editor, with TOML coloring (PRD PLAIN-6).
+    /// </summary>
+    Toml,
 }

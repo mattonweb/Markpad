@@ -152,7 +152,7 @@ internal sealed partial class PrintViewModel : ObservableObject
     private async Task CopyRichTextAsync()
     {
         TabSnapshot? snapshot = await this.FlushSelectedAsync().ConfigureAwait(true);
-        if (snapshot is null || snapshot.Mode == TabMode.PlainText)
+        if (snapshot is null || !DocumentKinds.IsMarkdown(snapshot.Mode))
         {
             return;
         }
@@ -272,13 +272,13 @@ internal sealed partial class PrintViewModel : ObservableObject
 
     /// <summary>
     /// Has the page lay a tab out in its print copy: a Markdown tab rendered as Read mode shows it, titled after its
-    /// file's name without the extension, and a plain-text tab as its text, titled with its file's whole name.
+    /// file's name without the extension, and any other tab as its text, titled with its file's whole name.
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <returns><see langword="true"/> when the print copy is ready.</returns>
     private async Task<bool> PrepareAsync(TabSnapshot tab)
     {
-        if (tab.Mode == TabMode.PlainText)
+        if (!DocumentKinds.IsMarkdown(tab.Mode))
         {
             string text = (tab.Text ?? SessionText.Empty).Value;
             return await this._page.PrepareToPrintTextAsync(this.NameOf(tab), text).ConfigureAwait(true);

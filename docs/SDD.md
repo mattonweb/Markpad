@@ -1913,6 +1913,36 @@ comes next. `Adapter.Markdown` now references Tomlyn 2.11.2 (BSD-2-Clause, by Ma
 - **Tried in the app** on an invented Hugo post: Live Preview and Read mode both showed the properties table, with
   the cursor in the block showing its source, and broken TOML showed as highlighted source above the body.
 
+### 12.26 YAML and TOML files
+
+Matt asked on 2026-12-11 for `.yml`, `.yaml` and `.toml` files to open with their syntax colored, the second piece of
+YAML and TOML support after section 12.25 (PRD PLAIN-6). They had opened as plain text. `src/web/document` now pins
+`@codemirror/lang-yaml` 6.1.3 and `@codemirror/legacy-modes` 6.5.5, both MIT; the lockfile adds `@lezer/yaml` 1.0.4
+(MIT) under the first. No project or NuGet package was added.
+
+- **Two new modes.** `TabMode` and `PageMode` gain `Yaml` and `Toml`, which the page calls `yaml` and `toml`, and the
+  session file keeps by those names. A data file opens in its own mode; `.json` stays plain text, on hold.
+- **Never Markdown.** `DocumentKinds` in the Application says which modes are Markdown (Live Preview, Source and
+  Read) and so read, export, print as rendered and take the formatting toolbar. Everything that asked "not plain
+  text" now asks that, so a data file prints as its text, as plain text does, and Ctrl+E and Ctrl+Shift+E do nothing.
+  The status bar's switch moves a tab between plain text and its file's own kind: YAML or TOML for a data file,
+  Markdown for any other file and for an untitled tab, so a `.yaml` file is never offered as Markdown.
+- **The page.** `syntax.ts` gives each mode its language: `lang-yaml`'s parser, and TOML through CodeMirror 5's mode
+  run by `StreamLanguage`, both colored with the default highlight style that Source mode uses. YAML's indent unit is
+  set to two spaces; Tab indents by the unit, so YAML is indented with spaces only. The Markdown tools (formatting,
+  pasted and dropped images, links, completion, the slash menu) are not in either mode, and the editor refuses a
+  formatting command or an insert the host sends for a tab that is not Markdown.
+- **Dialogs and Windows.** Open and Save As list YAML (`*.yml;*.yaml`) and TOML (`*.toml`) after Markdown. The shell
+  registration adds the three extensions to "Open with" under `Markpad.Text`, and not to the capabilities, so Default
+  apps never offers Markpad for them. Registration runs after each install and update, so an installed copy gains
+  them with its next update.
+- **Not built:** a `.yaml` file saved by Save As from a Markdown tab stays in its tab's Markdown mode until the
+  switch moves it to plain text; JSON coloring is on hold.
+- **Tested:** unit tests for `DocumentKinds`, the tab's switch, the page's mode names and the "Open with" entries;
+  Vitest for the languages, which mode counts as Markdown, and YAML's indent.
+- **Tried in the app** on the invented samples: each opened colored with YAML or TOML in the status bar and no read
+  button or toolbar; the switch went TOML, Plain text, TOML; Tab in YAML added two spaces; Ctrl+E did nothing.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
@@ -1947,6 +1977,8 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | @codemirror/commands | 6.11.2 | MIT |
 | @codemirror/search | 6.7.3 | MIT |
 | @lezer/markdown | 1.8.3 | MIT |
+| @codemirror/lang-yaml | 6.1.3 (latest, 2026-12-11) | MIT |
+| @codemirror/legacy-modes | 6.5.5 (latest, 2026-12-11), for TOML | MIT |
 
 **Copied artwork**, not a package: the formatting toolbar's eleven icons are the 20-pixel regular outlines of
 Microsoft's Fluent UI System Icons (MIT), copied on 2026-12-06 into

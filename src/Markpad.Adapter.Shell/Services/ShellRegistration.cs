@@ -34,7 +34,9 @@ internal static class ShellRegistration
     public const string CapabilitiesKey = @"Software\Markpad\Capabilities";
 
     /// <summary>
-    /// Each extension and the program identifier that opens it (PRD OPEN-2).
+    /// Each extension and the program identifier that opens it (PRD OPEN-2). YAML and TOML go in "Open with" under
+    /// the text identifier, and never in Default apps, so Markpad is offered for them but never becomes their program
+    /// (PRD PLAIN-6).
     /// </summary>
     private static readonly KeyValuePair<string, string>[] Extensions =
     [
@@ -42,6 +44,9 @@ internal static class ShellRegistration
         new KeyValuePair<string, string>(".markdown", MarkdownProgId),
         new KeyValuePair<string, string>(".txt", TextProgId),
         new KeyValuePair<string, string>(".log", TextProgId),
+        new KeyValuePair<string, string>(".yml", TextProgId),
+        new KeyValuePair<string, string>(".yaml", TextProgId),
+        new KeyValuePair<string, string>(".toml", TextProgId),
     ];
 
     #region Public Methods

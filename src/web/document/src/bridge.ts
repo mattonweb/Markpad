@@ -5,8 +5,8 @@
 /** Identifies a tab: the workspace's tab identifier, as 32 hexadecimal digits. */
 export type TabId = string;
 
-/** How a tab is shown. */
-export type TabMode = 'read' | 'livePreview' | 'source' | 'plainText';
+/** How a tab is shown: the three Markdown modes, plain text, or a data file's syntax colored. */
+export type TabMode = 'read' | 'livePreview' | 'source' | 'plainText' | 'yaml' | 'toml';
 
 /** One change, against the text before its batch: replace `from` to `to` with `insert`. */
 export interface WireChange {

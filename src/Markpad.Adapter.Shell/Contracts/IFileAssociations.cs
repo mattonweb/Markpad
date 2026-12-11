@@ -4,8 +4,9 @@ using System;
 
 /// <summary>
 /// Registers Markpad with Windows for the current user, with no administrator rights (PRD OPEN-2, OPEN-3,
-/// docs/SDD.md section 6): in "Open with" for <c>.md</c>, <c>.markdown</c>, <c>.txt</c> and <c>.log</c>, and in
-/// Default apps for Markdown. Windows protects the user's default choice, so Markpad never writes it.
+/// docs/SDD.md section 6): in "Open with" for <c>.md</c>, <c>.markdown</c>, <c>.txt</c>, <c>.log</c>, <c>.yml</c>,
+/// <c>.yaml</c> and <c>.toml</c>, and in Default apps for Markdown. Windows protects the user's default choice, so
+/// Markpad never writes it.
 /// </summary>
 public interface IFileAssociations
 {

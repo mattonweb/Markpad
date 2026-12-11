@@ -227,6 +227,8 @@ public sealed class HostMessageWriterTests
     [DataRow("LivePreview", "livePreview")]
     [DataRow("Source", "source")]
     [DataRow("PlainText", "plainText")]
+    [DataRow("Yaml", "yaml")]
+    [DataRow("Toml", "toml")]
     public void Select_Mode_WritesThePagesName(string mode, string expected)
     {
         // Arrange (Given)

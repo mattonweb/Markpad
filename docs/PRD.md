@@ -236,6 +236,7 @@ Source.
 | PLAIN-3 | Must | Everything in section 6.8 applies to plain text: encoding, line endings, atomic saves, external changes. |
 | PLAIN-4 | Must | Find and replace (EDIT-4), go to line (Ctrl+G), word wrap, and editor font and zoom. |
 | PLAIN-5 | Should | Print a plain-text tab in the editor's font, with the file name and page numbers in the footer. |
+| PLAIN-6 | Should | `.yml` and `.yaml` files open in YAML mode and `.toml` files in TOML mode: the editor with the syntax colored, and YAML indented with spaces only. The status bar switches such a tab between its own mode and plain text, never Markdown. Open and Save As list both types, and Windows lists Markpad in their "Open with", never as their default program. |
 
 ### 6.7 Tabs and sessions
 

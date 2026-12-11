@@ -69,7 +69,13 @@ internal sealed class TabSaver
     public async Task<TabSaveOutcome?> SaveAsAsync(TabSnapshot tab, string untitledName)
     {
         ArgumentNullException.ThrowIfNull(tab);
-        string extension = tab.Mode == TabMode.PlainText ? ".txt" : ".md";
+        string extension = tab.Mode switch
+        {
+            TabMode.PlainText => ".txt",
+            TabMode.Yaml => ".yaml",
+            TabMode.Toml => ".toml",
+            _ => ".md",
+        };
         string name = tab.Path is DocumentPath path ? Path.GetFileName(path.Value) : untitledName + extension;
         string? folder = tab.Path is DocumentPath current ? Path.GetDirectoryName(current.Value) : null;
         DocumentPath? target = await this._window.PickSaveTargetAsync(name, folder).ConfigureAwait(true);

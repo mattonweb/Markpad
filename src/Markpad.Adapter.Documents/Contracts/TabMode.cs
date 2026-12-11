@@ -24,4 +24,14 @@ public enum TabMode
     /// The editor, with no Markdown features.
     /// </summary>
     PlainText,
+
+    /// <summary>
+    /// The editor, with YAML syntax colored and no Markdown features (PRD PLAIN-6).
+    /// </summary>
+    Yaml,
+
+    /// <summary>
+    /// The editor, with TOML syntax colored and no Markdown features (PRD PLAIN-6).
+    /// </summary>
+    Toml,
 }

@@ -123,18 +123,23 @@ internal sealed partial class TabViewModel : ObservableObject
     /// <summary>
     /// Gets a value indicating whether the tab holds Markdown, which switches between reading and editing and exports.
     /// </summary>
-    public bool IsMarkdown => this.Snapshot.Mode != TabMode.PlainText;
+    public bool IsMarkdown => DocumentKinds.IsMarkdown(this.Snapshot.Mode);
 
     /// <summary>
-    /// Gets how the status bar's switch names the way the tab is shown: <c>Markdown</c> or <c>Plain text</c>
-    /// (PRD PLAIN-2).
+    /// Gets how the status bar's switch names the way the tab is shown: <c>Markdown</c>, <c>YAML</c>, <c>TOML</c> or
+    /// <c>Plain text</c> (PRD PLAIN-2, PLAIN-6).
     /// </summary>
-    public string KindName => this.IsMarkdown ? "Markdown" : "Plain text";
+    public string KindName => DocumentKinds.NameOf(this.Snapshot.Mode);
 
     /// <summary>
-    /// Gets the tooltip, and the accessible name, of the status bar's switch, which says what clicking it does.
+    /// Gets the tooltip, and the accessible name, of the status bar's switch, which says what clicking it does: show
+    /// the tab as plain text, or as its file's own kind. Markdown's mode does not change its name, so Live Preview
+    /// stands for it.
     /// </summary>
-    public string KindTip => this.IsMarkdown ? "Show as plain text" : "Show as Markdown";
+    public string KindTip => this.Snapshot.Mode == TabMode.PlainText
+        ? "Show as " + DocumentKinds.NameOf(
+            DocumentKinds.SwitchedFrom(TabMode.PlainText, this.Snapshot.Path?.Value, TabMode.LivePreview))
+        : "Show as plain text";
 
     /// <summary>
     /// Gets a value indicating whether the tab edits Markdown, in Live Preview or Source mode, which the formatting

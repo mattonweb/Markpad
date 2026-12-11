@@ -28,6 +28,22 @@ internal sealed class FilePickers
     };
 
     /// <summary>
+    /// The YAML files Open and Save As offer (PRD PLAIN-6).
+    /// </summary>
+    private static readonly FilePickerFileType YamlFiles = new FilePickerFileType("YAML")
+    {
+        Patterns = ["*.yml", "*.yaml"],
+    };
+
+    /// <summary>
+    /// The TOML files Open and Save As offer (PRD PLAIN-6).
+    /// </summary>
+    private static readonly FilePickerFileType TomlFiles = new FilePickerFileType("TOML")
+    {
+        Patterns = ["*.toml"],
+    };
+
+    /// <summary>
     /// The files the Image button's dialog offers: the image types Markpad saves as attachments.
     /// </summary>
     private static readonly FilePickerFileType ImageFiles = new FilePickerFileType("Images")
@@ -111,7 +127,7 @@ internal sealed class FilePickers
         {
             Title = "Open",
             AllowMultiple = false,
-            FileTypeFilter = [MarkdownFiles, FilePickerFileTypes.All],
+            FileTypeFilter = [MarkdownFiles, YamlFiles, TomlFiles, FilePickerFileTypes.All],
         };
         string? path = await this.PickFileAsync(options, folder: null).ConfigureAwait(true);
         return path is null ? null : new DocumentLocation(path);
@@ -141,7 +157,8 @@ internal sealed class FilePickers
             Title = "Save As",
             SuggestedFileName = suggestedName,
             DefaultExtension = "md",
-            FileTypeChoices = [MarkdownFiles, FilePickerFileTypes.TextPlain, FilePickerFileTypes.All],
+            FileTypeChoices =
+                [MarkdownFiles, FilePickerFileTypes.TextPlain, YamlFiles, TomlFiles, FilePickerFileTypes.All],
             ShowOverwritePrompt = true,
         };
         (string? path, _) = await this.PickTargetAsync(options, folder).ConfigureAwait(true);

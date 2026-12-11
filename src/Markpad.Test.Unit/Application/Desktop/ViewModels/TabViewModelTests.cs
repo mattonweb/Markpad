@@ -8,7 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
 /// Contains unit tests for verifying how <see cref="TabViewModel"/> names a tab and the status bar's switch between
-/// Markdown and plain text (PRD PLAIN-2).
+/// a file's own kind and plain text (PRD PLAIN-2, PLAIN-6).
 /// </summary>
 [TestClass]
 public sealed class TabViewModelTests
@@ -27,6 +27,7 @@ public sealed class TabViewModelTests
     [DataRow(@"C:\garden\plan.md", TabMode.PlainText, "plan.md")]
     [DataRow(@"C:\garden\notes.txt", TabMode.PlainText, "notes.txt")]
     [DataRow(@"C:\garden\notes.txt", TabMode.Read, "notes.txt")]
+    [DataRow(@"C:\garden\beds.yaml", TabMode.Yaml, "beds.yaml")]
     public void Title_FileAndMode_NamesTheTab(string path, TabMode mode, string expected)
     {
         // Arrange (Given)
@@ -63,6 +64,45 @@ public sealed class TabViewModelTests
             "Show as Markdown",
             tab.KindTip,
             "The switch's tip should say clicking shows it as Markdown.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that the switch names a data file's tab by its kind, offers plain text, and offers the
+    /// file's own kind back once it shows as plain text, never Markdown.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <param name="mode">How its tab shows it.</param>
+    /// <param name="expectedName">The switch's name.</param>
+    /// <param name="expectedTip">The switch's tip.</param>
+    [TestMethod]
+    [DataRow(@"C:\garden\beds.yaml", TabMode.Yaml, "YAML", "Show as plain text")]
+    [DataRow(@"C:\garden\beds.yml", TabMode.PlainText, "Plain text", "Show as YAML")]
+    [DataRow(@"C:\garden\greenhouse.toml", TabMode.Toml, "TOML", "Show as plain text")]
+    [DataRow(@"C:\garden\greenhouse.toml", TabMode.PlainText, "Plain text", "Show as TOML")]
+    public void KindName_DataFileTab_OffersItsOwnKind(
+        string path,
+        TabMode mode,
+        string expectedName,
+        string expectedTip)
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+
+        // Act (When)
+        TabViewModel tab = strip.Add(Snapshot(new TabId(Guid.NewGuid()), path, mode));
+
+        // Assert (Then)
+        Assert.AreEqual(
+            expectedName,
+            tab.KindName,
+            "The switch should name how the tab is shown.");
+        Assert.AreEqual(
+            expectedTip,
+            tab.KindTip,
+            "The switch's tip should offer plain text, or the file's own kind.");
+        Assert.IsFalse(
+            tab.IsMarkdown,
+            "Reading and exporting as Markdown should not be offered for a data file.");
     }
 
     /// <summary>
