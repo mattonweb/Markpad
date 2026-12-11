@@ -28,19 +28,14 @@ internal sealed class WindowsOpenDialog : IOpenDialog
     internal const uint ManyFiles = 0x200;
 
     /// <summary>
+    /// <c>HRESULT_FROM_WIN32(ERROR_CANCELLED)</c>: the dialog was closed without a file.
+    /// </summary>
+    internal const int Cancelled = unchecked((int)0x800704C7);
+
+    /// <summary>
     /// <c>CLSID_FileOpenDialog</c>.
     /// </summary>
     private static readonly Guid DialogClass = new Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7");
-
-    /// <summary>
-    /// <c>HRESULT_FROM_WIN32(ERROR_CANCELLED)</c>: the dialog was closed without a file.
-    /// </summary>
-    private static readonly int Cancelled = unchecked((int)0x800704C7);
-
-    /// <summary>
-    /// <c>SIGDN_FILESYSPATH</c>: a shell item's name as a file-system path.
-    /// </summary>
-    private static readonly uint FileSystemPath = 0x80058000;
 
     /// <summary>
     /// The file types offered, Markdown first, as Avalonia's dialog offered them.
@@ -144,29 +139,11 @@ internal sealed class WindowsOpenDialog : IOpenDialog
         dialog.GetResult(out IShellItem item);
         try
         {
-            return OpenDialogResult.Chose(new ChosenFile(PathOf(item)));
+            return OpenDialogResult.Chose(new ChosenFile(ShellItems.PathOf(item)));
         }
         finally
         {
             Marshal.FinalReleaseComObject(item);
-        }
-    }
-
-    /// <summary>
-    /// Reads a shell item's file-system path.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <returns>The path.</returns>
-    private static string PathOf(IShellItem item)
-    {
-        item.GetDisplayName(FileSystemPath, out IntPtr name);
-        try
-        {
-            return Marshal.PtrToStringUni(name) ?? string.Empty;
-        }
-        finally
-        {
-            Marshal.FreeCoTaskMem(name);
         }
     }
 

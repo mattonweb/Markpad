@@ -79,7 +79,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     public MainWindow()
     {
         this.InitializeComponent();
-        this._pickers = new FilePickers(this.StorageProvider);
+        this._pickers = new FilePickers(this);
         TabDragging.Attach(this.Tabs);
         this.Tabs.AddHandler(PointerReleasedEvent, this.OnTabReleased, RoutingStrategies.Bubble, true);
         TabListMenu.Attach(this.TabListButton);
@@ -141,6 +141,16 @@ internal sealed partial class MainWindow : Window, IWindowServices
     {
         ArgumentNullException.ThrowIfNull(dialog);
         this._openDialog = dialog;
+    }
+
+    /// <summary>
+    /// Shows Windows' Save dialog from now on in place of Avalonia's, for Save As and the exports, so hidden folders
+    /// show (PRD OPEN-12).
+    /// </summary>
+    /// <param name="dialog">The dialog.</param>
+    public void UseSaveDialog(ISaveDialog dialog)
+    {
+        this._pickers.UseSaveDialog(dialog);
     }
 
     /// <inheritdoc/>

@@ -4,8 +4,8 @@ using System;
 using System.Runtime.InteropServices;
 
 /// <summary>
-/// Windows' <c>IFileDialog</c>, through the methods the Open dialog calls. A COM interface's methods are called by
-/// their place in its table, so the ones Markpad does not call keep their places with untyped arguments.
+/// Windows' <c>IFileDialog</c>, through the methods the Open and Save dialogs call. A COM interface's methods are
+/// called by their place in its table, so the ones Markpad does not call keep their places with untyped arguments.
 /// </summary>
 [ComImport]
 [Guid("42f85136-db7e-439c-85f1-e4075d135fc8")]
@@ -28,15 +28,15 @@ internal interface IFileDialog
     void SetFileTypes(uint count, [MarshalAs(UnmanagedType.LPArray)] FileTypeFilter[] types);
 
     /// <summary>
-    /// Keeps <c>SetFileTypeIndex</c>'s place.
+    /// Chooses one of the file types offered.
     /// </summary>
-    /// <param name="index">Unused.</param>
+    /// <param name="index">The type's place among them, counted from 1.</param>
     void SetFileTypeIndex(uint index);
 
     /// <summary>
-    /// Keeps <c>GetFileTypeIndex</c>'s place.
+    /// Gets the file type chosen.
     /// </summary>
-    /// <param name="index">Unused.</param>
+    /// <param name="index">The type's place among those offered, counted from 1.</param>
     void GetFileTypeIndex(out uint index);
 
     /// <summary>
@@ -71,10 +71,10 @@ internal interface IFileDialog
     void SetDefaultFolder(IntPtr item);
 
     /// <summary>
-    /// Keeps <c>SetFolder</c>'s place.
+    /// Sets the folder the dialog opens in.
     /// </summary>
-    /// <param name="item">Unused.</param>
-    void SetFolder(IntPtr item);
+    /// <param name="item">The folder, as a shell item.</param>
+    void SetFolder(IShellItem item);
 
     /// <summary>
     /// Keeps <c>GetFolder</c>'s place.
@@ -89,10 +89,10 @@ internal interface IFileDialog
     void GetCurrentSelection(out IntPtr item);
 
     /// <summary>
-    /// Keeps <c>SetFileName</c>'s place.
+    /// Sets the file's name the dialog suggests.
     /// </summary>
-    /// <param name="name">Unused.</param>
-    void SetFileName(IntPtr name);
+    /// <param name="name">The name.</param>
+    void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string name);
 
     /// <summary>
     /// Keeps <c>GetFileName</c>'s place.
@@ -123,4 +123,17 @@ internal interface IFileDialog
     /// </summary>
     /// <param name="item">The file, as a shell item.</param>
     void GetResult(out IShellItem item);
+
+    /// <summary>
+    /// Keeps <c>AddPlace</c>'s place.
+    /// </summary>
+    /// <param name="item">Unused: the place.</param>
+    /// <param name="where">Unused: where it is listed.</param>
+    void AddPlace(IntPtr item, int where);
+
+    /// <summary>
+    /// Sets the extension, without its period, added to a name typed without one.
+    /// </summary>
+    /// <param name="extension">The extension.</param>
+    void SetDefaultExtension([MarshalAs(UnmanagedType.LPWStr)] string extension);
 }

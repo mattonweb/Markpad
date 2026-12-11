@@ -276,6 +276,7 @@ internal sealed partial class App : Avalonia.Application
         if (OperatingSystem.IsWindows())
         {
             window.UseOpenDialog(services.GetRequiredService<IOpenDialog>());
+            window.UseSaveDialog(services.GetRequiredService<ISaveDialog>());
             JoinWindows(services, started, window, viewModel);
         }
 

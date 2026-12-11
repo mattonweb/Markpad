@@ -4,8 +4,8 @@ using System;
 using System.Runtime.InteropServices;
 
 /// <summary>
-/// The Windows functions the shell adapter calls. Every argument is a number or a handle, so nothing is marshalled,
-/// and the classic declaration needs no unsafe code, which the source-generated one would.
+/// The Windows functions the shell adapter calls. The classic declaration needs no unsafe code, which the
+/// source-generated one would, and it alone can hand back a COM interface.
 /// </summary>
 internal static class NativeMethods
 {
@@ -58,4 +58,19 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     public static extern int AllowSetForegroundWindow(int processId);
+
+    /// <summary>
+    /// Makes the shell item of a path, here a folder the Save dialog opens in.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <param name="context">Unused: the binding context.</param>
+    /// <param name="interfaceId">The interface asked for, <c>IShellItem</c>.</param>
+    /// <param name="item">The item.</param>
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    public static extern void SHCreateItemFromParsingName(
+        string path,
+        IntPtr context,
+        [MarshalAs(UnmanagedType.LPStruct)] Guid interfaceId,
+        out IShellItem item);
 }

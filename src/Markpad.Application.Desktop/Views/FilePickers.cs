@@ -4,9 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Shell.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Orchestrator.Export.Contracts;
@@ -66,25 +68,40 @@ internal sealed class FilePickers
     };
 
     /// <summary>
-    /// The window's storage, which shows the dialogs.
+    /// The window, which shows Avalonia's dialogs and owns Windows' Save dialog.
     /// </summary>
-    private readonly IStorageProvider _storage;
+    private readonly TopLevel _window;
+
+    /// <summary>
+    /// Windows' Save dialog, which shows hidden folders; <see langword="null"/> on Linux, where Avalonia's is shown.
+    /// </summary>
+    private ISaveDialog? _saveDialog;
 
     #region Constructors
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FilePickers"/> class.
     /// </summary>
-    /// <param name="storage">The window's storage, which shows the dialogs.</param>
-    public FilePickers(IStorageProvider storage)
+    /// <param name="window">The window, which shows Avalonia's dialogs and owns Windows' Save dialog.</param>
+    public FilePickers(TopLevel window)
     {
-        ArgumentNullException.ThrowIfNull(storage);
-        this._storage = storage;
+        ArgumentNullException.ThrowIfNull(window);
+        this._window = window;
     }
 
     #endregion Constructors
 
     #region Public Methods
+
+    /// <summary>
+    /// Shows Windows' Save dialog from now on in place of Avalonia's, so hidden folders show (PRD OPEN-12).
+    /// </summary>
+    /// <param name="dialog">The dialog.</param>
+    public void UseSaveDialog(ISaveDialog dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        this._saveDialog = dialog;
+    }
 
     /// <inheritdoc cref="IWindowServices.PickDocumentAsync"/>
     public async Task<DocumentLocation?> PickDocumentAsync()
@@ -95,7 +112,7 @@ internal sealed class FilePickers
             AllowMultiple = false,
             FileTypeFilter = [MarkdownFiles, FilePickerFileTypes.All],
         };
-        IReadOnlyList<IStorageFile> files = await this._storage
+        IReadOnlyList<IStorageFile> files = await this._window.StorageProvider
             .OpenFilePickerAsync(options)
             .ConfigureAwait(true);
         string? path = files.Count == 0 ? null : files[0].TryGetLocalPath();
@@ -109,20 +126,12 @@ internal sealed class FilePickers
         {
             Title = "Export as HTML",
             SuggestedFileName = suggestedName,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await this._storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
             DefaultExtension = "html",
             FileTypeChoices = [SingleFilePage, FolderPage],
             ShowOverwritePrompt = true,
         };
-        SaveFilePickerResult result = await this._storage
-            .SaveFilePickerWithResultAsync(options)
-            .ConfigureAwait(true);
-        string? path = result.File?.TryGetLocalPath();
-        ExportForm form = result.SelectedFileType?.Name == FolderPage.Name
-            ? ExportForm.FileAndFolder
-            : ExportForm.SingleFile;
+        (string? path, FilePickerFileType? type) = await this.PickTargetAsync(options, folder).ConfigureAwait(true);
+        ExportForm form = type?.Name == FolderPage.Name ? ExportForm.FileAndFolder : ExportForm.SingleFile;
         return path is null ? null : new ExportTarget { Path = new DocumentPath(path), Form = form };
     }
 
@@ -133,15 +142,11 @@ internal sealed class FilePickers
         {
             Title = "Save As",
             SuggestedFileName = suggestedName,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await this._storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
             DefaultExtension = "md",
             FileTypeChoices = [MarkdownFiles, FilePickerFileTypes.TextPlain, FilePickerFileTypes.All],
             ShowOverwritePrompt = true,
         };
-        IStorageFile? file = await this._storage.SaveFilePickerAsync(options).ConfigureAwait(true);
-        string? path = file?.TryGetLocalPath();
+        (string? path, _) = await this.PickTargetAsync(options, folder).ConfigureAwait(true);
         return path is null ? null : new DocumentPath(path);
     }
 
@@ -152,33 +157,28 @@ internal sealed class FilePickers
         {
             Title = "Export as PDF",
             SuggestedFileName = suggestedName,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await this._storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
             DefaultExtension = "pdf",
             FileTypeChoices = [FilePickerFileTypes.Pdf],
             ShowOverwritePrompt = true,
         };
-        IStorageFile? file = await this._storage.SaveFilePickerAsync(options).ConfigureAwait(true);
-        string? path = file?.TryGetLocalPath();
+        (string? path, _) = await this.PickTargetAsync(options, folder).ConfigureAwait(true);
         return path is null ? null : new DocumentPath(path);
     }
 
     /// <inheritdoc cref="IWindowServices.PickImageAsync"/>
     public async Task<DocumentPath?> PickImageAsync(string? folder)
     {
+        IStorageProvider storage = this._window.StorageProvider;
         FilePickerOpenOptions options = new FilePickerOpenOptions
         {
             Title = "Insert image",
             AllowMultiple = false,
             SuggestedStartLocation = folder is null
                 ? null
-                : await this._storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
+                : await storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
             FileTypeFilter = [ImageFiles],
         };
-        IReadOnlyList<IStorageFile> files = await this._storage
-            .OpenFilePickerAsync(options)
-            .ConfigureAwait(true);
+        IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(options).ConfigureAwait(true);
         return files.Count > 0 && files[0].TryGetLocalPath() is { } path && Path.IsPathFullyQualified(path)
             ? new DocumentPath(path)
             : null;
@@ -192,17 +192,57 @@ internal sealed class FilePickers
         {
             Title = png ? "Save diagram as PNG" : "Save diagram as SVG",
             SuggestedFileName = suggestedName,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await this._storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
             DefaultExtension = png ? "png" : "svg",
             FileTypeChoices = [png ? PngImage : SvgImage],
             ShowOverwritePrompt = true,
         };
-        IStorageFile? file = await this._storage.SaveFilePickerAsync(options).ConfigureAwait(true);
-        string? path = file?.TryGetLocalPath();
+        (string? path, _) = await this.PickTargetAsync(options, folder).ConfigureAwait(true);
         return path is null ? null : new DocumentPath(path);
     }
 
     #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Shows Windows' Save dialog, or Avalonia's when it cannot be shown or on Linux.
+    /// </summary>
+    /// <param name="options">What the dialog shows, but for the folder it opens in.</param>
+    /// <param name="folder">The folder it opens in, or <see langword="null"/> for the one last used.</param>
+    /// <returns>The path and type chosen; no path when the dialog was cancelled.</returns>
+    private async Task<(string? Path, FilePickerFileType? Type)> PickTargetAsync(
+        FilePickerSaveOptions options,
+        string? folder)
+    {
+        (bool shown, string? path, FilePickerFileType? type) = this.PickTargetInWindows(options, folder);
+        if (shown)
+        {
+            return (path, type);
+        }
+
+        IStorageProvider storage = this._window.StorageProvider;
+        options.SuggestedStartLocation = folder is null
+            ? null
+            : await storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true);
+        SaveFilePickerResult result = await storage.SaveFilePickerWithResultAsync(options).ConfigureAwait(true);
+        return (result.File?.TryGetLocalPath(), result.SelectedFileType);
+    }
+
+    /// <summary>
+    /// Shows Windows' Save dialog, on Windows, once the window has a handle to own it.
+    /// </summary>
+    /// <param name="options">What the dialog shows, but for the folder it opens in.</param>
+    /// <param name="folder">The folder it opens in, or <see langword="null"/> for the one Windows remembers.</param>
+    /// <returns>Whether it was shown, and the path and type chosen.</returns>
+    private (bool Shown, string? Path, FilePickerFileType? Type) PickTargetInWindows(
+        FilePickerSaveOptions options,
+        string? folder)
+    {
+        return OperatingSystem.IsWindows() && this._saveDialog is { } dialog
+            && this._window.TryGetPlatformHandle() is { } handle
+            ? WindowsSavePicker.Pick(dialog, new OwnerWindow(handle.Handle), options, folder)
+            : (false, null, null);
+    }
+
+    #endregion Private Methods
 }

@@ -731,7 +731,8 @@ for PRD SESS-9.
 
 The File > Open dialog shows hidden items, so folders such as `.claude` and `.github` are visible even when they
 carry the hidden attribute (PRD OPEN-12). Avalonia's storage provider cannot ask for that, as spike 2 found, so on
-Windows `Adapter.Shell` shows the Windows dialog itself (`IOpenDialog`, section 12.22).
+Windows `Adapter.Shell` shows the Windows dialog itself (`IOpenDialog`, section 12.22). Save As, the exports and
+saving a diagram do the same (`ISaveDialog`, section 12.24).
 
 This is the one project with Windows-only code, marked `[SupportedOSPlatform("windows")]`. The Linux build leaves
 it out (section 12.11); a later phase may add a Linux or macOS implementation of the same contracts. On macOS, a
@@ -1805,7 +1806,8 @@ or package was added.
   drive C: listed `ProgramData`, `Users` listed `Default`, and the user's folder listed `AppData`, all hidden; a note
   in a folder with the hidden attribute opened in a new tab, and Cancel closed the dialog with no file and no second
   dialog.
-- **Not built yet:** hidden items in the Save As dialog, which Windows shows by File Explorer's setting.
+- **Not built yet:** hidden items in the Save As dialog, which Windows shows by File Explorer's setting. Built later
+  the same day, for every save dialog (section 12.24).
 
 ### 12.23 Previews of linked notes
 
@@ -1850,6 +1852,28 @@ for them; they follow Obsidian's page preview. No project or package was added.
   previewed note with the cursor on its Storage heading; and the shown note's own link still opened its note at the
   heading it names.
 - **Not built yet:** a preview of a heading in the same document; and previews inside a preview.
+
+### 12.24 Hidden folders in the save dialogs
+
+Section 12.22 left the Save As dialog showing hidden items only by File Explorer's setting, and Matt asked on
+2026-12-11 for every save dialog to show them, as Open does. No project or package was added.
+
+- **Every save dialog is Windows' own on Windows,** with `FOS_FORCESHOWHIDDEN` set: Save As, Export as HTML, Export
+  as PDF, and saving a diagram as PNG or SVG. `ISaveDialog` in `Adapter.Shell` creates `FileSaveDialog` through COM
+  and takes a `SaveDialogRequest`: the title, the file types, the name suggested, the folder it opens in, and the
+  extension added to a name typed without one. It asks before replacing a file, and hands back the file and the type
+  chosen, so Export as HTML still tells a single file from one with a folder.
+- **The window describes each dialog once,** as Avalonia's save options. `FilePickers` hands them to
+  `WindowsSavePicker`, which turns them into a request and the answer back into Avalonia's file type. If the dialog
+  cannot be made, the adapter logs a warning and the window shows Avalonia's dialog with the same options, as on
+  Linux, where nothing changed.
+- **Tested:** unit tests cover the dialog's options, the file type it reads back, and how the window's options become
+  a request and the answer comes back; the dialog itself needs a screen.
+- **Tried in the app** on invented notes: Save As opened in the note's folder with its name suggested and listed a
+  folder with the hidden attribute, and the note saved into it; Export as HTML, with "Web page, with a folder"
+  chosen, wrote the page and its folder there; and a cancelled Export as PDF closed with no file and no second
+  dialog. Saving a diagram goes through the same code and was not tried by hand.
+- **Not built yet:** hidden items in Insert image's dialog, an Open dialog that still uses Avalonia's.
 
 ## 13. Dependencies
 
