@@ -22,6 +22,11 @@ public sealed record RenderedDocument
     required public OutlineHeading[] Outline { get; init; }
 
     /// <summary>
+    /// Gets the blocks an identifier names, written <c>^id</c>, in document order, so a link to one can be followed.
+    /// </summary>
+    public AnchoredBlock[] Blocks { get; init; } = [];
+
+    /// <summary>
     /// Gets the top-level front matter properties, in document order. Empty when there is no front matter or it is
     /// not a YAML mapping.
     /// </summary>

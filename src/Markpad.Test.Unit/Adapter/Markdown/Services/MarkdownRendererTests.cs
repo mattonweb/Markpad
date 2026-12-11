@@ -367,6 +367,30 @@ public sealed class MarkdownRendererTests
             $"A 100 KB document took {fastest.TotalMilliseconds} ms at best over five runs; the ceiling is 1 second.");
     }
 
+    /// <summary>
+    /// Unit test to verify that each block an identifier names is listed with its anchor and where it starts: a list
+    /// item's start for an identifier in a list item, and that a caret elsewhere names nothing.
+    /// </summary>
+    [TestMethod]
+    public void Render_BlockIdentifiers_ListsAnchoredBlocks()
+    {
+        // Arrange (Given)
+        MarkdownSource source = new MarkdownSource("# Beds\n\n- Bed A holds beans ^bed-a\n- Bed B\n\nWater at dusk ^dusk\n\n2^3\n");
+
+        // Act (When)
+        RenderedDocument document = this.Render(source);
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                new AnchoredBlock { Anchor = new HeadingAnchor("^bed-a"), Position = new SourceOffset(8) },
+                new AnchoredBlock { Anchor = new HeadingAnchor("^dusk"), Position = new SourceOffset(44) },
+            },
+            document.Blocks,
+            "Each named block should be listed with its anchor and start.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods

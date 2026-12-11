@@ -28,6 +28,11 @@ public sealed record LivePreviewMap
     required public OutlineHeading[] Outline { get; init; }
 
     /// <summary>
+    /// Gets the blocks an identifier names, written <c>^id</c>, in document order, so a link to one can be followed.
+    /// </summary>
+    public AnchoredBlock[] Blocks { get; init; } = [];
+
+    /// <summary>
     /// Gets each distinct link address the mapped text holds, resolved, so a Ctrl+click can be followed.
     /// </summary>
     required public DocumentLink[] Links { get; init; }

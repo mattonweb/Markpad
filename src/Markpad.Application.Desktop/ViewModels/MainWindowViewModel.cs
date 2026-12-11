@@ -86,7 +86,7 @@ internal sealed class MainWindowViewModel : ObservableObject
                 this.OnMapped,
                 presenter.PageModeOf),
             Saver = new TabSaver(workspace, window),
-            Links = new LinkFollower(window, this.OpenLinkedFileAsync, this.Outline.RevealAnchor),
+            Links = new LinkFollower(window, this.OpenLinkedFileAsync, this.Reveal),
             Exporter = documents.Exporter,
             Settings = documents.Settings,
         };
@@ -308,7 +308,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         PageMode mode = this._parts.Presenter.PageModeOf(snapshot);
         this.NoticeBar.Show(Notices.Shown(snapshot, mode, shown?.Outcome), snapshot.Disk == DiskState.ChangedOnDisk);
         this.Outline.Show(shown?.Outline ?? []);
-        this._parts.Links.RevealAwaited(snapshot.Path, shown?.Outline ?? []);
+        this._parts.Links.Show(snapshot.Path, shown?.Outline ?? [], shown?.Blocks ?? []);
         if (mode == PageMode.LivePreview)
         {
             // The page drops a tab's map when it takes the tab's text again or switches its mode.
@@ -332,7 +332,7 @@ internal sealed class MainWindowViewModel : ObservableObject
 
         this._links = map.Links;
         this.Outline.Refresh(map.Outline);
-        this._parts.Links.RevealAwaited(snapshot.Path, map.Outline);
+        this._parts.Links.Show(snapshot.Path, map.Outline, map.Blocks);
         if (map.Outcome == RenderOutcome.NestedTooDeeply)
         {
             this.NoticeBar.Show(Notices.Shown(snapshot, PageMode.LivePreview, map.Outcome));

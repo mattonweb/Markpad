@@ -1150,9 +1150,10 @@ not in the window. Where it differs from section 4.2 and the sections above:
   or `.markdown`. A name with a drive, or a character Windows refuses, stays unresolved. An unresolved link keeps the
   written name as its address, and Ctrl+click on it says it was not found. A link to a note on another drive, which
   only a junction makes, gets a `file:` address that the sanitizer drops.
-- **Headings and blocks.** `[[Note#Heading]]` addresses the heading by its GitHub anchor. Following it opened the note
-  without scrolling to the heading until 2026-12-10 (section 12.19). `[[#Heading]]` in the same document moves to the heading in both modes;
-  Live Preview finds it through the outline, so a footnote or block anchor there gives a notice instead. `^id` gives
+- **Headings and blocks.** `[[Note#Heading]]` addresses the heading by its GitHub anchor. Following it opened the
+  note without scrolling to the heading until 2026-12-10 (section 12.19). `[[#Heading]]` in the same document moves to
+  the heading in both modes; Live Preview finds it among the headings, so a footnote anchor there gives a notice
+  instead, as a block anchor did until 2026-12-10 (section 12.19). `^id` gives
   its block the `id` `^id`; in a list item the item takes it, and in a heading it stays text, so a heading keeps its
   anchor. A heading holding a tag or a wikilink gets its anchor again after parsing, since Markdig's identifiers leave
   out inlines they do not know.
@@ -1684,18 +1685,31 @@ host as the same address, in Read mode and Live Preview. No project or package w
 - **The resolved link keeps its heading.** `DocumentLink` has an `Anchor`, the percent-decoded text after the `#` of a
   link to a Markdown file, which `LinkReader` fills in.
 - **The host scrolls once the headings are in.** `LinkFollower` opens the note and remembers the link; each time the
-  shown tab's headings change, the window hands them to `LinkFollower.RevealAwaited`, which scrolls to the heading
-  through the outline, as a `#heading` link does, when the shown file is the linked one and has headings. A Read
+  shown tab's headings change, the window hands them to `LinkFollower.Show` (named `RevealAwaited` until the change
+  below), which scrolls to the heading, as a `#heading` link does, when the shown file is the linked one and has
+  headings. A Read
   mode tab has them when it is shown; a Live Preview tab is shown with none and gets them with its first map. Any
   other link followed forgets it.
 - **A heading the note does not have opens the note at the top**, with no notice, as Obsidian does.
 - **Not built yet:** a link to a heading in the shown note written with its own file name, such as
   `[x](Plan.md#y)` inside `Plan.md`: the tab is already shown, so no headings arrive, and the link only opens the
-  note. A link to a block, `[[Note#^id]]`, opens the note at the top.
+  note. A link to a block, `[[Note#^id]]`, opens the note at the top. Both were built the same day, below.
 - **Tried in the app:** on an invented two-note vault, Ctrl+click in Live Preview on `[[Seed list#Sowing dates]]`, and
   on the same heading's Markdown link, each opened "Seed list" in a new tab with "## Sowing dates" in view, which
   before the change opened at the top. With "Seed list" already open in Read mode at the top, the wikilink selected
   its tab and scrolled the heading into view.
+- **Added later on 2026-12-10: the shown note by its file name, and blocks.** `LinkFollower` now keeps what a link
+  can reach in the shown tab, its headings and the blocks a `^id` names (`LinkTargets`), which the window hands it
+  with each render and map, so it scrolls itself through the window's reveal rather than through the outline, whose
+  `RevealAnchor` went. A link to a heading or block in the shown file, written with the file's own name, scrolls at
+  once without opening the file again, and says when the file has no such anchor. The Markdown adapter lists each
+  block an identifier names, with where it starts, as `Blocks` beside the outline in `RenderedDocument` and
+  `LivePreviewMap` (`AnchoredBlock`, read in `OutlineReader`); a list item's identifier gives the item's start. So
+  `[[Note#^id]]` opens the note at the block, even in a note with no headings, and `[[#^id]]` in Live Preview,
+  which gave a notice, scrolls to the block. In Read mode a block inside a list scrolls to its list, since a reveal
+  goes to the top-level block that holds the place. In an invented vault, in Live Preview, a link to `Plan.md`'s own
+  heading inside `Plan.md`, `[[#^tail]]`, and `[[Seed list#^bed-a]]` each scrolled to the heading or block, the
+  last in a new tab and again in an open Read mode tab, where the item went from 2960 to 508 pixels down.
 
 ### 12.20 The page's errors in the log
 

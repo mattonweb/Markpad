@@ -93,6 +93,7 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
             Outcome = RenderOutcome.Rendered,
             Body = body.Html,
             Outline = OutlineReader.Read(document),
+            Blocks = OutlineReader.ReadBlocks(document),
             Properties = properties.Properties,
             Links = body.Links,
             Images = body.Images,

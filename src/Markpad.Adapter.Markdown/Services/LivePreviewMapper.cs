@@ -172,6 +172,7 @@ internal sealed class LivePreviewMapper : ILivePreviewMapper
             Covered = scope.Covered,
             Entries = entries,
             Outline = OutlineReader.Read(document),
+            Blocks = OutlineReader.ReadBlocks(document),
             Links = this.ResolveLinks(entries, scope),
             Images = images,
         };
