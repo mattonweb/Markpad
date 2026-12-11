@@ -54,6 +54,14 @@ internal interface IDocumentPage
     Task RevealAsync(TabId tab, SourceOffset position);
 
     /// <summary>
+    /// Answers the page's request for a link's preview.
+    /// </summary>
+    /// <param name="request">The request answered.</param>
+    /// <param name="preview">The preview, or <see langword="null"/> when the link has none.</param>
+    /// <returns>A task that completes when the page has it.</returns>
+    Task ShowLinkPreviewAsync(PreviewRequest request, LinkPreview? preview);
+
+    /// <summary>
     /// Hands the page a tab's whole text, for a tab it does not hold yet or one whose text the host replaced.
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>

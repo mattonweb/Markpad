@@ -34,6 +34,11 @@ internal sealed record WindowParts
     required public LinkFollower Links { get; init; }
 
     /// <summary>
+    /// Gets what answers the page when the pointer rests on a link.
+    /// </summary>
+    required public LinkPreviewer Previews { get; init; }
+
+    /// <summary>
     /// Gets what exports the selected tab to HTML.
     /// </summary>
     required public DocumentExporter Exporter { get; init; }

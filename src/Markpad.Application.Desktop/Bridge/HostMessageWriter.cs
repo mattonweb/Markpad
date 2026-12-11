@@ -129,6 +129,25 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
+    /// Writes the answer to a request for a link's preview: the note's name, its HTML and the anchor to scroll to,
+    /// or an empty body when the link has no preview, so the page shows none.
+    /// </summary>
+    /// <param name="request">The request answered.</param>
+    /// <param name="preview">The preview, or <see langword="null"/> for none.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string LinkPreview(PreviewRequest request, LinkPreview? preview)
+    {
+        return Script(writer =>
+        {
+            writer.WriteString("type", "linkPreview");
+            writer.WriteNumber("request", request.Value);
+            writer.WriteString("title", preview?.Title ?? string.Empty);
+            writer.WriteString("anchor", preview?.Anchor?.Value ?? string.Empty);
+            writer.WriteString("body", preview?.Body.Value ?? string.Empty);
+        });
+    }
+
+    /// <summary>
     /// Writes a request to scroll a tab to the block holding a source offset.
     /// </summary>
     /// <param name="tab">The tab.</param>

@@ -107,6 +107,13 @@ internal static class PageMessageReader
                 new PageReady(),
             "linkActivated" =>
                 new LinkActivated { Tab = ReadTab(message), Address = new LinkAddress(ReadString(message, "href")) },
+            "previewLink" =>
+                new LinkPreviewRequested
+                {
+                    Tab = ReadTab(message),
+                    Address = new LinkAddress(ReadString(message, "href")),
+                    Request = new PreviewRequest(message.GetProperty("request").GetInt32()),
+                },
             "visibleRange" =>
                 new VisibleRange
                 {

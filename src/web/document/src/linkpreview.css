@@ -1,0 +1,70 @@
+/*
+  The preview of a linked note (linkpreview.ts): a card over the document, sized and placed by the script, holding the
+  note's name and the note as Read mode renders it. The note follows the document's zoom; the card itself does not,
+  so it stays where the script placed it.
+*/
+.markpad-link-preview {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #d1d9e0;
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
+
+.markpad-link-preview-title {
+  flex: none;
+  overflow: hidden;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 1px solid #d1d9e0;
+  background: transparent;
+  color: #0969da;
+  font: 600 13px 'Segoe UI', sans-serif;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.markpad-link-preview-title:hover,
+.markpad-link-preview-title:focus-visible {
+  background-color: #eff2f5;
+  outline: none;
+}
+
+.markpad-link-preview-body.markdown-body {
+  flex: auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 16px;
+  font-size: 14px;
+  zoom: var(--markpad-zoom, 1);
+}
+
+/* The note's own links lead from the linked note, not the shown one, so they are not followed from here. */
+.markpad-link-preview-body a {
+  cursor: default;
+}
+
+@media (prefers-color-scheme: dark) {
+  .markpad-link-preview {
+    border-color: #3d444d;
+    background-color: #212830;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+  }
+
+  .markpad-link-preview-title {
+    border-bottom-color: #3d444d;
+    color: #4493f8;
+  }
+
+  .markpad-link-preview-title:hover,
+  .markpad-link-preview-title:focus-visible {
+    background-color: #262c36;
+  }
+}

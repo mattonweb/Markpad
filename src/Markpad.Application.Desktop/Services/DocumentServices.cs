@@ -51,4 +51,9 @@ internal sealed record DocumentServices
     /// Gets what writes a link to a heading, which the outline copies.
     /// </summary>
     required public IHeadingLinkWriter HeadingLinks { get; init; }
+
+    /// <summary>
+    /// Gets what reads the note a link leads to, for its preview.
+    /// </summary>
+    required public INoteReader Notes { get; init; }
 }

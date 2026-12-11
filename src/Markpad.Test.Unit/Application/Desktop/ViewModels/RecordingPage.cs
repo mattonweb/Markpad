@@ -48,6 +48,11 @@ internal sealed class RecordingPage : IDocumentPage
     /// </summary>
     public List<(TabId Tab, string Markdown)> Images { get; } = [];
 
+    /// <summary>
+    /// Gets the answers to requests for link previews, in order.
+    /// </summary>
+    public List<(PreviewRequest Request, LinkPreview? Preview)> Previews { get; } = [];
+
     /// <inheritdoc/>
     public Task RunCommandAsync(TabId tab, FormatCommand command)
     {
@@ -73,6 +78,13 @@ internal sealed class RecordingPage : IDocumentPage
 
     /// <inheritdoc/>
     public Task RevealAsync(TabId tab, SourceOffset position) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task ShowLinkPreviewAsync(PreviewRequest request, LinkPreview? preview)
+    {
+        this.Previews.Add((request, preview));
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc/>
     public Task LoadAsync(TabSnapshot tab, PageMode mode) => Task.CompletedTask;

@@ -1,11 +1,9 @@
 namespace Markpad.Application.Desktop.Views;
 
 using System;
-using System.IO;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Platform;
 using Avalonia.Styling;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
@@ -125,10 +123,8 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
             this.ActualThemeVariantChanged += this.OnThemeChanged;
         }
 
-        this.Web.EnvironmentRequested += OnEnvironmentRequested;
+        PagePolicy.Apply(this.Web);
         this.Web.AdapterCreated += this.OnAdapterCreated;
-        this.Web.NavigationStarted += OnNavigationStarted;
-        this.Web.NewWindowRequested += OnNewWindowRequested;
         this.Web.WebMessageReceived += this.OnWebMessageReceived;
         this.Web.ProcessTerminated += this.OnProcessTerminated;
     }
@@ -196,6 +192,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     public async Task RevealAsync(TabId tab, SourceOffset position)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.Reveal(tab, position)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task ShowLinkPreviewAsync(PreviewRequest request, LinkPreview? preview)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.LinkPreview(request, preview)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
@@ -305,45 +307,6 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     #endregion Public Methods
 
     #region Private Methods
-
-    /// <summary>
-    /// Keeps WebView2's profile in Markpad's own folder under the user's local application data, never beside the
-    /// program, which a per-user install may not let it write.
-    /// </summary>
-    /// <param name="sender">The WebView.</param>
-    /// <param name="e">The environment's options.</param>
-    private static void OnEnvironmentRequested(object? sender, WebViewEnvironmentRequestedEventArgs e)
-    {
-        if (e is WindowsWebView2EnvironmentRequestedEventArgs windows)
-        {
-            string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            windows.UserDataFolder = Path.Combine(localData, "Markpad", "WebView2");
-        }
-
-#if DEBUG
-        e.EnableDevTools = true;
-#endif
-    }
-
-    /// <summary>
-    /// Cancels every navigation but to the page itself: links are the host's to open (docs/SDD.md section 4.3).
-    /// </summary>
-    /// <param name="sender">The WebView.</param>
-    /// <param name="e">The navigation.</param>
-    private static void OnNavigationStarted(object? sender, WebViewNavigationStartingEventArgs e)
-    {
-        e.Cancel = e.Request != PageAddresses.DocumentPage;
-    }
-
-    /// <summary>
-    /// Refuses every new window the page asks for.
-    /// </summary>
-    /// <param name="sender">The WebView.</param>
-    /// <param name="e">The request.</param>
-    private static void OnNewWindowRequested(object? sender, WebViewNewWindowRequestedEventArgs e)
-    {
-        e.Handled = true;
-    }
 
     /// <summary>
     /// Attaches the channel to the new native WebView, then loads the page.

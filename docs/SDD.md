@@ -1184,7 +1184,7 @@ not in the window. Where it differs from section 4.2 and the sections above:
   from the vault's folder. A folder outside the vault, or an `app.json` that cannot be read, means the vault's folder.
   Outside a vault the folder is `assets`, as before. The image is linked with a relative Markdown link, never a
   wikilink, whatever the vault's link setting.
-- **Not built yet:** hover previews of links, and what milestones 5 and 6
+- **Not built yet:** hover previews of links (built 2026-12-11, section 12.23), and what milestones 5 and 6
   left: the side view and reopening a closed tab. No test covers the index visiting a junction's
   folder once, since the fake file system has no junctions.
 
@@ -1796,6 +1796,41 @@ or package was added.
   in a folder with the hidden attribute opened in a new tab, and Cancel closed the dialog with no file and no second
   dialog.
 - **Not built yet:** hidden items in the Save As dialog, which Windows shows by File Explorer's setting.
+
+### 12.23 Previews of linked notes
+
+Section 12.7 left hover previews of links unbuilt, and Matt asked for them on 2026-12-11. The PRD has no requirement
+for them; they follow Obsidian's page preview. No project or package was added.
+
+- **When a preview shows:** in Read mode, after the pointer rests on a link for 400 ms; in Live Preview and Source,
+  only while Ctrl is held, as Ctrl+click follows a link there, so the pointer resting on text being edited shows
+  nothing. The page sees Ctrl go down only while it has the keyboard, so it also reads Ctrl from the pointer's moves.
+  Anchors in the same document and addresses with a scheme, such as `https:`, are never asked about.
+- **What has one:** a link the shown tab's newest render or map resolved to a Markdown note (`LinkKind.Document`), a
+  Markdown link or a wikilink alike. A web link, another file, or a note not found gets none, and nothing shows.
+- **The bridge:** the page sends `previewLink` with the address and a request number; the host answers
+  `linkPreview` with the same number, the note's name, the anchor and the HTML, or an empty body for none. The page
+  shows only the answer to its newest request, and only while the pointer is still on the link.
+- **The text:** `INoteReader` in `Orchestrator.Workspace` reads the note from the tab that holds it, unsaved changes
+  and all, or else from disk, and refuses a note over 1,048,576 characters, where a note embed stops. The
+  application's `LinkPreviewer` renders it from the note's own location, so its images and links resolve from its
+  folder, and its images are served through the same image tokens as the shown document's.
+- **The popup:** at most 480 by 360 pixels, under the link or above it when there is more room, inside the window.
+  It shows the note's name, which opens the note when clicked, over the note as Read mode renders it, math and
+  diagrams drawn, scrolled to the heading or block the link names. The note's text follows the document's zoom. It
+  closes when the pointer has been off both the link and the popup for 300 ms, on a click outside it, a key, a
+  scroll of the document, the window losing focus, or another tab showing. Scrolling inside it keeps it open.
+- **Room made:** `DocumentView` was at the 500-line ceiling, so the WebView's three policies (its profile folder,
+  navigation and new windows) moved unchanged to `Pages/PagePolicy.cs`. `MainWindowViewModel` stays at 498 lines;
+  the previewer is a window part of its own and reads the shown tab's links through a function.
+- **Tested:** unit tests cover the note reader, the previewer's answers, both bridge messages, which addresses the
+  page asks about, and where the popup goes.
+- **Tried in the app** on invented notes: in Live Preview a plain hover showed nothing and Ctrl showed the preview;
+  a wikilink to `#Beans` opened scrolled to the heading with its math drawn; a web link and a missing note showed
+  nothing; in Read mode a plain hover showed it, it stayed open while scrolled, and its title opened the note in a
+  new tab.
+- **Not built yet:** following the note's own links from inside the popup, which do nothing, since their addresses
+  lead from the linked note; a preview of a heading in the same document; and previews inside a preview.
 
 ## 13. Dependencies
 

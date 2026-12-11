@@ -27,6 +27,15 @@ export interface LinkActivatedMessage {
   readonly href: string;
 }
 
+/** The pointer rests on a link: asks for a preview of the note it leads to (docs/SDD.md section 12.23). */
+export interface PreviewLinkMessage {
+  readonly type: 'previewLink';
+  readonly tabId: TabId;
+  readonly href: string;
+  /** The request's number, which the answer carries. */
+  readonly request: number;
+}
+
 /** The source offsets of the first and last blocks in view, after the view settles. */
 export interface VisibleRangeMessage {
   readonly type: 'visibleRange';
@@ -170,6 +179,7 @@ export interface PageErrorMessage {
 export type PageMessage =
   | ReadyMessage
   | LinkActivatedMessage
+  | PreviewLinkMessage
   | VisibleRangeMessage
   | ShortcutMessage
   | ChangesMessage
@@ -191,6 +201,18 @@ export interface RenderedMessage {
   readonly type: 'rendered';
   readonly tabId: TabId;
   readonly version: number;
+  readonly body: string;
+}
+
+/**
+ * The answer to `previewLink`: the note's name, its rendered HTML, and the anchor of the heading or block to scroll
+ * to, empty for the top. An empty body means the link has no preview.
+ */
+export interface LinkPreviewMessage {
+  readonly type: 'linkPreview';
+  readonly request: number;
+  readonly title: string;
+  readonly anchor: string;
   readonly body: string;
 }
 
@@ -339,6 +361,7 @@ export type HostMessage =
   | PreferencesMessage
   | ZoomMessage
   | RenderedMessage
+  | LinkPreviewMessage
   | RevealMessage
   | LoadMessage
   | SelectMessage

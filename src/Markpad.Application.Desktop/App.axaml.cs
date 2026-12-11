@@ -227,6 +227,7 @@ internal sealed partial class App : Avalonia.Application
                 Settings = services.GetRequiredService<ISettingsStore>(),
                 Folders = services.GetRequiredService<IFolderReader>(),
                 HeadingLinks = services.GetRequiredService<IHeadingLinkWriter>(),
+                Notes = services.GetRequiredService<INoteReader>(),
             },
             window.Page,
             window,

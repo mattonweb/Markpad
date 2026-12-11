@@ -14,8 +14,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IWorkspace"/>, <see cref="IRecentFiles"/>, <see cref="IAttachments"/> and the services
-    /// behind them.
+    /// Registers <see cref="IWorkspace"/>, <see cref="IRecentFiles"/>, <see cref="IAttachments"/>,
+    /// <see cref="INoteReader"/> and the services behind them.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="options">The workspace's options.</param>
@@ -35,6 +35,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IRecentFiles>(provider => provider.GetRequiredService<RecentFiles>());
         services.AddSingleton<IWorkspace, Workspace>();
         services.AddSingleton<IAttachments, Attachments>();
+        services.AddSingleton<INoteReader, NoteReader>();
         return services;
     }
 }

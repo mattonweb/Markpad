@@ -23,6 +23,7 @@ import { formatCommands, type FormatCommand, type TableSize } from './formatting
 import { EmojiShortcodes } from './emoji';
 import { TabHeadings } from './headings';
 import { languageOptions } from './languages';
+import { LinkPreviews } from './linkpreview';
 import { preparePlainPrint, preparePrint } from './print';
 import { type DiagramFormat, showDiagram } from './diagramFiles';
 import { reportErrors } from './errors';
@@ -122,6 +123,12 @@ const editors = new EditorTabs(editorElement, {
   openPicture,
 });
 
+const previews = new LinkPreviews(view, editorElement, {
+  request: (href, request) => shownTab !== undefined && send({ type: 'previewLink', tabId: shownTab, href, request }),
+  draw: async (element) => (await renderReady).draw(element),
+  follow: followLink,
+});
+
 /**
  * Gets the table size a command message carries, which the toolbar's size picker chose.
  * @param message The message.
@@ -144,6 +151,9 @@ function receive(message: HostMessage): void {
       break;
     case 'zoom':
       document.documentElement.style.setProperty('--markpad-zoom', String(message.percent / 100));
+      break;
+    case 'linkPreview':
+      previews.show(message);
       break;
     case 'rendered':
       void show(message);
@@ -242,6 +252,7 @@ function prefer(message: PreferencesMessage): void {
  */
 function select(message: SelectMessage): void {
   viewer.close();
+  previews.close();
   readMode = message.mode === 'read';
   view.hidden = !readMode;
   editorElement.hidden = readMode;
