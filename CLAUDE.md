@@ -192,7 +192,7 @@ by the milestone that first needs it; add each here when it is created.
 ## Skills: reached by junction, owned by Matt
 
 `.claude/skills/` holds 5 Windows junctions, never copies, each gitignored. They point into the public
-[Signalbox](https://github.com/mattonweb/Signalbox) repository, cloned at `C:\Source\Signalbox`; its `REPO-SETUP.md`
+[Signalbox](https://github.com/mattonweb/Signalbox) repository, cloned at `C:\Workspace\code\signalbox`; its `REPO-SETUP.md`
 explains the mechanism.
 
 | Skill | What it governs |

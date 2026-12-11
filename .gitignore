@@ -439,22 +439,22 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
-# Shared skill reached by junction point from C:\Source\Signalbox\skills\code-software-standards (see REPO-SETUP.md in the Signalbox repo); never commit the junction
+# Shared skill reached by junction point from C:\Workspace\code\signalbox\skills\code-software-standards (see REPO-SETUP.md in the Signalbox repo); never commit the junction
 .claude/skills/code-software-standards/
 
-# Shared skill reached by junction point from C:\Source\Signalbox\skills\code-csharp-standards (see REPO-SETUP.md in the Signalbox repo); never commit the junction
+# Shared skill reached by junction point from C:\Workspace\code\signalbox\skills\code-csharp-standards (see REPO-SETUP.md in the Signalbox repo); never commit the junction
 .claude/skills/code-csharp-standards/
 
-# Shared skill reached by junction point from C:\Source\Signalbox\skills\code-csharp-mstest (see REPO-SETUP.md in the Signalbox repo); never commit the junction
+# Shared skill reached by junction point from C:\Workspace\code\signalbox\skills\code-csharp-mstest (see REPO-SETUP.md in the Signalbox repo); never commit the junction
 .claude/skills/code-csharp-mstest/
 
-# Shared skill reached by junction point from C:\Source\Signalbox\skills\devops-git-conventions (see REPO-SETUP.md in the Signalbox repo); never commit the junction
+# Shared skill reached by junction point from C:\Workspace\code\signalbox\skills\devops-git-conventions (see REPO-SETUP.md in the Signalbox repo); never commit the junction
 .claude/skills/devops-git-conventions/
 
-# Shared hook reached by junction point from C:\Source\Signalbox\tools\git-guardrail (see REPO-SETUP.md in the Signalbox repo); never commit the junction
+# Shared hook reached by junction point from C:\Workspace\code\signalbox\tools\git-guardrail (see REPO-SETUP.md in the Signalbox repo); never commit the junction
 .claude/hooks/git-guardrail/
 
-# Shared skill reached by junction point from C:\Source\Signalbox\skills\dotnet-solution-architecture (see REPO-SETUP.md in the Signalbox repo); never commit the junction
+# Shared skill reached by junction point from C:\Workspace\code\signalbox\skills\dotnet-solution-architecture (see REPO-SETUP.md in the Signalbox repo); never commit the junction
 .claude/skills/dotnet-solution-architecture/
 
 # Web bundles that dotnet build writes from src/web (docs/SDD.md section 2.1); never committed
