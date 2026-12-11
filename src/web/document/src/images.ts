@@ -47,7 +47,7 @@ async function toPng(image: Blob): Promise<Blob> {
  * @param image The image.
  * @returns The base64 text.
  */
-async function base64Of(image: Blob): Promise<string> {
+export async function base64Of(image: Blob): Promise<string> {
   const address = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));

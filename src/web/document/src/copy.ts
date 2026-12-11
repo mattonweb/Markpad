@@ -78,11 +78,13 @@ export function imageSize(viewBox: string): ImageSize | undefined {
 }
 
 /**
- * Makes a PNG of a diagram's drawing on white, at twice the diagram's own size (PRD NAV-8, EXP-5).
+ * Makes a PNG of a diagram's drawing at twice the diagram's own size: on white for copying (PRD NAV-8, EXP-5), or
+ * on nothing for saving (PRD NAV-5).
  * @param markup The diagram's SVG markup.
+ * @param transparent Whether the image's background is transparent rather than white.
  * @returns The PNG, with the diagram's own size, which it is shown at.
  */
-export async function diagramImage(markup: string): Promise<DiagramImage> {
+export async function diagramImage(markup: string, transparent = false): Promise<DiagramImage> {
   const template = document.createElement('template');
   template.innerHTML = markup;
   const svg = template.content.querySelector('svg');
@@ -95,6 +97,10 @@ export async function diagramImage(markup: string): Promise<DiagramImage> {
   svg.setAttribute('width', String(size.width));
   svg.setAttribute('height', String(size.height));
   svg.style.removeProperty('max-width');
+  if (transparent) {
+    svg.style.removeProperty('background-color');
+  }
+
   const image = new Image();
   image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
   await image.decode();
@@ -104,8 +110,11 @@ export async function diagramImage(markup: string): Promise<DiagramImage> {
     throw new Error('The page could not draw the diagram.');
   }
 
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, size.width, size.height);
+  if (!transparent) {
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, size.width, size.height);
+  }
+
   context.drawImage(image, 0, 0, size.width, size.height);
   const [, , width = 0, height = 0] = viewBox.trim().split(/[\s,]+/).map(Number);
   return { png: await canvas.convertToBlob({ type: 'image/png' }), width, height };

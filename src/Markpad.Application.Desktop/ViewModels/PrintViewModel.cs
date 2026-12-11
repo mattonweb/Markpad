@@ -16,7 +16,8 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// Prints the selected tab, exports it as PDF (PRD EXP-4, PLAIN-5), and copies it as rich text (PRD EXP-5). Each
 /// shows a Markdown tab as Read mode renders it, whatever mode it is in, in light colors, as paper, documents and email
 /// are white. Printing shows a plain-text tab as its text in the editor's font; a rich-text copy is only of Markdown.
-/// The page also makes a rich-text copy of a selection in Read mode, which this writes to the clipboard as well.
+/// The page also makes a rich-text copy of a selection in Read mode, which this writes to the clipboard as well, and
+/// the file of a diagram the user saves from the viewer (PRD NAV-5), which this asks where to save.
 /// </summary>
 internal sealed partial class PrintViewModel : ObservableObject
 {
@@ -160,7 +161,8 @@ internal sealed partial class PrintViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Writes a rich-text copy the page made to the clipboard, and says so when it is of the whole tab.
+    /// Writes a rich-text copy the page made to the clipboard, and says so when it is of the whole tab; and saves a
+    /// diagram's file the page made.
     /// </summary>
     /// <param name="sender">The page.</param>
     /// <param name="message">The page's message.</param>
@@ -169,6 +171,36 @@ internal sealed partial class PrintViewModel : ObservableObject
         if (message is RichTextCopied copied)
         {
             _ = this.WriteRichTextAsync(copied);
+        }
+        else if (message is DiagramSaveRequested diagram)
+        {
+            _ = this.SaveDiagramAsync(diagram);
+        }
+    }
+
+    /// <summary>
+    /// Asks where to save a diagram's file, suggesting a name after its tab's file, in that file's folder, and saves
+    /// it.
+    /// </summary>
+    /// <param name="diagram">The diagram's file.</param>
+    /// <returns>A task that completes when the notice says how the save went, or the user cancels.</returns>
+    private async Task SaveDiagramAsync(DiagramSaveRequested diagram)
+    {
+        if (diagram.Content.Length == 0)
+        {
+            this._bars.Notice.Show("Markpad could not save the diagram: the page could not draw it.");
+            return;
+        }
+
+        TabSnapshot? tab = this._workspace.Tabs.FirstOrDefault(snapshot => snapshot.Id == diagram.Tab);
+        string document = tab is null ? "Untitled" : Path.GetFileNameWithoutExtension(this.NameOf(tab));
+        string suggested = document + (diagram.Format == DiagramFormat.Png ? " diagram.png" : " diagram.svg");
+        DocumentPath? target = await this._parts.Window
+            .PickDiagramTargetAsync(suggested, Path.GetDirectoryName(tab?.Path?.Value), diagram.Format)
+            .ConfigureAwait(true);
+        if (target is DocumentPath file)
+        {
+            await this._parts.Exporter.SaveDiagramAsync(diagram.Content, file, this._bars.Notice).ConfigureAwait(true);
         }
     }
 

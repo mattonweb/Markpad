@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Application.Desktop.Bridge;
 
 /// <summary>
 /// What the window's view model asks of the window itself: dialogs, handing an address to Windows, the clipboard, and
@@ -40,6 +41,15 @@ internal interface IWindowServices
     /// <param name="folder">The folder the dialog starts in, or <see langword="null"/> for its own choice.</param>
     /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
     Task<DocumentPath?> PickPdfTargetAsync(string suggestedName, string? folder);
+
+    /// <summary>
+    /// Asks the user where to save a diagram from the viewer (PRD NAV-5).
+    /// </summary>
+    /// <param name="suggestedName">The file name the dialog suggests.</param>
+    /// <param name="folder">The folder the dialog starts in, or <see langword="null"/> for its own choice.</param>
+    /// <param name="format">The file's type, which the dialog offers.</param>
+    /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
+    Task<DocumentPath?> PickDiagramTargetAsync(string suggestedName, string? folder, DiagramFormat format);
 
     /// <summary>
     /// Asks the user for an image to insert, which is linked where it is (PRD IMG-11).

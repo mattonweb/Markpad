@@ -7,6 +7,7 @@ using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
 using Markpad.Adapter.Updates.Contracts;
+using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.ViewModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -284,6 +285,10 @@ public sealed class UpdatesViewModelTests
 
         /// <inheritdoc/>
         public Task<DocumentPath?> PickPdfTargetAsync(string suggestedName, string? folder) =>
+            throw new NotSupportedException();
+
+        /// <inheritdoc/>
+        public Task<DocumentPath?> PickDiagramTargetAsync(string suggestedName, string? folder, DiagramFormat format) =>
             throw new NotSupportedException();
 
         /// <inheritdoc/>

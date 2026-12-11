@@ -1637,6 +1637,35 @@ is unchanged: the viewer is the page's own.
   100%; with the page's messages recorded instead of sent, a click on the linked image sent the link and opened
   nothing; switching to Live Preview closed an open viewer.
 
+### 12.18 Diagrams in the viewer, saved as PNG or SVG
+
+Matt asked for the diagram viewer (PRD NAV-5) on 2026-12-10, to share his architecture diagrams as images: PNG and SVG
+to start, on a transparent background. No project or package was added.
+
+- **A diagram opens in the image viewer** (section 12.17): a click in Read mode, where the pointer over it is a
+  magnifier, or Ctrl+click in Live Preview. A click that ends a selection of the diagram's text keeps the selection. The
+  viewer shows a copy of the page's drawing, in the page's colors on the page's background, and zooms and pans it as it
+  does an image.
+- **Save PNG and Save SVG** sit on the viewer's bar for a diagram. Both draw the diagram again from its source in light
+  colors, Mermaid's default theme, on a transparent background, so it reads on white documents and slides:
+  - the PNG at twice the diagram's own size, at most 8192 pixels a side, as Copy image draws it (PRD NAV-8), less its
+    white fill;
+  - the SVG at the diagram's own size, with its labels as SVG text (`portableDrawing` in the render package, which
+    turns Mermaid's `htmlLabels` off). Mermaid's usual labels are HTML in a `foreignObject`, which browsers show and
+    Word, PowerPoint and Inkscape leave out. The text lays out a little differently from the screen's.
+- **The page makes the file; the host saves it.** The page sends `saveDiagram` with the tab, `png` or `svg`, and the
+  bytes as base64, or none when it could not draw the file. `PrintViewModel` asks where, suggesting "<document>
+  diagram.png" (or `.svg`) in the document's folder, and `DocumentExporter` writes it through `IFileWriter` off the
+  user-interface thread; the notice bar says it was saved and offers to open it, or says why not.
+- **The window's file dialogs moved** to `Views/FilePickers.cs`, with the new one, which kept `MainWindow.axaml.cs`
+  under 500 lines; the window hands each request to it.
+- **Not built yet:** a choice of size or scale, a white or themed background, and PDF.
+- **Tried in the app:** on an invented note with a flowchart, Ctrl+click in Live Preview and a click in Read mode
+  opened it fitted at 79% with Save PNG and Save SVG on the bar. With the page's messages recorded instead of sent,
+  Save PNG gave a 2305 by 380 PNG and Save SVG a 1149 by 184 SVG with no `foreignObject`, each with a clear corner
+  and about 70% clear pixels, and the SVG drew its labels on white. With the messages sent, Save PNG showed the "Save
+  diagram as PNG" dialog in the note's folder, suggesting "garden-plan diagram.png", and wrote the same bytes there.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

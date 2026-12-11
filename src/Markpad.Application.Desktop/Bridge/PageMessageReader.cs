@@ -158,6 +158,8 @@ internal static class PageMessageReader
                     Text = ReadString(message, "text"),
                     IsDocument = message.GetProperty("document").GetBoolean(),
                 },
+            "saveDiagram" =>
+                ReadDiagram(message),
             _ =>
                 null,
         };
@@ -311,6 +313,29 @@ internal static class PageMessageReader
             "zoomOut" => new ShortcutPressed { Command = ShortcutCommand.ZoomOut },
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// Reads a diagram to save (PRD NAV-5).
+    /// </summary>
+    /// <param name="message">The message's root object.</param>
+    /// <returns>The message, or <see langword="null"/> for a file type the host does not save.</returns>
+    private static DiagramSaveRequested? ReadDiagram(JsonElement message)
+    {
+        DiagramFormat? format = ReadString(message, "format") switch
+        {
+            "png" => DiagramFormat.Png,
+            "svg" => DiagramFormat.Svg,
+            _ => null,
+        };
+        return format is DiagramFormat known
+            ? new DiagramSaveRequested
+            {
+                Tab = ReadTab(message),
+                Format = known,
+                Content = message.GetProperty("data").GetBytesFromBase64(),
+            }
+            : null;
     }
 
     /// <summary>

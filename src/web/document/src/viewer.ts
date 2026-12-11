@@ -1,7 +1,7 @@
 // The picture viewer (PRD IMG-10): an image opens over the page at its own size, or shrunk to fit the window, and
 // zooms with the wheel, the keys or the buttons, pans by dragging, and closes with Escape, the close button or a
-// click beside it. It shows any element with a size, so a diagram can open in it too. Where the picture is drawn is
-// worked out in framing.ts.
+// click beside it. It shows any element with a size, so a diagram opens in it too (PRD NAV-5), with buttons of its
+// own to save it. Where the picture is drawn is worked out in framing.ts.
 import {
   centered,
   fitScale,
@@ -21,6 +21,18 @@ const dragPixels = 4;
 /** How far an arrow key pans, in pixels. */
 const panPixels = 40;
 
+/** A button the viewer shows for one picture, such as saving a diagram. */
+export interface ViewerAction {
+  /** What the button shows. */
+  readonly text: string;
+
+  /** What it does, for its tooltip and a screen reader. */
+  readonly name: string;
+
+  /** What a click does. */
+  readonly act: () => void;
+}
+
 /** A press in progress: where it started, and the framing then. */
 interface Drag {
   readonly start: Point;
@@ -34,6 +46,7 @@ export class Viewer {
   private readonly stage = document.createElement('div');
   private readonly percent = document.createElement('button');
   private readonly closeButton = document.createElement('button');
+  private readonly actions = document.createElement('div');
   private picture: HTMLElement | undefined;
   private size: Size = { width: 0, height: 0 };
   private framing: Framing = { scale: 1, x: 0, y: 0 };
@@ -49,10 +62,12 @@ export class Viewer {
     this.stage.className = 'markpad-viewer-stage';
     const bar = document.createElement('div');
     bar.className = 'markpad-viewer-bar';
+    this.actions.className = 'markpad-viewer-actions';
     bar.append(
       this.button(document.createElement('button'), '−', 'Zoom out', () => this.zoomBy(1 / zoomStep)),
       this.button(this.percent, '100%', 'Actual size or fit to window', () => this.toggle(this.middle())),
       this.button(document.createElement('button'), '+', 'Zoom in', () => this.zoomBy(zoomStep)),
+      this.actions,
       this.button(this.closeButton, '✕', 'Close', () => this.close()),
     );
     this.element.append(this.stage, bar);
@@ -95,8 +110,9 @@ export class Viewer {
    * @param picture The element to show, which the viewer now owns.
    * @param size Its own size, in CSS pixels.
    * @param label What it is, for a screen reader.
+   * @param actions The buttons of its own the bar shows, before Close.
    */
-  show(picture: HTMLElement, size: Size, label: string): void {
+  show(picture: HTMLElement, size: Size, label: string, actions: readonly ViewerAction[] = []): void {
     this.returnFocus = this.isOpen ? this.returnFocus : document.activeElement;
     picture.classList.add('markpad-viewer-picture');
     picture.style.width = `${size.width}px`;
@@ -104,6 +120,9 @@ export class Viewer {
     this.picture = picture;
     this.size = size;
     this.stage.replaceChildren(picture);
+    this.actions.replaceChildren(
+      ...actions.map((action) => this.button(document.createElement('button'), action.text, action.name, action.act)),
+    );
     this.element.setAttribute('aria-label', label);
     this.element.hidden = false;
     document.documentElement.classList.add('markpad-viewing');
@@ -119,6 +138,7 @@ export class Viewer {
 
     this.element.hidden = true;
     this.stage.replaceChildren();
+    this.actions.replaceChildren();
     this.picture = undefined;
     this.drag = undefined;
     document.documentElement.classList.remove('markpad-viewing');

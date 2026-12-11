@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { PreviewEntry } from './bridge';
 import { isLineStyle, livePreview, previewEffect, type PreviewHost } from './preview';
 
-const host: PreviewHost = { draw: () => undefined, followLink: () => undefined, showImage: () => undefined };
+const host: PreviewHost = { draw: () => undefined, followLink: () => undefined, openPicture: () => undefined };
 
 /**
  * Lists the decorated ranges an editor state shows, as `from-to:class-or-widget`.

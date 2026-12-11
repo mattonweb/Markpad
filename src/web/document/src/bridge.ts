@@ -147,6 +147,18 @@ export interface RichTextMessage {
   readonly document: boolean;
 }
 
+/**
+ * A diagram the user chose to save from the viewer (PRD NAV-5), for the host to ask where and write. Empty data says
+ * the file could not be made.
+ */
+export interface SaveDiagramMessage {
+  readonly type: 'saveDiagram';
+  readonly tabId: TabId;
+  readonly format: 'png' | 'svg';
+  /** The file's bytes, as base64. */
+  readonly data: string;
+}
+
 /** A message the page sends. */
 export type PageMessage =
   | ReadyMessage
@@ -163,7 +175,8 @@ export type PageMessage =
   | PickImageMessage
   | PasteMessage
   | PrintReadyMessage
-  | RichTextMessage;
+  | RichTextMessage
+  | SaveDiagramMessage;
 
 /** A tab's rendered HTML, to show in place of what the view shows now. */
 export interface RenderedMessage {

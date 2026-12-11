@@ -17,6 +17,7 @@ using Avalonia.Threading;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
+using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Orchestrator.Export.Contracts;
 
@@ -48,36 +49,9 @@ internal sealed partial class MainWindow : Window, IWindowServices
     private const int OutlineColumn = 2;
 
     /// <summary>
-    /// The files the Open dialog offers first.
+    /// The window's file dialogs.
     /// </summary>
-    private static readonly FilePickerFileType MarkdownFiles = new FilePickerFileType("Markdown")
-    {
-        Patterns = ["*.md", "*.markdown"],
-    };
-
-    /// <summary>
-    /// The files the Image button's dialog offers: the image types Markpad saves as attachments.
-    /// </summary>
-    private static readonly FilePickerFileType ImageFiles = new FilePickerFileType("Images")
-    {
-        Patterns = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg", "*.bmp", "*.avif"],
-    };
-
-    /// <summary>
-    /// The Export dialog's first file type: one self-contained HTML file.
-    /// </summary>
-    private static readonly FilePickerFileType SingleFilePage = new FilePickerFileType("Web page, single file")
-    {
-        Patterns = ["*.html"],
-    };
-
-    /// <summary>
-    /// The Export dialog's second file type: an HTML file with a folder of images and scripts beside it.
-    /// </summary>
-    private static readonly FilePickerFileType FolderPage = new FilePickerFileType("Web page, with a folder")
-    {
-        Patterns = ["*.html"],
-    };
+    private readonly FilePickers _pickers;
 
     /// <summary>
     /// The quit the view model is running, which keeps the tabs or asks about unsaved ones; <see langword="null"/>
@@ -98,6 +72,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
     public MainWindow()
     {
         this.InitializeComponent();
+        this._pickers = new FilePickers(this.StorageProvider);
         TabDragging.Attach(this.Tabs);
         this.Tabs.AddHandler(PointerReleasedEvent, this.OnTabReleased, RoutingStrategies.Bubble, true);
         TabListMenu.Attach(this.TabListButton);
@@ -152,101 +127,39 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     /// <inheritdoc/>
-    public async Task<DocumentLocation?> PickDocumentAsync()
+    public Task<DocumentLocation?> PickDocumentAsync()
     {
-        FilePickerOpenOptions options = new FilePickerOpenOptions
-        {
-            Title = "Open",
-            AllowMultiple = false,
-            FileTypeFilter = [MarkdownFiles, FilePickerFileTypes.All],
-        };
-        IReadOnlyList<IStorageFile> files = await this.StorageProvider
-            .OpenFilePickerAsync(options)
-            .ConfigureAwait(true);
-        string? path = files.Count == 0 ? null : files[0].TryGetLocalPath();
-        return path is null ? null : new DocumentLocation(path);
+        return this._pickers.PickDocumentAsync();
     }
 
     /// <inheritdoc/>
-    public async Task<ExportTarget?> PickExportTargetAsync(string suggestedName, string? folder)
+    public Task<ExportTarget?> PickExportTargetAsync(string suggestedName, string? folder)
     {
-        FilePickerSaveOptions options = new FilePickerSaveOptions
-        {
-            Title = "Export as HTML",
-            SuggestedFileName = suggestedName,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await this.StorageProvider.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
-            DefaultExtension = "html",
-            FileTypeChoices = [SingleFilePage, FolderPage],
-            ShowOverwritePrompt = true,
-        };
-        SaveFilePickerResult result = await this.StorageProvider
-            .SaveFilePickerWithResultAsync(options)
-            .ConfigureAwait(true);
-        string? path = result.File?.TryGetLocalPath();
-        ExportForm form = result.SelectedFileType?.Name == FolderPage.Name
-            ? ExportForm.FileAndFolder
-            : ExportForm.SingleFile;
-        return path is null ? null : new ExportTarget { Path = new DocumentPath(path), Form = form };
+        return this._pickers.PickExportTargetAsync(suggestedName, folder);
     }
 
     /// <inheritdoc/>
-    public async Task<DocumentPath?> PickSaveTargetAsync(string suggestedName, string? folder)
+    public Task<DocumentPath?> PickSaveTargetAsync(string suggestedName, string? folder)
     {
-        FilePickerSaveOptions options = new FilePickerSaveOptions
-        {
-            Title = "Save As",
-            SuggestedFileName = suggestedName,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await this.StorageProvider.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
-            DefaultExtension = "md",
-            FileTypeChoices = [MarkdownFiles, FilePickerFileTypes.TextPlain, FilePickerFileTypes.All],
-            ShowOverwritePrompt = true,
-        };
-        IStorageFile? file = await this.StorageProvider.SaveFilePickerAsync(options).ConfigureAwait(true);
-        string? path = file?.TryGetLocalPath();
-        return path is null ? null : new DocumentPath(path);
+        return this._pickers.PickSaveTargetAsync(suggestedName, folder);
     }
 
     /// <inheritdoc/>
-    public async Task<DocumentPath?> PickPdfTargetAsync(string suggestedName, string? folder)
+    public Task<DocumentPath?> PickPdfTargetAsync(string suggestedName, string? folder)
     {
-        FilePickerSaveOptions options = new FilePickerSaveOptions
-        {
-            Title = "Export as PDF",
-            SuggestedFileName = suggestedName,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await this.StorageProvider.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
-            DefaultExtension = "pdf",
-            FileTypeChoices = [FilePickerFileTypes.Pdf],
-            ShowOverwritePrompt = true,
-        };
-        IStorageFile? file = await this.StorageProvider.SaveFilePickerAsync(options).ConfigureAwait(true);
-        string? path = file?.TryGetLocalPath();
-        return path is null ? null : new DocumentPath(path);
+        return this._pickers.PickPdfTargetAsync(suggestedName, folder);
     }
 
     /// <inheritdoc/>
-    public async Task<DocumentPath?> PickImageAsync(string? folder)
+    public Task<DocumentPath?> PickDiagramTargetAsync(string suggestedName, string? folder, DiagramFormat format)
     {
-        FilePickerOpenOptions options = new FilePickerOpenOptions
-        {
-            Title = "Insert image",
-            AllowMultiple = false,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await this.StorageProvider.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
-            FileTypeFilter = [ImageFiles],
-        };
-        IReadOnlyList<IStorageFile> files = await this.StorageProvider
-            .OpenFilePickerAsync(options)
-            .ConfigureAwait(true);
-        return files.Count > 0 && files[0].TryGetLocalPath() is { } path && Path.IsPathFullyQualified(path)
-            ? new DocumentPath(path)
-            : null;
+        return this._pickers.PickDiagramTargetAsync(suggestedName, folder, format);
+    }
+
+    /// <inheritdoc/>
+    public Task<DocumentPath?> PickImageAsync(string? folder)
+    {
+        return this._pickers.PickImageAsync(folder);
     }
 
     /// <inheritdoc/>

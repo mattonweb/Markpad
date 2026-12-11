@@ -24,6 +24,7 @@ import { EmojiShortcodes } from './emoji';
 import { TabHeadings } from './headings';
 import { languageOptions } from './languages';
 import { preparePlainPrint, preparePrint } from './print';
+import { type DiagramFormat, showDiagram } from './diagramFiles';
 import { copyDocument, copySelections } from './richtext';
 import { Viewer } from './viewer';
 import './document.css';
@@ -114,7 +115,7 @@ const editors = new EditorTabs(editorElement, {
     (languages ??= renderReady.then(async (render) => languageOptions(await render.codeLanguages()))),
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
-  showImage: (image) => void viewer.showImage(image),
+  openPicture,
 });
 
 /**
@@ -347,13 +348,39 @@ function onLinkClick(event: MouseEvent): void {
 }
 
 /**
- * Opens an image clicked in Read mode full size (PRD IMG-10). An image inside a link follows the link instead.
+ * Opens an image or a diagram clicked in Read mode in the viewer (PRD IMG-10, NAV-5). An image inside a link follows
+ * the link instead, and a click that ends a selection of a diagram's text keeps the selection.
  * @param event The click.
  */
-function onImageClick(event: MouseEvent): void {
+function onPictureClick(event: MouseEvent): void {
   const target = event.target as Element | null;
-  if (target instanceof HTMLImageElement && target.closest('a[href]') === null) {
-    void viewer.showImage(target);
+  const picture = target?.closest<HTMLElement>('img, .markpad-diagram');
+  const selecting = window.getSelection()?.isCollapsed === false;
+  if (picture !== null && picture !== undefined && picture.closest('a[href]') === null && !selecting) {
+    openPicture(picture);
+  }
+}
+
+/**
+ * Opens an image or a drawn diagram in the viewer.
+ * @param picture The `img` element, or the diagram's `pre` element.
+ */
+function openPicture(picture: HTMLElement): void {
+  if (picture instanceof HTMLImageElement) {
+    void viewer.showImage(picture);
+  } else {
+    showDiagram(viewer, picture, renderReady, saveDiagram);
+  }
+}
+
+/**
+ * Sends a diagram's file to the host, which asks where to save it.
+ * @param format The file type.
+ * @param data The file's bytes as base64, empty when it could not be made.
+ */
+function saveDiagram(format: DiagramFormat, data: string): void {
+  if (shownTab !== undefined) {
+    send({ type: 'saveDiagram', tabId: shownTab, format, data });
   }
 }
 
@@ -444,7 +471,7 @@ async function onThemeChanged(): Promise<void> {
 
 window.markpad = { receive };
 view.addEventListener('click', onLinkClick);
-view.addEventListener('click', onImageClick);
+view.addEventListener('click', onPictureClick);
 view.addEventListener('auxclick', onLinkClick);
 showCopyButtons(view, renderReady);
 copySelections(view, renderReady, (copy) => send({ type: 'richText', ...copy, document: false }));

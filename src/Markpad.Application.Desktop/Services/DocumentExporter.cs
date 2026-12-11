@@ -10,7 +10,8 @@ using Markpad.Orchestrator.Export.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// Exports the shown tab to HTML off the user-interface thread, and says how it went on the notice bar.
+/// Exports the shown tab to HTML off the user-interface thread, and saves a diagram the viewer made (PRD NAV-5), and
+/// says how each went on the notice bar.
 /// </summary>
 internal sealed class DocumentExporter
 {
@@ -24,6 +25,11 @@ internal sealed class DocumentExporter
     /// </summary>
     private readonly ISettingsStore _settings;
 
+    /// <summary>
+    /// Writes a diagram's file.
+    /// </summary>
+    private readonly IFileWriter _writer;
+
     #region Constructors
 
     /// <summary>
@@ -31,12 +37,15 @@ internal sealed class DocumentExporter
     /// </summary>
     /// <param name="exporter">Exports documents.</param>
     /// <param name="settings">Gives the settings in effect, which say whether remote images load.</param>
-    public DocumentExporter(IHtmlExporter exporter, ISettingsStore settings)
+    /// <param name="writer">Writes a diagram's file.</param>
+    public DocumentExporter(IHtmlExporter exporter, ISettingsStore settings, IFileWriter writer)
     {
         ArgumentNullException.ThrowIfNull(exporter);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(writer);
         this._exporter = exporter;
         this._settings = settings;
+        this._writer = writer;
     }
 
     #endregion Constructors
@@ -72,6 +81,29 @@ internal sealed class DocumentExporter
         else
         {
             notice.Show(message);
+        }
+    }
+
+    /// <summary>
+    /// Saves a diagram's file, which the page made, off the user-interface thread.
+    /// </summary>
+    /// <param name="content">The file's bytes.</param>
+    /// <param name="target">Where to save it.</param>
+    /// <param name="notice">The notice bar, which says how the save went and offers to open what it wrote.</param>
+    /// <returns>A task that completes when the notice bar says how the save went.</returns>
+    public async Task SaveDiagramAsync(byte[] content, DocumentPath target, NoticeBarViewModel notice)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(notice);
+        string name = Path.GetFileName(target.Value);
+        bool written = await Task.Run(() => this._writer.WriteAsync(target, content)).ConfigureAwait(true);
+        if (written)
+        {
+            notice.ShowExported($"Saved {name}.", target);
+        }
+        else
+        {
+            notice.Show($"Markpad could not save {name}: the system refused to write it.");
         }
     }
 

@@ -13,10 +13,14 @@ export type DrawTarget = 'screen' | 'print';
 /** Mermaid's names for its light and dark themes. */
 export type MermaidTheme = 'default' | 'dark';
 
-/** How to draw: Mermaid's theme, and whether the drawing may come from the cache and go into it. */
+/**
+ * How to draw: Mermaid's theme, whether the drawing may come from the cache and go into it, and whether labels are
+ * HTML, as Mermaid draws them by default, or SVG text, which programs other than browsers can show.
+ */
 interface DrawStyle {
   readonly theme: MermaidTheme;
   readonly cached: boolean;
+  readonly htmlLabels: boolean;
 }
 
 /** The drawings made so far for the screen, by theme and source. */
@@ -75,6 +79,17 @@ export function lightDrawing(source: string): Promise<string> {
 }
 
 /**
+ * Draws a diagram in light colors with its labels as SVG text, for saving as an SVG file (PRD NAV-5): Mermaid's
+ * usual labels are HTML inside the SVG, which browsers show and most other programs, such as Word, PowerPoint and
+ * Inkscape, leave out. The drawing stays out of the page and out of the cache.
+ * @param source The diagram's source.
+ * @returns The SVG markup, which Mermaid has sanitized.
+ */
+export function portableDrawing(source: string): Promise<string> {
+  return drawing({ theme: 'default', cached: false, htmlLabels: false }, source);
+}
+
+/**
  * Gives how to draw for a target. The print copy sits beside the screen's copy of the same diagram, and a cached
  * drawing repeats the ids its arrowheads point to; those would find the hidden screen copy first and print no
  * arrowheads. So printing always draws anew, and its drawings stay out of the cache.
@@ -85,6 +100,7 @@ function styleFor(target: DrawTarget): DrawStyle {
   return {
     theme: mermaidTheme(target, window.matchMedia(darkScheme).matches),
     cached: target === 'screen',
+    htmlLabels: true,
   };
 }
 
@@ -120,7 +136,14 @@ async function drawing(style: DrawStyle, source: string): Promise<string> {
   }
 
   const mermaid = await loadMermaid();
-  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: style.theme });
+  // Each initialize starts again from Mermaid's defaults, so a portable drawing's labels do not stay SVG text.
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: style.theme,
+    htmlLabels: style.htmlLabels,
+    flowchart: { htmlLabels: style.htmlLabels },
+  });
   const id = 'markpad-diagram-' + String(nextId++);
   try {
     const { svg } = await mermaid.render(id, source);

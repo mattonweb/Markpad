@@ -49,6 +49,28 @@ html.markpad-viewing {
   transform: translateX(-50%);
 }
 
+/* A picture's own buttons, such as a diagram's Save PNG and Save SVG, sit among the others, set off by a gap. */
+.markpad-viewer-actions {
+  display: flex;
+  gap: 2px;
+  margin: 0 6px;
+}
+
+.markpad-viewer-actions:empty {
+  display: none;
+}
+
+/* A diagram shows on the page's own background, which its colors are drawn for. */
+.markpad-viewer-diagram {
+  background-color: Canvas;
+}
+
+.markpad-viewer-diagram > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .markpad-viewer-bar button {
   min-width: 32px;
   height: 32px;
@@ -71,8 +93,8 @@ html.markpad-viewing {
   box-shadow: inset 0 0 0 2px #4cc2ff;
 }
 
-/* An image in Read mode opens in the viewer when clicked; one inside a link follows the link instead. */
-#read img:not(a[href] img) {
+/* An image or a diagram in Read mode opens in the viewer when clicked; an image in a link follows the link instead. */
+#read :is(img:not(a[href] img), .markpad-diagram) {
   cursor: zoom-in;
 }
 
