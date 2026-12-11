@@ -973,8 +973,12 @@ measurements are in section 4.3. Where it differs from the sections above:
   go to line. The window's own shortcuts (Ctrl+O, N, S, Shift+S, W, E, Tab and Shift+Tab) are bound in the window,
   and the page forwards them when it has the focus.
 - **Not built yet:** the side view with scroll sync, line-number and wrap toggles, dragging tabs to reorder them,
-  middle-click to close, and reopening a closed tab (PRD TAB-3); the last two were dropped later. Spike 2's checks
-  by hand (shortcuts, focus, IME, Narrator, and files in hidden folders) have not run.
+  middle-click to close, and reopening a closed tab (PRD TAB-3); the side view and the last two were dropped later.
+  The toggles and dragging were built later the same day: dragging with the tab menus (section 8's title bar
+  notes), and line numbers and wrapping as settings, in the settings window and `settings.json` (section 12.8).
+  On 2026-12-10, in the app, a `preferences` message turned the gutter and wrapping off and on again in a plain-text
+  tab, and a tab dragged along the strip kept its new place. Spike 2's checks by hand (shortcuts, focus, IME,
+  Narrator, and files in hidden folders) have not run.
 
 ### 12.5 Start screen and recent files
 
