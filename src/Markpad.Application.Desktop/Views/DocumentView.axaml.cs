@@ -230,7 +230,7 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     {
         // The toolbar's button took focus, so focusing the WebView again moves the native focus back into the page.
         this.Web.Focus();
-        await this.RunWhenReadyAsync(HostMessageWriter.Command(tab, command)).ConfigureAwait(true);
+        await this.RunWhenReadyAsync(EditMessageWriter.Command(tab, command)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
@@ -238,25 +238,25 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     {
         // The size picker's flyout took focus, so focusing the WebView again moves the native focus back into the page.
         this.Web.Focus();
-        await this.RunWhenReadyAsync(HostMessageWriter.Table(tab, size)).ConfigureAwait(true);
+        await this.RunWhenReadyAsync(EditMessageWriter.Table(tab, size)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
     public async Task InsertTextAsync(TabId tab, string text)
     {
-        await this.RunWhenReadyAsync(HostMessageWriter.InsertText(tab, text)).ConfigureAwait(true);
+        await this.RunWhenReadyAsync(EditMessageWriter.InsertText(tab, text)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
     public async Task InsertBlocksAsync(TabId tab, string text)
     {
-        await this.RunWhenReadyAsync(HostMessageWriter.InsertBlocks(tab, text)).ConfigureAwait(true);
+        await this.RunWhenReadyAsync(EditMessageWriter.InsertBlocks(tab, text)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
     public async Task InsertImageAsync(TabId tab, string markdown)
     {
-        await this.RunWhenReadyAsync(HostMessageWriter.InsertImage(tab, markdown)).ConfigureAwait(true);
+        await this.RunWhenReadyAsync(EditMessageWriter.InsertImage(tab, markdown)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>

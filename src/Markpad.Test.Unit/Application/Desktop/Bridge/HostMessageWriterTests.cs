@@ -352,52 +352,6 @@ public sealed class HostMessageWriterTests
     }
 
     /// <summary>
-    /// Unit test to verify that inserted text reaches the page as written, quotes and line breaks included.
-    /// </summary>
-    [TestMethod]
-    public void InsertText_Link_CarriesTextAsWritten()
-    {
-        // Arrange (Given)
-        string text = "![\"plan\"](assets/plan.png)</script>\n";
-
-        // Act (When)
-        string script = HostMessageWriter.InsertText(Tab, text);
-
-        // Assert (Then)
-        Assert.AreEqual(
-            "insertText",
-            ReadMember(script, "type"),
-            "The type should be insertText.");
-        Assert.AreEqual(
-            text,
-            ReadMember(script, "text"),
-            "The text should arrive unchanged.");
-        Assert.AreEqual(
-            "false",
-            ReadMember(script, "blocks"),
-            "The text should go in at the cursor as it is.");
-    }
-
-    /// <summary>
-    /// Unit test to verify that inserted blocks reach the page marked as blocks, so it puts them on lines of their own.
-    /// </summary>
-    [TestMethod]
-    public void InsertBlocks_List_MarksTextAsBlocks()
-    {
-        // Arrange (Given)
-        string text = "- Beans\n- Peas";
-
-        // Act (When)
-        string script = HostMessageWriter.InsertBlocks(Tab, text);
-
-        // Assert (Then)
-        Assert.AreEqual(
-            "true",
-            ReadMember(script, "blocks"),
-            "The text should be marked as blocks.");
-    }
-
-    /// <summary>
     /// Unit test to verify that a Ctrl message says whether Ctrl went down or up.
     /// </summary>
     /// <param name="down">Whether Ctrl went down.</param>
