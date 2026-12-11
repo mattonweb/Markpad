@@ -85,7 +85,7 @@ internal sealed class MainWindowViewModel : ObservableObject
                 this.FindShown,
                 this.OnMapped,
                 presenter.PageModeOf),
-            Saver = new TabSaver(workspace, window),
+            Saver = new TabSaver(workspace, window, documents.Settings),
             Links = new LinkFollower(window, this.OpenLinkedFileAsync, this.Reveal),
             Previews = new LinkPreviewer(page, () => this._links, documents.Notes, documents.Renderer),
             Exporter = documents.Exporter,

@@ -1936,12 +1936,17 @@ YAML and TOML support after section 12.25 (PRD PLAIN-6). They had opened as plai
   registration adds the three extensions to "Open with" under `Markpad.Text`, and not to the capabilities, so Default
   apps never offers Markpad for them. Registration runs after each install and update, so an installed copy gains
   them with its next update.
-- **Not built:** a `.yaml` file saved by Save As from a Markdown tab stays in its tab's Markdown mode until the
-  switch moves it to plain text; JSON coloring is on hold.
+- **Save As follows the new file's kind.** `TabSaver` asks `DocumentKinds.SavedAsModeOf` after a Save As: a tab
+  whose file keeps its kind keeps its mode, so a switch the user made holds; a Markdown tab saved as Markdown keeps
+  Read, Source or Live Preview; any other tab shows as the new file opens, so `.md` saved as `.yaml` shows as YAML,
+  and back as Markdown in the `openMode` setting's mode. An untitled Markdown tab saved as `.txt` now shows as plain
+  text, as the file would open, where before it stayed Markdown.
+- **Not built:** JSON coloring is on hold.
 - **Tested:** unit tests for `DocumentKinds`, the tab's switch, the page's mode names and the "Open with" entries;
   Vitest for the languages, which mode counts as Markdown, and YAML's indent.
 - **Tried in the app** on the invented samples: each opened colored with YAML or TOML in the status bar and no read
-  button or toolbar; the switch went TOML, Plain text, TOML; Tab in YAML added two spaces; Ctrl+E did nothing.
+  button or toolbar; the switch went TOML, Plain text, TOML; Tab in YAML added two spaces; Ctrl+E did nothing. An
+  invented note in Live Preview, saved as `.yaml`, showed as YAML, and saved again as `.md` showed in Live Preview.
 
 ## 13. Dependencies
 

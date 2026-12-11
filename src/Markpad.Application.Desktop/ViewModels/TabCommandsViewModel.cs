@@ -466,12 +466,7 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     /// <returns>The mode.</returns>
     private TabMode MarkdownMode()
     {
-        return this._parts.Settings.Current.OpenMode switch
-        {
-            OpenMode.Read => TabMode.Read,
-            OpenMode.Source => TabMode.Source,
-            _ => TabMode.LivePreview,
-        };
+        return DocumentKinds.MarkdownModeOf(this._parts.Settings.Current.OpenMode);
     }
 
     /// <summary>

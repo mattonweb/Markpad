@@ -2,6 +2,7 @@ namespace Markpad.Application.Desktop.ViewModels;
 
 using System.IO;
 using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 
 /// <summary>
 /// Tells what kind of document a file or tab holds, and so which modes it may show in: Markdown in Live Preview,
@@ -21,6 +22,21 @@ internal static class DocumentKinds
     public static bool IsMarkdown(TabMode mode)
     {
         return mode is TabMode.LivePreview or TabMode.Source or TabMode.Read;
+    }
+
+    /// <summary>
+    /// Gets the mode Markdown opens in: the one the <c>openMode</c> setting names (PRD OPEN-7).
+    /// </summary>
+    /// <param name="setting">The setting.</param>
+    /// <returns>Read, Source or Live Preview.</returns>
+    public static TabMode MarkdownModeOf(OpenMode setting)
+    {
+        return setting switch
+        {
+            OpenMode.Read => TabMode.Read,
+            OpenMode.Source => TabMode.Source,
+            _ => TabMode.LivePreview,
+        };
     }
 
     /// <summary>
@@ -68,6 +84,23 @@ internal static class DocumentKinds
         }
 
         return (path is null ? null : DataModeOf(path)) ?? markdownMode;
+    }
+
+    /// <summary>
+    /// Gets the mode a tab shows in once Save As has given it a new file: the mode it had while the file's kind is the
+    /// same, so a switch the user made holds, and otherwise the mode the new file opens in, as if opened afresh. A
+    /// Markdown tab saved as Markdown keeps its Markdown mode, Read, Source or Live Preview.
+    /// </summary>
+    /// <param name="mode">The tab's mode.</param>
+    /// <param name="oldPath">The tab's file before, or <see langword="null"/> while it was untitled.</param>
+    /// <param name="newPath">The file Save As wrote.</param>
+    /// <param name="markdownMode">The mode Markdown opens in.</param>
+    /// <returns>The mode.</returns>
+    public static TabMode SavedAsModeOf(TabMode mode, string? oldPath, string newPath, TabMode markdownMode)
+    {
+        TabMode opened = OpenModeOf(newPath, markdownMode);
+        bool sameKind = oldPath is not null && OpenModeOf(oldPath, markdownMode) == opened;
+        return sameKind || (IsMarkdown(mode) && IsMarkdown(opened)) ? mode : opened;
     }
 
     /// <summary>
