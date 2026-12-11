@@ -2,16 +2,23 @@
 // is in, and in the light theme, since paper is white. The host renders the tab and sends the HTML in a `print`
 // message; this module lays it out in an element of its own, which only print media shows, and waits until every image
 // and drawing is ready, so that nothing prints half loaded. A plain-text document comes as its text in a `printText`
-// message, and prints as that text in the editor's font (PRD PLAIN-5).
+// message, and prints as that text in the editor's font (PRD PLAIN-5). Both print with a footer of their own, the
+// document's name and the page numbers, in place of the browser's, which would show the page's internal address.
 import type * as Render from '@markpad/render';
 
 /**
  * Fills the print copy with a document's rendered HTML and draws it in light colors.
  * @param root The print copy's element.
  * @param body The rendered HTML.
+ * @param title The document's title, its file name without the extension, which the footer shows.
  * @param render The render package.
  */
-export async function preparePrint(root: HTMLElement, body: string, render: typeof Render): Promise<void> {
+export async function preparePrint(
+  root: HTMLElement,
+  body: string,
+  title: string,
+  render: typeof Render,
+): Promise<void> {
   const template = document.createElement('template');
   template.innerHTML = body;
   const images = [...template.content.querySelectorAll('img')];
@@ -21,7 +28,7 @@ export async function preparePrint(root: HTMLElement, body: string, render: type
   }
 
   root.classList.replace('markpad-plain', 'markdown-body');
-  footerSheet().textContent = '';
+  footerSheet().textContent = pageFooter(title);
   root.replaceChildren(template.content);
   await render.draw(root, 'print');
 
@@ -41,17 +48,17 @@ export function preparePlainPrint(root: HTMLElement, text: string, title: string
   block.textContent = text;
   root.classList.replace('markdown-body', 'markpad-plain');
   root.replaceChildren(block);
-  footerSheet().textContent = plainFooter(title);
+  footerSheet().textContent = pageFooter(title);
 }
 
 /**
- * Writes the page rule that puts the file name and the page numbers in a plain-text print's footer (PRD PLAIN-5). A
- * page whose margin boxes have content prints without the browser's own header and footer, which would show the
- * page's internal address.
- * @param title The file name.
+ * Writes the page rule that puts the document's name and the page numbers in a print's footer (PRD EXP-4, PLAIN-5).
+ * A page whose margin boxes have content prints without the browser's own footer, which would show the page's
+ * internal address.
+ * @param title The document's name.
  * @returns The style sheet's text.
  */
-export function plainFooter(title: string): string {
+export function pageFooter(title: string): string {
   const box = 'font-family: system-ui, sans-serif; font-size: 9pt; color: #59636e;';
   return [
     '@media print {',
@@ -83,8 +90,7 @@ export function cssString(text: string): string {
 }
 
 /**
- * Gets the style element that holds a plain-text print's page rule, made the first time it is needed. A Markdown print
- * empties it, so it keeps the browser's own header and footer.
+ * Gets the style element that holds the print's page rule, made the first time it is needed.
  * @returns The element.
  */
 function footerSheet(): HTMLStyleElement {

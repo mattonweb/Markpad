@@ -179,7 +179,7 @@ function receive(message: HostMessage): void {
       editors.insert(message.tabId, message.text, message.blocks, message.below);
       break;
     case 'print':
-      void print(message.title, async () => preparePrint(printCopy, message.body, await renderReady));
+      void print(message.title, async () => preparePrint(printCopy, message.body, message.title, await renderReady));
       break;
     case 'printText':
       void print(message.title, () => {

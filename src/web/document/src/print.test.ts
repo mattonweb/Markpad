@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cssString, plainFooter } from './print';
+import { cssString, pageFooter } from './print';
 
 describe('cssString', () => {
   it('quotes a plain file name as it is', () => {
@@ -11,9 +11,9 @@ describe('cssString', () => {
   });
 });
 
-describe('plainFooter', () => {
+describe('pageFooter', () => {
   it('puts the file name at the left and the page numbers at the right of the footer', () => {
-    const rule = plainFooter('notes.txt');
+    const rule = pageFooter('notes.txt');
     expect(rule).toContain('@bottom-left { content: "notes.txt";');
     expect(rule).toContain('@bottom-right { content: "Page " counter(page) " of " counter(pages);');
   });

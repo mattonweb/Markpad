@@ -1559,14 +1559,15 @@ a deliberate action) and middle-click to close a tab. No project or package was 
 - **The footer** shows the file's whole name at the left and "Page n of m" at the right, from `@page` margin boxes the
   page writes for a plain-text print. A page whose margin boxes have content prints without the browser's own footer,
   which shows the page's internal address (`https://app.markpad/document.html`); the browser's header, with the date
-  and the title, stays. The file name is written into the rule as an escaped CSS string.
+  and the title, stays. The file name is written into the rule as an escaped CSS string. A Markdown print has had the
+  same footer since 2026-12-10, with its title, the file name without the extension, at the left.
 - **`autosave` is gone** from the settings and the schema, as `sourceSideView` went (section 12.13). Unsaved work is
   kept by the session store instead (PRD SESS-2).
-- **Not built yet:** a Markdown print still shows the browser's own footer, so the print dialog's preview shows the
-  page's internal address there; the PDF hides it.
 - **Tried in the app:** a 75-line `.txt` with markup, a tab and a long line showed in the print dialog's preview as
   its text in the editor's font, wrapped, over two pages footed with its name and "Page 1 of 2"; a Markdown tab's
-  preview was unchanged. Nothing was printed.
+  preview was unchanged. Nothing was printed. On 2026-12-10, an invented 89-line Markdown note's preview showed
+  "seed-swap" and "Page 1 of 3" in each page's footer, with no address, and the browser's header kept; its PDF export
+  carried the same footer on each of its three pages, in place of the browser's page numbers.
 
 ### 12.16 Copy as rich text
 
