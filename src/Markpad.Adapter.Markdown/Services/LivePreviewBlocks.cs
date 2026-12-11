@@ -8,7 +8,6 @@ using System.Net;
 using Markdig.Extensions.Mathematics;
 using Markdig.Extensions.Tables;
 using Markdig.Extensions.TaskLists;
-using Markdig.Extensions.Yaml;
 using Markdig.Syntax;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.DTOs;
@@ -272,7 +271,7 @@ internal sealed class LivePreviewBlocks
     {
         return block switch
         {
-            YamlFrontMatterBlock frontMatter =>
+            CodeBlock frontMatter when FrontMatterBlocks.Is(frontMatter) =>
                 [this.FrontMatter(frontMatter, scope)],
             HeadingBlock heading =>
                 this.Heading(heading, scope),
@@ -320,7 +319,7 @@ internal sealed class LivePreviewBlocks
     /// <param name="frontMatter">The front matter.</param>
     /// <param name="scope">The map being made.</param>
     /// <returns>The widget.</returns>
-    private LivePreviewWidget FrontMatter(YamlFrontMatterBlock frontMatter, LivePreviewScope scope)
+    private LivePreviewWidget FrontMatter(CodeBlock frontMatter, LivePreviewScope scope)
     {
         SourceRange range = LivePreviewEntries.Range(frontMatter.Span.Start, frontMatter.Span.End + 1);
         string html = PropertiesSectionWriter.Write(frontMatter).Html.Value;

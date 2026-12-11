@@ -7,7 +7,6 @@ using System.IO.Abstractions;
 using System.Linq;
 using System.Net;
 using Markdig;
-using Markdig.Extensions.Yaml;
 using Markdig.Helpers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -169,7 +168,7 @@ internal sealed class NoteEmbeds
         string last = fragment?.Split('#').LastOrDefault(static part => part.Trim().Length > 0)?.Trim() ?? string.Empty;
         if (last.Length == 0)
         {
-            return document.Where(static block => block is not YamlFrontMatterBlock).ToArray();
+            return document.Where(static block => !FrontMatterBlocks.Is(block)).ToArray();
         }
 
         if (last.StartsWith('^'))

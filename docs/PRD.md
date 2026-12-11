@@ -147,7 +147,7 @@ stylesheet, which reproduces GitHub's styles.
 | GFM-5 | Must | Math: `$inline$`, `$$display$$` and fenced code blocks tagged `math`, drawn locally. |
 | GFM-6 | Must | Heading anchors with GitHub's identifiers, so `[link](#some-heading)` scrolls to the heading. |
 | GFM-7 | Must | Images display as section 6.4 requires. |
-| GFM-8 | Must | YAML front matter is not rendered as text. It is shown as a collapsible properties table at the top. |
+| GFM-8 | Must | Front matter is not rendered as text: YAML between `---` lines, and TOML between `+++` lines as Hugo writes it. It is shown as a collapsible properties table at the top. |
 | GFM-9 | Must | Raw HTML in the document is sanitized: scripts, event handlers, forms and embedded frames are removed. Document content never runs script. |
 | GFM-10 | Should | Emoji shortcodes such as `:tada:`. |
 | GFM-11 | Should | Remote images (`https://`) load unless the `allowRemoteImages` setting is `false`. |

@@ -9,6 +9,7 @@
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
     <PackageReference Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.0" />
+    <PackageReference Include="Tomlyn" Version="2.11.2" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
   </ItemGroup>
 

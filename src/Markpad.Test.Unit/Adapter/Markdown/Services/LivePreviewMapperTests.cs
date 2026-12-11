@@ -60,6 +60,8 @@ public sealed class LivePreviewMapperTests
     [DataRow("footnotes")]
     [DataRow("front-matter")]
     [DataRow("front-matter-invalid")]
+    [DataRow("front-matter-toml")]
+    [DataRow("front-matter-toml-invalid")]
     [DataRow("headings")]
     [DataRow("links-and-images")]
     [DataRow("lists")]

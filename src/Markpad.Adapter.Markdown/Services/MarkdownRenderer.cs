@@ -5,7 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Markdig;
-using Markdig.Extensions.Yaml;
 using Markdig.Syntax;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.DTOs;
@@ -83,7 +82,7 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
             return NestedTooDeeply();
         }
 
-        YamlFrontMatterBlock? frontMatter = document.OfType<YamlFrontMatterBlock>().FirstOrDefault();
+        CodeBlock? frontMatter = FrontMatterBlocks.Find(document);
         PropertiesSection properties = PropertiesSectionWriter.Write(frontMatter);
         HtmlFragment propertiesHtml = properties.Html;
         RenderedBody body = this._composer.Compose(propertiesHtml.Value + markdownHtml, location, options);

@@ -16,7 +16,8 @@ A Markdown viewer and editor for opening, editing and exporting `.md` files.
 - [Avalonia](https://avaloniaui.net/) 12.2.1 for the window, with WebView2 showing the document.
 - [Markdig](https://github.com/xoofx/markdig) 1.6.0 to parse Markdown,
   [HtmlSanitizer](https://github.com/mganss/HtmlSanitizer) 11.0.75 to clean the HTML it writes, and
-  [YamlDotNet](https://github.com/aaubry/YamlDotNet) 18.1.0 to read front matter.
+  [YamlDotNet](https://github.com/aaubry/YamlDotNet) 18.1.0 and [Tomlyn](https://github.com/xoofx/Tomlyn) 2.11.2 to
+  read YAML and TOML front matter.
 - [CodeMirror](https://codemirror.net/) 6 for editing.
 - [KaTeX](https://katex.org/) for math, [Mermaid](https://mermaid.js.org/) for diagrams,
   [highlight.js](https://highlightjs.org/) for code, and

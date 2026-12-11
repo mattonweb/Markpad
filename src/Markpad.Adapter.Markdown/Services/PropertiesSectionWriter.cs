@@ -3,9 +3,10 @@ namespace Markpad.Adapter.Markdown.Services;
 using System.Globalization;
 using System.Net;
 using System.Text;
-using Markdig.Extensions.Yaml;
+using Markdig.Syntax;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Markdown.DTOs;
+using Markpad.Adapter.Markdown.Parsers;
 
 /// <summary>
 /// Reads a document's front matter and draws it as a collapsible properties table above the body, as Obsidian does,
@@ -16,32 +17,33 @@ internal static class PropertiesSectionWriter
     #region Public Methods
 
     /// <summary>
-    /// Reads and draws the front matter. Front matter that is not a YAML mapping is shown as its source, so a typing
-    /// mistake never hides it.
+    /// Reads and draws the front matter, YAML between <c>---</c> lines or TOML between <c>+++</c> lines. Front matter
+    /// that cannot be read as properties is shown as its source, so a typing mistake never hides it.
     /// </summary>
     /// <param name="block">The front matter block, or <see langword="null"/> when the document has none.</param>
     /// <returns>The properties and their HTML.</returns>
-    public static PropertiesSection Write(YamlFrontMatterBlock? block)
+    public static PropertiesSection Write(CodeBlock? block)
     {
         if (block is null)
         {
             return Empty();
         }
 
-        string yaml = block.Lines.ToString();
-        if (string.IsNullOrWhiteSpace(yaml))
+        string source = block.Lines.ToString();
+        if (string.IsNullOrWhiteSpace(source))
         {
             return Empty();
         }
 
         SourceOffset position = new SourceOffset(block.Span.Start);
-        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        bool toml = block is TomlFrontMatterBlock;
+        DocumentProperty[]? properties = toml ? TomlFrontMatterReader.Read(source) : YamlFrontMatterReader.Read(source);
         if (properties is null)
         {
             return new PropertiesSection
             {
                 Properties = [],
-                Html = WriteSource(yaml, position),
+                Html = WriteSource(source, toml ? "toml" : "yaml", position),
             };
         }
 
@@ -92,15 +94,18 @@ internal static class PropertiesSectionWriter
     /// <summary>
     /// Draws front matter that could not be read as its source text.
     /// </summary>
-    /// <param name="yaml">The YAML text.</param>
+    /// <param name="source">The front matter's text.</param>
+    /// <param name="language">The language it is written in, <c>yaml</c> or <c>toml</c>, for highlighting.</param>
     /// <param name="position">Where the front matter starts.</param>
     /// <returns>The HTML.</returns>
-    private static HtmlFragment WriteSource(string yaml, SourceOffset position)
+    private static HtmlFragment WriteSource(string source, string language, SourceOffset position)
     {
         StringBuilder html = new StringBuilder();
         WriteOpening(html, position);
-        html.Append("<pre><code class=\"language-yaml\">");
-        html.Append(WebUtility.HtmlEncode(yaml));
+        html.Append("<pre><code class=\"language-");
+        html.Append(language);
+        html.Append("\">");
+        html.Append(WebUtility.HtmlEncode(source));
         html.Append("</code></pre>\n</details>\n");
         return new HtmlFragment(html.ToString());
     }

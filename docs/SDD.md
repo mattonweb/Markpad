@@ -1888,6 +1888,31 @@ Section 12.22 left the Save As dialog showing hidden items only by File Explorer
   image chosen in it went into the note; Open still showed Windows' dialog with Markdown offered first, and its
   Cancel closed it with no second dialog. Every file dialog Markpad shows on Windows now shows hidden items.
 
+### 12.25 TOML front matter
+
+Matt asked on 2026-12-11 for TOML front matter between `+++` lines, as Hugo and Zola write it, beside YAML between
+`---` lines (PRD GFM-8). It is the first piece of YAML and TOML support; editing `.yml`, `.yaml` and `.toml` files
+comes next. `Adapter.Markdown` now references Tomlyn 2.11.2 (BSD-2-Clause, by Markdig's author).
+
+- **Parsing.** `TomlFrontMatterParser` opens a `TomlFrontMatterBlock` only on the document's first line, and only when
+  a later `+++` line closes it, so a lone `+++` stays text, as Markdig leaves an unclosed `---`. It runs before the
+  list parser, which would otherwise read the `+` as a list marker. The block renders nothing in place.
+- **One path for both formats.** `FrontMatterBlocks` finds either kind of block, and every place that handled YAML's
+  block handles both: the properties table in Read mode and the Live Preview widget, embeds (which leave front matter
+  out) and the source offsets. `PropertiesSectionWriter` reads YAML with `YamlFrontMatterReader` (renamed from
+  `FrontMatterReader`) and TOML with `TomlFrontMatterReader`. Front matter that cannot be read shows as its source,
+  highlighted as `toml` or `yaml`.
+- **Reading TOML.** Tomlyn's syntax parser checks the text first, since its document model quietly keeps the last of
+  two values for one key. The model is read after that, because it merges a table whose keys come under two headers,
+  which Tomlyn's event stream reports as the same key twice. Strings show without quotes; numbers, booleans and dates
+  as TOML writes them, so `0xff` shows as `255`; a table, or a table inside an array, as inline TOML such as
+  `{ name = "Sample Gardener" }`. Tomlyn stops at 64 levels of nesting with an exception, so deep front matter shows
+  as its source and cannot overflow the stack, as `YamlFrontMatterReader` already guards against for YAML.
+- **Tested:** unit tests cover the reader, the fence rules, line endings and embeds, and two golden fixtures,
+  `front-matter-toml` and `front-matter-toml-invalid`, cover Read mode's HTML and the Live Preview map.
+- **Tried in the app** on an invented Hugo post: Live Preview and Read mode both showed the properties table, with
+  the cursor in the block showing its source, and broken TOML showed as highlighted source above the body.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
@@ -1904,6 +1929,7 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | Markdig | 1.6.0 | BSD-2-Clause | Adapter.Markdown |
 | HtmlSanitizer | 11.0.75 | MIT | Adapter.Markdown |
 | YamlDotNet | 18.1.0 | MIT | Adapter.Markdown (front matter) |
+| Tomlyn | 2.11.2 (latest, 2026-12-11) | BSD-2-Clause | Adapter.Markdown (TOML front matter) |
 | TestableIO.System.IO.Abstractions | 23.1.0 | MIT | Adapters |
 | Microsoft.Extensions.DependencyInjection, .Logging | 10.0.15, the line matching the .NET 10 runtime | MIT | All |
 | Velopack, and its `vpk` tool to build the installer | 1.2.161 | MIT | Application (install hooks), Adapter.Updates; `vpk` in the release workflow |

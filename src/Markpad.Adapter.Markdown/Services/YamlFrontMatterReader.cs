@@ -15,7 +15,7 @@ using YamlDotNet.Core.Events;
 /// level of nesting, so twenty thousand <c>[</c> in a row, about 40 KB of front matter, overflow the stack and end
 /// the process, which no <c>catch</c> can stop. The parser and the event loop here do not recurse.
 /// </remarks>
-internal static class FrontMatterReader
+internal static class YamlFrontMatterReader
 {
     #region Public Methods
 

@@ -6,10 +6,10 @@ using Markpad.Adapter.Markdown.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
-/// Contains unit tests for verifying the behavior of the <see cref="FrontMatterReader"/> class.
+/// Contains unit tests for verifying the behavior of the <see cref="YamlFrontMatterReader"/> class.
 /// </summary>
 [TestClass]
-public sealed class FrontMatterReaderTests
+public sealed class YamlFrontMatterReaderTests
 {
     #region Public Methods
 
@@ -23,7 +23,7 @@ public sealed class FrontMatterReaderTests
         string yaml = "title: Seed list\ntags:\n  - herbs\n  - \"annuals\"\ncount: 12";
 
         // Act (When)
-        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
 
         // Assert (Then)
         Assert.IsNotNull(
@@ -53,7 +53,7 @@ public sealed class FrontMatterReaderTests
         string yaml = "aliases: []";
 
         // Act (When)
-        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
 
         // Assert (Then)
         Assert.IsNotNull(
@@ -74,7 +74,7 @@ public sealed class FrontMatterReaderTests
         string yaml = "beds: [{name: north, rows: 4}, south]";
 
         // Act (When)
-        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
 
         // Assert (Then)
         Assert.IsNotNull(
@@ -97,7 +97,7 @@ public sealed class FrontMatterReaderTests
         string yaml = "first: &shared basil\nsecond: *shared";
 
         // Act (When)
-        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
 
         // Assert (Then)
         Assert.IsNotNull(
@@ -119,7 +119,7 @@ public sealed class FrontMatterReaderTests
         string yaml = "title: \"unclosed\ntags: [herbs";
 
         // Act (When)
-        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
 
         // Assert (Then)
         Assert.IsNull(
@@ -137,7 +137,7 @@ public sealed class FrontMatterReaderTests
         string yaml = "just a sentence";
 
         // Act (When)
-        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
 
         // Assert (Then)
         Assert.IsNull(
@@ -157,7 +157,7 @@ public sealed class FrontMatterReaderTests
         string yaml = "deep: " + nested;
 
         // Act (When)
-        DocumentProperty[]? properties = FrontMatterReader.Read(yaml);
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
 
         // Assert (Then)
         Assert.IsNotNull(

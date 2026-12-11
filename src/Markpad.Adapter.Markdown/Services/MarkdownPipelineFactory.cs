@@ -25,7 +25,10 @@ internal static class MarkdownPipelineFactory
 
         // Every syntax node records its exact span, which the outline, scroll sync and Live Preview rely on.
         builder.UsePreciseSourceLocation();
+
+        // Front matter: YAML between --- lines, and TOML between +++ lines as Hugo writes it.
         builder.UseYamlFrontMatter();
+        builder.Extensions.Add(new TomlFrontMatterExtension());
 
         // GitHub Flavored Markdown.
         builder.UsePipeTables();

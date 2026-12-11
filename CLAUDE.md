@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-11: TOML front matter.** Front matter between `+++` lines, as Hugo writes it, shows as the properties
+  table, as YAML front matter does; `Markpad.Adapter.Markdown` now references **Tomlyn** to read it. `docs/SDD.md`
+  section 12.25 records how.
 - **2026-12-09: Markpad writes a log (PRD QUAL-4).** `Markpad.Adapter.Logging` exists, with
   `Microsoft.Extensions.Logging`; every class logs through an injected `ILogger<T>`, and each adapter that logs
   registers `AddLogging()` itself. The files in `Logs` never take more than 2.5 MB (512 KB a file, seven days), and
@@ -104,8 +107,8 @@ tree, decline it and say why.
 - **User-interface framework: Avalonia 12**, with `Avalonia.Controls.WebView` hosting the document page (Matt,
   2026-12-04; `docs/SDD.md` section 1). On Windows the page's files and images are served through the native
   WebView2 object (route A, `docs/SDD.md` section 4.5).
-- **Markdown: Markdig**, with the HTML it writes sanitized by **HtmlSanitizer** and front matter read by
-  **YamlDotNet**.
+- **Markdown: Markdig**, with the HTML it writes sanitized by **HtmlSanitizer**, YAML front matter read by
+  **YamlDotNet**, and TOML front matter (between `+++` lines) read by **Tomlyn**.
 - **Export formats: HTML** (milestone 4), then printing and PDF (milestone 9), as `docs/PRD.md` section 6.10 says.
 - **The document page: TypeScript in `src/web`**, an npm workspace built with Vite. `dotnet build` runs it through
   `src/web/WebBuild.targets`, so building needs **Node 26.14.0** (`src/web/.nvmrc`) on the PATH; the built app does
@@ -123,6 +126,7 @@ tree, decline it and say why.
 | Markdig | 1.6.0 | `Markpad.Adapter.Markdown` |
 | HtmlSanitizer | 11.0.75 | `Markpad.Adapter.Markdown` |
 | YamlDotNet | 18.1.0 | `Markpad.Adapter.Markdown` |
+| Tomlyn | 2.11.2 | `Markpad.Adapter.Markdown` (TOML front matter) |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | Every adapter and orchestrator |
 | TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Every adapter but `Markpad.Adapter.Shell` |
 | TestableIO.System.IO.Abstractions.TestingHelpers | 23.1.0 | `Markpad.Test.Unit` |

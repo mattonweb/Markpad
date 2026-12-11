@@ -4,7 +4,6 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Markdig.Extensions.Footnotes;
-using Markdig.Extensions.Yaml;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 
@@ -51,7 +50,7 @@ internal static class SourceOffsetAnnotator
     /// <returns><see langword="true"/> when the block should carry its offset.</returns>
     private static bool IsDrawnInPlace(Block block)
     {
-        return block is not YamlFrontMatterBlock and not LinkReferenceDefinitionGroup and not FootnoteGroup;
+        return !FrontMatterBlocks.Is(block) && block is not LinkReferenceDefinitionGroup and not FootnoteGroup;
     }
 
     /// <summary>
