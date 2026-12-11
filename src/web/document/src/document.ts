@@ -400,12 +400,13 @@ function saveDiagram(format: DiagramFormat, data: string): void {
 }
 
 /**
- * Sends a link Ctrl+clicked in Live Preview to the host, which knows what its address resolves to.
+ * Sends a link Ctrl+clicked in Live Preview, or clicked in a preview, to the host, which knows what it resolves to.
  * @param href The link's address.
+ * @param preview For a link in a preview, the request the preview answered.
  */
-function followLink(href: string): void {
+function followLink(href: string, preview?: number): void {
   if (shownTab !== undefined && href.length > 0) {
-    send({ type: 'linkActivated', tabId: shownTab, href });
+    send({ type: 'linkActivated', tabId: shownTab, href, ...(preview === undefined ? {} : { preview }) });
   }
 }
 

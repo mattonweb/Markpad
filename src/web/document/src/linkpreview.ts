@@ -2,7 +2,8 @@
 // page preview does: in Read mode on a plain hover, and in Live Preview and Source while Ctrl is held, since there the
 // pointer often rests on text being edited. The page asks the host, which knows what each address resolves to; only a
 // link to a Markdown note gets an answer with a body. The popup shows the note as Read mode renders it, scrolled to
-// the heading or block the link names, with the note's name above it, which follows the link when clicked.
+// the heading or block the link names, with the note's name above it, which follows the link when clicked. A link in
+// the note is followed too, with the preview's request number, since the host resolves it from the linked note.
 import './linkpreview.css';
 
 /** How long the pointer rests on a link before its preview is asked for. */
@@ -26,8 +27,11 @@ export interface LinkPreviewHost {
   /** Draws the math, code and diagrams in an element, as Read mode does. */
   readonly draw: (element: HTMLElement) => Promise<void>;
 
-  /** Follows a link, as a click on it does. */
-  readonly follow: (href: string) => void;
+  /**
+   * Follows a link, as a click on it does; a link inside a preview names the request the preview answered, since its
+   * address leads from the linked note and not from the shown one.
+   */
+  readonly follow: (href: string, preview?: number) => void;
 }
 
 /** The host's answer: an empty body means the link has no preview. */
@@ -284,8 +288,8 @@ export class LinkPreviews {
   }
 
   /**
-   * Makes the popup: the note's name, which follows the link, over the note itself, whose own links do nothing, since
-   * their addresses are the linked note's and not the shown one's.
+   * Makes the popup: the note's name, which follows the link, over the note itself, whose own links are followed as
+   * the linked note resolves them.
    * @param answer The host's answer.
    * @param href The link's address.
    * @returns The popup.
@@ -310,9 +314,14 @@ export class LinkPreviews {
     body.className = 'markpad-link-preview-body markdown-body';
     body.innerHTML = answer.body;
     body.addEventListener('click', (event) => {
-      if ((event.target as Element | null)?.closest('a[href]') !== null) {
-        event.preventDefault();
+      const link = (event.target as Element | null)?.closest('a[href]');
+      if (link === null || link === undefined) {
+        return;
       }
+
+      event.preventDefault();
+      this.close();
+      this.host.follow(link.getAttribute('href') ?? '', answer.request);
     });
     popup.append(title, body);
     return popup;

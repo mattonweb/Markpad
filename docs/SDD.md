@@ -1839,8 +1839,17 @@ for them; they follow Obsidian's page preview. No project or package was added.
   a wikilink to `#Beans` opened scrolled to the heading with its math drawn; a web link and a missing note showed
   nothing; in Read mode a plain hover showed it, it stayed open while scrolled, and its title opened the note in a
   new tab.
-- **Not built yet:** following the note's own links from inside the popup, which do nothing, since their addresses
-  lead from the linked note; a preview of a heading in the same document; and previews inside a preview.
+- **The note's own links are followed** (built later the same day). Their addresses lead from the linked note, so a
+  click on one closes the popup and sends `linkActivated` with `preview`, the number of the request the popup
+  answered. `LinkPreviewer` keeps the links of the newest preview it answered, as the linked note's render resolved
+  them, with an anchor alone, such as `#storage`, turned into a link to that heading in the linked note; the window
+  follows the click among those, through `LinkFollower` as any link. A click that names an older preview is followed
+  among none. A link to the shown note scrolls it, and a web link opens in the browser, as from the document.
+- **Tried in the app** on invented notes: in Read mode, a click on `[[Beds]]` in the preview of a note that links to
+  it, where the shown note does not, opened `Beds.md` in a new tab; a click on `[storage](#storage)` opened the
+  previewed note with the cursor on its Storage heading; and the shown note's own link still opened its note at the
+  heading it names.
+- **Not built yet:** a preview of a heading in the same document; and previews inside a preview.
 
 ## 13. Dependencies
 

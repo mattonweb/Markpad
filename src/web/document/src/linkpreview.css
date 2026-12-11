@@ -46,11 +46,6 @@
   zoom: var(--markpad-zoom, 1);
 }
 
-/* The note's own links lead from the linked note, not the shown one, so they are not followed from here. */
-.markpad-link-preview-body a {
-  cursor: default;
-}
-
 @media (prefers-color-scheme: dark) {
   .markpad-link-preview {
     border-color: #3d444d;

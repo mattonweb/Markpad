@@ -20,11 +20,13 @@ export interface ReadyMessage {
   readonly type: 'ready';
 }
 
-/** The user clicked a link that is not an anchor in this document. */
+/** The user clicked a link that is not an anchor in this document, or any link in a linked note's preview. */
 export interface LinkActivatedMessage {
   readonly type: 'linkActivated';
   readonly tabId: TabId;
   readonly href: string;
+  /** For a link in a preview, the request the preview answered: its address leads from the linked note. */
+  readonly preview?: number;
 }
 
 /** The pointer rests on a link: asks for a preview of the note it leads to (docs/SDD.md section 12.23). */

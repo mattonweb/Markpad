@@ -422,7 +422,7 @@ internal sealed class MainWindowViewModel : ObservableObject
                 this._workspace.UpdateView(view.Tab, tab.Mode, view.Cursor, view.ScrollTop);
                 break;
             case LinkActivated link:
-                _ = this.FollowLinkAsync(link.Address);
+                _ = this.FollowLinkAsync(this._parts.Previews.LinksFor(link), link.Address);
                 break;
             case VisibleRange range:
                 this.Outline.FollowView(range.From);
@@ -450,13 +450,14 @@ internal sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Follows a link the page reported, as the selected tab's render resolved it.
+    /// Follows a link the page reported, as the selected tab's render or the linked note's preview resolved it.
     /// </summary>
+    /// <param name="links">The links it is found among.</param>
     /// <param name="address">The link's address.</param>
     /// <returns>A task that completes when the link has been followed or refused.</returns>
-    private async Task FollowLinkAsync(LinkAddress address)
+    private async Task FollowLinkAsync(DocumentLink[] links, LinkAddress address)
     {
-        string notice = await this._parts.Links.FollowAsync(this._links, address).ConfigureAwait(true);
+        string notice = await this._parts.Links.FollowAsync(links, address).ConfigureAwait(true);
         if (notice.Length > 0)
         {
             this.NoticeBar.Show(notice);

@@ -280,6 +280,25 @@ public sealed class PageMessageReaderTests
     }
 
     /// <summary>
+    /// Unit test to verify that a click on a link in a preview is read with the request the preview answered.
+    /// </summary>
+    [TestMethod]
+    public void Read_LinkActivatedInPreview_ReadsThePreview()
+    {
+        // Arrange (Given)
+        string body = "{\"type\":\"linkActivated\",\"tabId\":\"" + TabHex + "\",\"href\":\"guide.md\",\"preview\":4}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new LinkActivated { Tab = Tab, Address = new LinkAddress("guide.md"), Preview = new PreviewRequest(4) },
+            message,
+            "A link in a preview should carry the request the preview answered.");
+    }
+
+    /// <summary>
     /// Unit test to verify that the blocks in view are read as source offsets.
     /// </summary>
     [TestMethod]
@@ -419,6 +438,8 @@ public sealed class PageMessageReaderTests
     [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"" + TabHex + "\"}")]
     [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"" + TabHex + "\",\"href\":null}")]
     [DataRow("{\"type\":\"linkActivated\",\"tabId\":1,\"href\":\"guide.md\"}")]
+    [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"" + TabHex + "\",\"href\":\"guide.md\",\"preview\":\"4\"}")]
+    [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"" + TabHex + "\",\"href\":\"guide.md\",\"preview\":-1}")]
     [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"1\",\"href\":\"guide.md\"}")]
     [DataRow("{\"type\":\"linkActivated\",\"tabId\":\"00000000000000000000000000000000\",\"href\":\"guide.md\"}")]
     [DataRow("{\"type\":\"visibleRange\",\"tabId\":\"" + TabHex + "\",\"from\":-1,\"to\":3}")]

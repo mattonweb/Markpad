@@ -26,6 +26,11 @@ public sealed class LinkPreviewerTests
     private const string SeedsPath = @"C:\garden\notes\Seed list.md";
 
     /// <summary>
+    /// The invented note the seed list links to.
+    /// </summary>
+    private const string BedsPath = @"C:\garden\notes\Beds.md";
+
+    /// <summary>
     /// The shown tab's links: a note, a note's heading, a web page and a missing note.
     /// </summary>
     private static readonly DocumentLink[] Links =
@@ -98,6 +103,92 @@ public sealed class LinkPreviewerTests
         Assert.IsNull(page.Previews[0].Preview, "Only a link to a note should have a preview.");
     }
 
+    /// <summary>
+    /// Unit test to verify that a link clicked in the newest preview is found among the linked note's links, as its
+    /// render resolved them, with an anchor alone leading to that place in the linked note.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task LinksFor_LinkInPreview_GivesTheNotesLinks()
+    {
+        // Arrange (Given)
+        DocumentLink beds = new DocumentLink
+        {
+            Address = new LinkAddress("Beds.md"),
+            Kind = LinkKind.Document,
+            Path = new FilePath(BedsPath),
+        };
+        DocumentLink beans = new DocumentLink
+        {
+            Address = new LinkAddress("#beans%20and%20peas"),
+            Kind = LinkKind.Anchor,
+        };
+        EchoRenderer renderer = new EchoRenderer { Found = [beds, beans] };
+        LinkPreviewer previewer = Create(new RecordingPage(), renderer);
+        await previewer.AnswerAsync(Request("Seed%20list.md", 7));
+
+        // Act (When)
+        DocumentLink[] links = previewer.LinksFor(Click("Beds.md", 7));
+
+        // Assert (Then)
+        Assert.HasCount(2, links, "The preview's links should be the linked note's.");
+        Assert.AreEqual(beds, links[0], "A link to another note should be kept as the note resolved it.");
+        DocumentLink intoNote = new DocumentLink
+        {
+            Address = beans.Address,
+            Kind = LinkKind.Document,
+            Path = new FilePath(SeedsPath),
+            Anchor = new HeadingAnchor("beans and peas"),
+        };
+        Assert.AreEqual(
+            intoNote,
+            links[1],
+            "An anchor should lead to its place in the linked note.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a link clicked in the document is found among the shown tab's links, whatever was
+    /// previewed.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task LinksFor_LinkInDocument_GivesTheShownTabsLinks()
+    {
+        // Arrange (Given)
+        LinkPreviewer previewer = Create(new RecordingPage(), new EchoRenderer());
+        await previewer.AnswerAsync(Request("Seed%20list.md", 7));
+
+        // Act (When)
+        DocumentLink[] links = previewer.LinksFor(Click("Seed%20list.md", null));
+
+        // Assert (Then)
+        Assert.AreSame(Links, links, "A link in the document should be found among the shown tab's links.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a link clicked in a preview other than the newest one shown is found among none, so
+    /// it is never followed from the wrong note.
+    /// </summary>
+    /// <param name="number">The request the clicked preview answered.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow(6)]
+    [DataRow(8)]
+    public async Task LinksFor_OtherPreview_GivesNone(int number)
+    {
+        // Arrange (Given)
+        DocumentLink beds = new DocumentLink { Address = new LinkAddress("Beds.md"), Kind = LinkKind.Document };
+        LinkPreviewer previewer = Create(new RecordingPage(), new EchoRenderer { Found = [beds] });
+        await previewer.AnswerAsync(Request("Seed%20list.md", 7));
+        await previewer.AnswerAsync(Request("Frost.md", 8));
+
+        // Act (When)
+        DocumentLink[] links = previewer.LinksFor(Click("Beds.md", number));
+
+        // Assert (Then)
+        Assert.IsEmpty(links, "Only the newest preview shown should have links to follow.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods
@@ -130,6 +221,22 @@ public sealed class LinkPreviewerTests
         };
     }
 
+    /// <summary>
+    /// Makes a click on a link, in the document or in a preview.
+    /// </summary>
+    /// <param name="address">The link's address.</param>
+    /// <param name="preview">The request the preview answered, or <see langword="null"/> for the document.</param>
+    /// <returns>The click.</returns>
+    private static LinkActivated Click(string address, int? preview)
+    {
+        return new LinkActivated
+        {
+            Tab = new TabId(Guid.Parse("6f1c2b6e-5f3a-4b7e-9d2a-1c8e4f0a7b31")),
+            Address = new LinkAddress(address),
+            Preview = preview is { } number ? new PreviewRequest(number) : null,
+        };
+    }
+
     #endregion Private Methods
 
     /// <summary>
@@ -155,6 +262,11 @@ public sealed class LinkPreviewerTests
         /// </summary>
         public List<DocumentLocation?> Locations { get; } = [];
 
+        /// <summary>
+        /// Gets the links every render finds.
+        /// </summary>
+        public DocumentLink[] Found { get; init; } = [];
+
         /// <inheritdoc/>
         public RenderedDocument Render(MarkdownSource source, DocumentLocation? location, RenderOptions options)
         {
@@ -165,7 +277,7 @@ public sealed class LinkPreviewerTests
                 Body = new HtmlFragment("<p>" + source.Value + "</p>"),
                 Outline = [],
                 Properties = [],
-                Links = [],
+                Links = this.Found,
                 Images = [],
             };
         }

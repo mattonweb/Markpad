@@ -106,7 +106,12 @@ internal static class PageMessageReader
             "ready" =>
                 new PageReady(),
             "linkActivated" =>
-                new LinkActivated { Tab = ReadTab(message), Address = new LinkAddress(ReadString(message, "href")) },
+                new LinkActivated
+                {
+                    Tab = ReadTab(message),
+                    Address = new LinkAddress(ReadString(message, "href")),
+                    Preview = ReadPreview(message),
+                },
             "previewLink" =>
                 new LinkPreviewRequested
                 {
@@ -362,6 +367,18 @@ internal static class PageMessageReader
     private static TabId ReadTab(JsonElement message)
     {
         return new TabId(Guid.ParseExact(ReadString(message, "tabId"), "N"));
+    }
+
+    /// <summary>
+    /// Reads the preview a clicked link is in, a field the page leaves out for a link in the document.
+    /// </summary>
+    /// <param name="message">The message's root object.</param>
+    /// <returns>The request the preview answered, or <see langword="null"/> for a link in the document.</returns>
+    private static PreviewRequest? ReadPreview(JsonElement message)
+    {
+        return message.TryGetProperty("preview", out JsonElement preview)
+            ? new PreviewRequest(preview.GetInt32())
+            : null;
     }
 
     /// <summary>
