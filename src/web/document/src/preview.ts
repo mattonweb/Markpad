@@ -166,13 +166,14 @@ const tasks = [
 const marks = new Map<string, Decoration>();
 
 /**
- * Tells whether a style is drawn on whole lines rather than on characters: a quote, or a callout, whose name carries
- * its kind, as `callout-tip`.
+ * Tells whether a style is drawn on whole lines rather than on characters: a quote, a callout, whose name carries
+ * its kind, as `callout-tip`, or a heading, so a letter typed at a heading's end takes its size at once rather than
+ * when the next map comes.
  * @param kind The style's kind, as the map names it.
  * @returns Whether it is.
  */
 export function isLineStyle(kind: string): boolean {
-  return kind === 'quote' || (kind.startsWith('callout-') && kind !== 'callout-title');
+  return kind === 'quote' || /^h[1-6]$/.test(kind) || (kind.startsWith('callout-') && kind !== 'callout-title');
 }
 
 /**

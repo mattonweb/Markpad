@@ -1021,8 +1021,9 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
 
 - **The map's entries are short arrays** in the `livePreviewMap` message: a style with its kind (and a link's
   address), hidden syntax, a list bullet, a task box, and a widget with its HTML. A widget is a block only when it
-  covers whole lines; an image or math inside a paragraph is an inline widget. The page draws quotes and callouts as
-  line styles.
+  covers whole lines; an image or math inside a paragraph is an inline widget. The page draws quotes, callouts and
+  headings as line styles, so a letter typed at a heading's end takes its size at once rather than when the next
+  map comes (fixed 2026-12-11).
 - **`mapNow` is a message of its own**, sent after the waiting batch, rather than a mark on `changes`.
 - **A double-click selects the word under its first click** (`clicks.ts`, Matt, 2026-12-06). The first click shows
   its line's hidden syntax and moves the text, so the editor's own double-click took whatever moved under the

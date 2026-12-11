@@ -76,6 +76,13 @@ describe('previewEffect', () => {
     expect(shown(drawn(quote, quote.length, [['s', 0, 14, 'quote']]))).toEqual(['0-0:cm-lp-quote', '8-8:cm-lp-quote']);
   });
 
+  it('keeps the heading size on a letter typed at its end, before the next map comes', () => {
+    const heading = '# Seeds\n\nEnd';
+    const before = drawn(heading, 7, [['s', 0, 7, 'h1']]);
+    const typed = before.update({ changes: { from: 7, insert: 's' } }).state;
+    expect(shown(typed)).toEqual(['0-0:cm-lp-h1']);
+  });
+
   it('draws callouts on whole lines in the colors of their kind, and their title on its characters', () => {
     const callout = '> [!tip] Water early\n> daily\n\nEnd';
     const entries: PreviewEntry[] = [
@@ -130,6 +137,14 @@ describe('previewEffect', () => {
 
 describe('isLineStyle', () => {
   it('draws quotes and callouts on lines, and a callout title on characters', () => {
-    expect(['quote', 'callout-note', 'callout-title', 'bold'].map(isLineStyle)).toEqual([true, true, false, false]);
+    expect(['quote', 'callout-note', 'callout-title', 'bold', 'h1', 'h6', 'h7'].map(isLineStyle)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+    ]);
   });
 });
