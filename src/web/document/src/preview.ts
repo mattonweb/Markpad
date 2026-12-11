@@ -21,6 +21,9 @@ export interface PreviewHost {
 
   /** Follows a link the user Ctrl+clicked (PRD LIVE-4). */
   followLink(href: string): void;
+
+  /** Opens an image the user Ctrl+clicked full size (PRD IMG-10). */
+  showImage(image: HTMLImageElement): void;
 }
 
 /** A block or inline widget showing HTML the host rendered and sanitized. */
@@ -411,19 +414,23 @@ function toggleTask(view: EditorView, position: number): void {
 }
 
 /**
- * Handles a press in the editor: Ctrl on a link follows it, a checkbox toggles, and a widget shows its source.
+ * Handles a press in the editor: Ctrl on a link follows it, Ctrl on an image opens it full size, a checkbox toggles,
+ * and a widget shows its source.
  * @param event The press.
  * @param view The editor.
- * @param host Follows links.
+ * @param host Follows links and opens images.
  * @returns Whether the press was handled, so the editor leaves it alone.
  */
 function onMouseDown(event: MouseEvent, view: EditorView, host: PreviewHost): boolean {
   const target = event.target instanceof Element ? event.target : null;
   const link = event.ctrlKey ? target?.closest('[data-href], a[href]') : null;
+  const image = event.ctrlKey && target instanceof HTMLImageElement ? target : null;
   const box = target?.closest('.cm-lp-task');
   const widget = target?.closest('.cm-lp-widget');
   if (link !== null && link !== undefined) {
     host.followLink(link.getAttribute('data-href') ?? link.getAttribute('href') ?? '');
+  } else if (image !== null) {
+    host.showImage(image);
   } else if (box !== null && box !== undefined) {
     toggleTask(view, view.posAtDOM(box));
   } else if (widget !== null && widget !== undefined) {

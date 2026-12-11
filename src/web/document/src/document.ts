@@ -25,6 +25,7 @@ import { TabHeadings } from './headings';
 import { languageOptions } from './languages';
 import { preparePlainPrint, preparePrint } from './print';
 import { copyDocument, copySelections } from './richtext';
+import { Viewer } from './viewer';
 import './document.css';
 
 declare global {
@@ -92,6 +93,7 @@ function sendFiles(tabId: TabId, files: readonly File[]): boolean {
   return true;
 }
 
+const viewer = new Viewer();
 const headings = new TabHeadings();
 const emoji = new EmojiShortcodes();
 const editors = new EditorTabs(editorElement, {
@@ -112,6 +114,7 @@ const editors = new EditorTabs(editorElement, {
     (languages ??= renderReady.then(async (render) => languageOptions(await render.codeLanguages()))),
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
+  showImage: (image) => void viewer.showImage(image),
 });
 
 /**
@@ -233,6 +236,7 @@ function prefer(message: PreferencesMessage): void {
  * @param message The tab and mode.
  */
 function select(message: SelectMessage): void {
+  viewer.close();
   readMode = message.mode === 'read';
   view.hidden = !readMode;
   editorElement.hidden = readMode;
@@ -343,6 +347,17 @@ function onLinkClick(event: MouseEvent): void {
 }
 
 /**
+ * Opens an image clicked in Read mode full size (PRD IMG-10). An image inside a link follows the link instead.
+ * @param event The click.
+ */
+function onImageClick(event: MouseEvent): void {
+  const target = event.target as Element | null;
+  if (target instanceof HTMLImageElement && target.closest('a[href]') === null) {
+    void viewer.showImage(target);
+  }
+}
+
+/**
  * Sends a link Ctrl+clicked in Live Preview to the host, which knows what its address resolves to.
  * @param href The link's address.
  */
@@ -429,6 +444,7 @@ async function onThemeChanged(): Promise<void> {
 
 window.markpad = { receive };
 view.addEventListener('click', onLinkClick);
+view.addEventListener('click', onImageClick);
 view.addEventListener('auxclick', onLinkClick);
 showCopyButtons(view, renderReady);
 copySelections(view, renderReady, (copy) => send({ type: 'richText', ...copy, document: false }));

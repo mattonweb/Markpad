@@ -1604,6 +1604,39 @@ Matt asked for copying as rich text (PRD EXP-5) on 2026-12-10. No project or pac
   selections in Read mode, from a table into a nested list and from a heading to the diagram, kept their table, list
   and diagram, and gave TeX in the text.
 
+### 12.17 Images full size
+
+Matt asked for opening an image full size (PRD IMG-10) on 2026-12-10. No project or package was added, and the host
+is unchanged: the viewer is the page's own.
+
+- **A click opens it.** In Read mode a click on an image opens it in the viewer, and the pointer over it is a
+  magnifier; an image inside a link follows the link, as before. In Live Preview a plain click still shows the
+  image's source to edit, so Ctrl+click opens it, as Ctrl+click follows a link there (PRD LIVE-4). A placeholder for
+  a missing image is not an image and opens nothing.
+- **The viewer** (`viewer.ts`) covers the window with the picture on a dark backdrop, in both themes, and a bar of
+  buttons at the bottom: zoom out, the scale (a click switches between full size and fitted), zoom in, and close. A
+  picture opens at its own size when it fits the window less a margin that keeps it clear of the bar, and shrunk to
+  fit when it does not. The wheel, with Ctrl or without, zooms about the pointer, a double-click on the picture
+  switches between full size and fitted (or twice full size for a picture that fits), and dragging pans it, only as
+  far as keeps it in view. Scales run from the fitted one to 800%. The sums are in `framing.ts`, with their tests.
+- **Keys:** Escape closes; plus and minus zoom; 0 fits; 1 shows full size; the arrows pan; Tab moves among the bar's
+  buttons. The viewer takes these, and the wheel, before the page sends Ctrl+plus, Ctrl+minus and Ctrl and the wheel
+  to the host as the document's zoom (section 12.14), so they zoom the picture and not the document. Other
+  shortcuts, such as Ctrl+W, still reach the host. The focus goes to Close when the viewer opens, and back to where
+  it was when it closes.
+- **It closes** with Escape, its close button, a click on the backdrop that does not drag, and when the page shows
+  another tab or mode. It shows a copy of the image, so a new render under it does not disturb it, and printing hides
+  it.
+- **For NAV-5:** the viewer shows any element with a size, so a diagram's drawing can open in it; NAV-5 adds that,
+  and the export of the picture.
+- **Tried in the app:** on an invented note with a 2400 by 1200 SVG, a small one and the small one inside a link,
+  Ctrl+click in Live Preview opened the large one fitted at 38%, clear of the bar, with Close focused; Ctrl and the
+  wheel, the wheel, plus, 1, an arrow, 0 and a double-click zoomed and panned the picture while the document's zoom
+  stayed 100%; a drag panned it, Tab cycled the buttons, Escape closed it and gave the editor back its focus, and a
+  click on the backdrop closed it. In Read mode a click opened the large image and the small one, the small one at
+  100%; with the page's messages recorded instead of sent, a click on the linked image sent the link and opened
+  nothing; switching to Live Preview closed an open viewer.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
