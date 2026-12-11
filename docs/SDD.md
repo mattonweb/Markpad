@@ -1492,8 +1492,18 @@ manager. It has not run on a real Linux desktop. No project or package was added
 - **The released AppImage runs.** `MarkpadApp.AppImage` from `2026.1209.1`, made executable and run in a fresh
   container as a tester would (with `APPIMAGE_EXTRACT_AND_RUN=1`, since the container has no FUSE), shows the page
   and its images, and Check for updates reads `releases.linux.json` and reports it is the latest version.
+- **The second Linux release runs, and the first updates to it** (2026-12-11, in the same container image). The
+  AppImage from `2026.1211.1`, opened on an invented pair of notes, wrote its log in `~/.local/share/Markpad/Logs`
+  with the version, system and .NET, and nothing else; drew Live Preview and Read mode with a table, task list,
+  callout, math, highlighted code and a diagram; zoomed to 125%; followed `[[Seed list#Sowing dates]]` into a new
+  tab at that heading; and opened the diagram in the viewer, where Save SVG showed GTK's dialog in the note's folder
+  and wrote an SVG with no `foreignObject`. The AppImage from `2026.1209.1`, started in a fresh container, found
+  and downloaded `2026.1211.1` on its own and offered Restart to update; Velopack's `UpdateNix` then replaced the
+  AppImage file in place with one byte for byte the released `2026.1211.1`, and Markpad started again as
+  `2026.1211.1` with its tab restored. It downloaded the full package, not the delta: a fresh AppImage keeps no
+  package of its own version to apply a delta to.
 - **Not built yet:** a single instance and desktop registration on Linux; Wayland without XWayland is untried; and
-  installing an update on Linux waits for a second Linux release.
+  Markpad has not run on a real Linux desktop.
 
 ### 12.12 Logging as built
 
