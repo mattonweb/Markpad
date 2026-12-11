@@ -1105,7 +1105,10 @@ dropped `bed (east).jpg` from File Explorer: it was copied to `assets` unchanged
   analyzers' limit of seven parameters.
 - **Not built yet:** following a link inside a widget, such as a table cell; anchor links in Live Preview; callout
   colors by kind, which Read mode has; and the status bar's switch between plain text and Markdown (PRD PLAIN-2),
-  built later (section 12.13).
+  built later (section 12.13). The first three were built later too: callout colors by kind with milestone 7
+  (section 12.7), and on 2026-12-10 Ctrl+click on a link in a table cell and on an `#anchor` link, in a paragraph or
+  a cell, was found to work in the app: a web link goes to the host, and an anchor scrolls the editor to its heading
+  and puts the cursor on it.
   Pipe tables cost Markdig about 47 ms to parse per 100 KB
   of tables, so a document made mostly of large tables maps more slowly than spike 6's measurements.
 
