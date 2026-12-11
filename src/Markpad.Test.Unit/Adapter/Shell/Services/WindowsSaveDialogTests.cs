@@ -54,15 +54,15 @@ public sealed class WindowsSaveDialogTests
     public void TypeAt_Place_NamesTheTypeOffered(uint place, string expected)
     {
         // Arrange (Given)
-        SaveFileType[] types =
+        DialogFileType[] types =
         [
-            new SaveFileType("Web page, single file", "*.html"),
-            new SaveFileType("Web page, with a folder", "*.html"),
+            new DialogFileType("Web page, single file", "*.html"),
+            new DialogFileType("Web page, with a folder", "*.html"),
         ];
         SaveDialogRequest request = new SaveDialogRequest("Export as HTML", types);
 
         // Act (When)
-        SaveFileType type = WindowsSaveDialog.TypeAt(request, place);
+        DialogFileType type = WindowsSaveDialog.TypeAt(request, place);
 
         // Assert (Then)
         Assert.AreEqual(expected, type.Name, "The place should name the type offered there, or the first.");
@@ -77,7 +77,7 @@ public sealed class WindowsSaveDialogTests
     {
         // Arrange (Given)
         ChosenFile file = new ChosenFile(@"C:\Users\gardener\.notes\seed list.md");
-        SaveFileType markdown = new SaveFileType("Markdown", "*.md;*.markdown");
+        DialogFileType markdown = new DialogFileType("Markdown", "*.md;*.markdown");
 
         // Act (When)
         SaveDialogResult chose = SaveDialogResult.Chose(file, markdown);
@@ -108,11 +108,11 @@ public sealed class WindowsSaveDialogTests
     /// Unit test to verify that a file type with no patterns is refused.
     /// </summary>
     [TestMethod]
-    public void SaveFileType_EmptyPatterns_Throws()
+    public void DialogFileType_EmptyPatterns_Throws()
     {
         // Act (When) and Assert (Then)
         Assert.ThrowsExactly<ArgumentException>(
-            () => new SaveFileType("Markdown", " "),
+            () => new DialogFileType("Markdown", " "),
             "A file type with no patterns should be refused.");
     }
 

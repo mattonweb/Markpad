@@ -15,7 +15,7 @@ public sealed record SaveDialogRequest
     /// <param name="title">The dialog's title, such as "Save As".</param>
     /// <param name="types">The file types offered, the first chosen when the dialog opens.</param>
     /// <exception cref="ArgumentException">The title is empty, or no file type is offered.</exception>
-    public SaveDialogRequest(string title, IReadOnlyList<SaveFileType> types)
+    public SaveDialogRequest(string title, IReadOnlyList<DialogFileType> types)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentNullException.ThrowIfNull(types);
@@ -36,7 +36,7 @@ public sealed record SaveDialogRequest
     /// <summary>
     /// Gets the file types offered, the first chosen when the dialog opens.
     /// </summary>
-    public IReadOnlyList<SaveFileType> Types { get; }
+    public IReadOnlyList<DialogFileType> Types { get; }
 
     /// <summary>
     /// Gets the file's name the dialog suggests, or an empty string for none.

@@ -163,6 +163,19 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <summary>
+    /// Tells the page that Ctrl went down or up while the window's own controls have the keyboard, which the page does
+    /// not see, so pressing it with the pointer still over a link shows the link's preview.
+    /// </summary>
+    /// <param name="down">Whether Ctrl went down.</param>
+    public void PressCtrl(bool down)
+    {
+        if (this._ready.Task.IsCompleted)
+        {
+            _ = this.Web.InvokeScript(HostMessageWriter.Ctrl(down));
+        }
+    }
+
+    /// <summary>
     /// Moves the keyboard focus into the page, so typing goes to the document, as it does after Ctrl+Tab.
     /// </summary>
     public void FocusPage()

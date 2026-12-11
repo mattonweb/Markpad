@@ -4,6 +4,7 @@
 // link to a Markdown note gets an answer with a body. The popup shows the note as Read mode renders it, scrolled to
 // the heading or block the link names, with the note's name above it, which follows the link when clicked. A link in
 // the note is followed too, with the preview's request number, since the host resolves it from the linked note.
+// The page sees Ctrl go down only while it has the keyboard, so the host sends Ctrl while its own controls have it.
 import './linkpreview.css';
 
 /** How long the pointer rests on a link before its preview is asked for. */
@@ -40,6 +41,12 @@ export interface LinkPreviewAnswer {
   readonly title: string;
   readonly anchor: string;
   readonly body: string;
+}
+
+/** Ctrl going down or up while the window's own controls, not the page, have the keyboard. */
+export interface CtrlChange {
+  readonly type: 'ctrl';
+  readonly down: boolean;
 }
 
 /** A box on the screen, in CSS pixels from the window's top left. */
@@ -161,10 +168,22 @@ export class LinkPreviews {
   }
 
   /**
+   * Takes a message from the host: an answer to a request, or Ctrl going down or up.
+   * @param message The message.
+   */
+  receive(message: LinkPreviewAnswer | CtrlChange): void {
+    if ('down' in message) {
+      this.onCtrl(message.down);
+    } else {
+      this.show(message);
+    }
+  }
+
+  /**
    * Shows the host's answer, if it answers the newest request and the pointer is still on the link.
    * @param answer The answer.
    */
-  show(answer: LinkPreviewAnswer): void {
+  private show(answer: LinkPreviewAnswer): void {
     if (answer.request !== this.requested || answer.body.length === 0 || this.link === undefined) {
       return;
     }
@@ -266,17 +285,22 @@ export class LinkPreviews {
    */
   private onKey(event: KeyboardEvent, down: boolean): void {
     if (event.key === 'Control') {
-      if (down && !this.ctrl) {
-        this.onOver(this.under, true);
-      }
-
-      this.ctrl = down;
-      return;
-    }
-
-    if (down && this.popup !== undefined) {
+      this.onCtrl(down);
+    } else if (down && this.popup !== undefined) {
       this.close();
     }
+  }
+
+  /**
+   * Starts a preview when Ctrl goes down over a link in the editor, with the pointer still.
+   * @param down Whether Ctrl went down.
+   */
+  private onCtrl(down: boolean): void {
+    if (down && !this.ctrl) {
+      this.onOver(this.under, true);
+    }
+
+    this.ctrl = down;
   }
 
   /**

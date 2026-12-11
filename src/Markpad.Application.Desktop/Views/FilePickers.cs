@@ -68,21 +68,22 @@ internal sealed class FilePickers
     };
 
     /// <summary>
-    /// The window, which shows Avalonia's dialogs and owns Windows' Save dialog.
+    /// The window, which shows Avalonia's dialogs and owns Windows' own.
     /// </summary>
     private readonly TopLevel _window;
 
     /// <summary>
-    /// Windows' Save dialog, which shows hidden folders; <see langword="null"/> on Linux, where Avalonia's is shown.
+    /// Windows' Open and Save dialogs, which show hidden folders; <see langword="null"/> on Linux, where Avalonia's are
+    /// shown.
     /// </summary>
-    private ISaveDialog? _saveDialog;
+    private WindowsDialogs? _dialogs;
 
     #region Constructors
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FilePickers"/> class.
     /// </summary>
-    /// <param name="window">The window, which shows Avalonia's dialogs and owns Windows' Save dialog.</param>
+    /// <param name="window">The window, which shows Avalonia's dialogs and owns Windows' own.</param>
     public FilePickers(TopLevel window)
     {
         ArgumentNullException.ThrowIfNull(window);
@@ -94,13 +95,13 @@ internal sealed class FilePickers
     #region Public Methods
 
     /// <summary>
-    /// Shows Windows' Save dialog from now on in place of Avalonia's, so hidden folders show (PRD OPEN-12).
+    /// Shows Windows' Open and Save dialogs from now on in place of Avalonia's, so hidden folders show (PRD OPEN-12).
     /// </summary>
-    /// <param name="dialog">The dialog.</param>
-    public void UseSaveDialog(ISaveDialog dialog)
+    /// <param name="dialogs">The dialogs.</param>
+    public void UseWindowsDialogs(WindowsDialogs dialogs)
     {
-        ArgumentNullException.ThrowIfNull(dialog);
-        this._saveDialog = dialog;
+        ArgumentNullException.ThrowIfNull(dialogs);
+        this._dialogs = dialogs;
     }
 
     /// <inheritdoc cref="IWindowServices.PickDocumentAsync"/>
@@ -112,10 +113,7 @@ internal sealed class FilePickers
             AllowMultiple = false,
             FileTypeFilter = [MarkdownFiles, FilePickerFileTypes.All],
         };
-        IReadOnlyList<IStorageFile> files = await this._window.StorageProvider
-            .OpenFilePickerAsync(options)
-            .ConfigureAwait(true);
-        string? path = files.Count == 0 ? null : files[0].TryGetLocalPath();
+        string? path = await this.PickFileAsync(options, folder: null).ConfigureAwait(true);
         return path is null ? null : new DocumentLocation(path);
     }
 
@@ -168,20 +166,14 @@ internal sealed class FilePickers
     /// <inheritdoc cref="IWindowServices.PickImageAsync"/>
     public async Task<DocumentPath?> PickImageAsync(string? folder)
     {
-        IStorageProvider storage = this._window.StorageProvider;
         FilePickerOpenOptions options = new FilePickerOpenOptions
         {
             Title = "Insert image",
             AllowMultiple = false,
-            SuggestedStartLocation = folder is null
-                ? null
-                : await storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true),
             FileTypeFilter = [ImageFiles],
         };
-        IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(options).ConfigureAwait(true);
-        return files.Count > 0 && files[0].TryGetLocalPath() is { } path && Path.IsPathFullyQualified(path)
-            ? new DocumentPath(path)
-            : null;
+        string? path = await this.PickFileAsync(options, folder).ConfigureAwait(true);
+        return path is not null && Path.IsPathFullyQualified(path) ? new DocumentPath(path) : null;
     }
 
     /// <inheritdoc cref="IWindowServices.PickDiagramTargetAsync"/>
@@ -203,6 +195,42 @@ internal sealed class FilePickers
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Shows Windows' Open dialog, or Avalonia's when it cannot be shown or on Linux.
+    /// </summary>
+    /// <param name="options">What the dialog shows, but for the folder it opens in.</param>
+    /// <param name="folder">The folder it opens in, or <see langword="null"/> for the one last used.</param>
+    /// <returns>The path chosen, or <see langword="null"/> when the dialog was cancelled.</returns>
+    private async Task<string?> PickFileAsync(FilePickerOpenOptions options, string? folder)
+    {
+        (bool shown, string? path) = this.PickFileInWindows(options, folder);
+        if (shown)
+        {
+            return path;
+        }
+
+        IStorageProvider storage = this._window.StorageProvider;
+        options.SuggestedStartLocation = folder is null
+            ? null
+            : await storage.TryGetFolderFromPathAsync(folder).ConfigureAwait(true);
+        IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(options).ConfigureAwait(true);
+        return files.Count == 0 ? null : files[0].TryGetLocalPath();
+    }
+
+    /// <summary>
+    /// Shows Windows' Open dialog, on Windows, once the window has a handle to own it.
+    /// </summary>
+    /// <param name="options">What the dialog shows, but for the folder it opens in.</param>
+    /// <param name="folder">The folder it opens in, or <see langword="null"/> for the one Windows remembers.</param>
+    /// <returns>Whether it was shown, and the path chosen.</returns>
+    private (bool Shown, string? Path) PickFileInWindows(FilePickerOpenOptions options, string? folder)
+    {
+        return OperatingSystem.IsWindows() && this._dialogs is { } dialogs
+            && this._window.TryGetPlatformHandle() is { } handle
+            ? WindowsPickers.PickFile(dialogs.Open, new OwnerWindow(handle.Handle), options, folder)
+            : (false, null);
+    }
 
     /// <summary>
     /// Shows Windows' Save dialog, or Avalonia's when it cannot be shown or on Linux.
@@ -238,9 +266,9 @@ internal sealed class FilePickers
         FilePickerSaveOptions options,
         string? folder)
     {
-        return OperatingSystem.IsWindows() && this._saveDialog is { } dialog
+        return OperatingSystem.IsWindows() && this._dialogs is { } dialogs
             && this._window.TryGetPlatformHandle() is { } handle
-            ? WindowsSavePicker.Pick(dialog, new OwnerWindow(handle.Handle), options, folder)
+            ? WindowsPickers.PickTarget(dialogs.Save, new OwnerWindow(handle.Handle), options, folder)
             : (false, null, null);
     }
 

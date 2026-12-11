@@ -61,7 +61,7 @@ internal sealed class WindowsSaveDialog : ISaveDialog
     /// <param name="request">The request, with the types offered.</param>
     /// <param name="place">The type's place, counted from 1, as Windows counts it.</param>
     /// <returns>The type.</returns>
-    public static SaveFileType TypeAt(SaveDialogRequest request, uint place)
+    public static DialogFileType TypeAt(SaveDialogRequest request, uint place)
     {
         ArgumentNullException.ThrowIfNull(request);
         return place >= 1 && place <= request.Types.Count ? request.Types[(int)place - 1] : request.Types[0];
@@ -123,7 +123,7 @@ internal sealed class WindowsSaveDialog : ISaveDialog
         dialog.SetFileTypeIndex(1);
         dialog.SetDefaultExtension(request.DefaultExtension);
         dialog.SetFileName(request.SuggestedName);
-        OpenIn(dialog, request.Folder);
+        ShellItems.OpenIn(dialog, request.Folder);
         dialog.GetOptions(out uint options);
         dialog.SetOptions(OptionsFor(options));
         int shown = dialog.Show(owner.Handle);
@@ -138,28 +138,6 @@ internal sealed class WindowsSaveDialog : ISaveDialog
         try
         {
             return SaveDialogResult.Chose(new ChosenFile(ShellItems.PathOf(item)), TypeAt(request, place));
-        }
-        finally
-        {
-            Marshal.FinalReleaseComObject(item);
-        }
-    }
-
-    /// <summary>
-    /// Opens the dialog in a folder, unless there is none or it is not there, when Windows chooses.
-    /// </summary>
-    /// <param name="dialog">The dialog.</param>
-    /// <param name="folder">The folder's path, or <see langword="null"/>.</param>
-    private static void OpenIn(IFileDialog dialog, string? folder)
-    {
-        if (folder is null || ShellItems.FolderAt(folder) is not { } item)
-        {
-            return;
-        }
-
-        try
-        {
-            dialog.SetFolder(item);
         }
         finally
         {

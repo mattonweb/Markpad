@@ -1,6 +1,7 @@
 namespace Markpad.Adapter.Shell.Services;
 
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Markpad.Adapter.Shell.Contracts;
 using Microsoft.Extensions.Logging;
@@ -38,15 +39,6 @@ internal sealed class WindowsOpenDialog : IOpenDialog
     private static readonly Guid DialogClass = new Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7");
 
     /// <summary>
-    /// The file types offered, Markdown first, as Avalonia's dialog offered them.
-    /// </summary>
-    private static readonly FileTypeFilter[] FileTypes =
-    [
-        new FileTypeFilter("Markdown", "*.md;*.markdown"),
-        new FileTypeFilter("All files", "*.*"),
-    ];
-
-    /// <summary>
     /// Writes why the dialog could not be shown.
     /// </summary>
     private readonly ILogger<WindowsOpenDialog> _logger;
@@ -78,13 +70,14 @@ internal sealed class WindowsOpenDialog : IOpenDialog
     }
 
     /// <inheritdoc/>
-    public OpenDialogResult Show(OwnerWindow owner)
+    public OpenDialogResult Show(OwnerWindow owner, OpenDialogRequest request)
     {
+        ArgumentNullException.ThrowIfNull(request);
         IFileDialog? dialog = null;
         try
         {
             dialog = Create();
-            return Run(dialog, owner);
+            return Run(dialog, owner, request);
         }
         catch (Exception exception) when (exception is COMException or InvalidCastException or TypeLoadException)
         {
@@ -121,12 +114,15 @@ internal sealed class WindowsOpenDialog : IOpenDialog
     /// </summary>
     /// <param name="dialog">The dialog.</param>
     /// <param name="owner">The window it belongs to.</param>
+    /// <param name="request">What the dialog shows.</param>
     /// <returns>The file chosen or a cancel.</returns>
     /// <exception cref="COMException">The dialog failed.</exception>
-    private static OpenDialogResult Run(IFileDialog dialog, OwnerWindow owner)
+    private static OpenDialogResult Run(IFileDialog dialog, OwnerWindow owner, OpenDialogRequest request)
     {
-        dialog.SetTitle("Open");
-        dialog.SetFileTypes((uint)FileTypes.Length, FileTypes);
+        FileTypeFilter[] types = [.. request.Types.Select(type => new FileTypeFilter(type.Name, type.Patterns))];
+        dialog.SetTitle(request.Title);
+        dialog.SetFileTypes((uint)types.Length, types);
+        ShellItems.OpenIn(dialog, request.Folder);
         dialog.GetOptions(out uint options);
         dialog.SetOptions(OptionsFor(options));
         int shown = dialog.Show(owner.Handle);

@@ -148,6 +148,21 @@ internal static class HostMessageWriter
     }
 
     /// <summary>
+    /// Writes Ctrl going down or up while the window's own controls have the keyboard, which the page does not see, so
+    /// pressing it with the pointer still over a link in the editor shows the link's preview.
+    /// </summary>
+    /// <param name="down">Whether Ctrl went down.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string Ctrl(bool down)
+    {
+        return Script(writer =>
+        {
+            writer.WriteString("type", "ctrl");
+            writer.WriteBoolean("down", down);
+        });
+    }
+
+    /// <summary>
     /// Writes a request to scroll a tab to the block holding a source offset.
     /// </summary>
     /// <param name="tab">The tab.</param>

@@ -731,8 +731,8 @@ for PRD SESS-9.
 
 The File > Open dialog shows hidden items, so folders such as `.claude` and `.github` are visible even when they
 carry the hidden attribute (PRD OPEN-12). Avalonia's storage provider cannot ask for that, as spike 2 found, so on
-Windows `Adapter.Shell` shows the Windows dialog itself (`IOpenDialog`, section 12.22). Save As, the exports and
-saving a diagram do the same (`ISaveDialog`, section 12.24).
+Windows `Adapter.Shell` shows the Windows dialog itself (`IOpenDialog`, section 12.22). Insert image, Save As, the
+exports and saving a diagram do the same (`IOpenDialog` and `ISaveDialog`, section 12.24).
 
 This is the one project with Windows-only code, marked `[SupportedOSPlatform("windows")]`. The Linux build leaves
 it out (section 12.11); a later phase may add a Linux or macOS implementation of the same contracts. On macOS, a
@@ -1816,7 +1816,8 @@ for them; they follow Obsidian's page preview. No project or package was added.
 
 - **When a preview shows:** in Read mode, after the pointer rests on a link for 400 ms; in Live Preview and Source,
   only while Ctrl is held, as Ctrl+click follows a link there, so the pointer resting on text being edited shows
-  nothing. The page sees Ctrl go down only while it has the keyboard, so it also reads Ctrl from the pointer's moves.
+  nothing. The page sees Ctrl go down only while it has the keyboard, so it also reads Ctrl from the pointer's moves,
+  and the window sends `ctrl` messages when Ctrl goes down or up while its own controls have the keyboard.
   Anchors in the same document and addresses with a scheme, such as `https:`, are never asked about.
 - **What has one:** a link the shown tab's newest render or map resolved to a Markdown note (`LinkKind.Document`), a
   Markdown link or a wikilink alike. A web link, another file, or a note not found gets none, and nothing shows.
@@ -1851,6 +1852,12 @@ for them; they follow Obsidian's page preview. No project or package was added.
   it, where the shown note does not, opened `Beds.md` in a new tab; a click on `[storage](#storage)` opened the
   previewed note with the cursor on its Storage heading; and the shown note's own link still opened its note at the
   heading it names.
+- **Ctrl with the pointer still** (built later the same day). When a control of the window, such as the block style
+  list, had the keyboard, Ctrl pressed over a link showed nothing until the pointer moved, since the page never saw
+  the key. The window now passes Ctrl going down and up to the page as a `ctrl` message, which the page treats as its
+  own key; with the page focused it already worked, and a repeated Ctrl changes nothing. Tried in the app: after the
+  block style list took the keyboard, Ctrl held over a still pointer on a link in Live Preview showed the preview, and
+  with the page focused it still did, while a plain hover showed nothing.
 - **Not built yet:** a preview of a heading in the same document; and previews inside a preview.
 
 ### 12.24 Hidden folders in the save dialogs
@@ -1873,7 +1880,13 @@ Section 12.22 left the Save As dialog showing hidden items only by File Explorer
   folder with the hidden attribute, and the note saved into it; Export as HTML, with "Web page, with a folder"
   chosen, wrote the page and its folder there; and a cancelled Export as PDF closed with no file and no second
   dialog. Saving a diagram goes through the same code and was not tried by hand.
-- **Not built yet:** hidden items in Insert image's dialog, an Open dialog that still uses Avalonia's.
+- **Insert image too** (built later the same day, at Matt's request). `IOpenDialog` now takes an
+  `OpenDialogRequest`: the title, the file types and the folder it opens in, so Open and Insert image share it, and
+  the file type both dialogs use is `DialogFileType`. `FilePickers` holds both of Windows' dialogs and shows Open and
+  Insert image through `WindowsPickers` as it shows the save dialogs, so the window no longer handles Open itself.
+  Tried in the app: Insert image opened in the note's folder, listed the folder with the hidden attribute, and an
+  image chosen in it went into the note; Open still showed Windows' dialog with Markdown offered first, and its
+  Cancel closed it with no second dialog. Every file dialog Markpad shows on Windows now shows hidden items.
 
 ## 13. Dependencies
 

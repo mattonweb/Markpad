@@ -153,7 +153,8 @@ function receive(message: HostMessage): void {
       document.documentElement.style.setProperty('--markpad-zoom', String(message.percent / 100));
       break;
     case 'linkPreview':
-      previews.show(message);
+    case 'ctrl':
+      previews.receive(message);
       break;
     case 'rendered':
       void show(message);

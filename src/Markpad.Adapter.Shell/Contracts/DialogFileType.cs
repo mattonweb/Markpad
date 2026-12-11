@@ -3,17 +3,17 @@ namespace Markpad.Adapter.Shell.Contracts;
 using System;
 
 /// <summary>
-/// One file type a Save dialog offers: the name it shows and its patterns.
+/// One file type an Open or Save dialog offers: the name it shows and its patterns.
 /// </summary>
-public readonly record struct SaveFileType
+public readonly record struct DialogFileType
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="SaveFileType"/> class.
+    /// Initializes a new instance of the <see cref="DialogFileType"/> class.
     /// </summary>
     /// <param name="name">The name the dialog shows, such as "Markdown".</param>
     /// <param name="patterns">The patterns, separated by semicolons, such as <c>*.md;*.markdown</c>.</param>
     /// <exception cref="ArgumentException">The name or the patterns are empty.</exception>
-    public SaveFileType(string name, string patterns)
+    public DialogFileType(string name, string patterns)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(patterns);

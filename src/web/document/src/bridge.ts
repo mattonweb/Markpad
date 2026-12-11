@@ -218,6 +218,15 @@ export interface LinkPreviewMessage {
   readonly body: string;
 }
 
+/**
+ * Ctrl going down or up while the window's own controls, not the page, have the keyboard, so pressing it with the
+ * pointer still over a link in the editor shows the link's preview.
+ */
+export interface CtrlMessage {
+  readonly type: 'ctrl';
+  readonly down: boolean;
+}
+
 /** Scrolls to the block or line holding a source offset, such as an outline heading's. */
 export interface RevealMessage {
   readonly type: 'reveal';
@@ -364,6 +373,7 @@ export type HostMessage =
   | ZoomMessage
   | RenderedMessage
   | LinkPreviewMessage
+  | CtrlMessage
   | RevealMessage
   | LoadMessage
   | SelectMessage

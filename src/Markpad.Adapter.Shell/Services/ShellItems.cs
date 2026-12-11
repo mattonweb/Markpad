@@ -4,7 +4,8 @@ using System;
 using System.Runtime.InteropServices;
 
 /// <summary>
-/// Turns Windows' shell items, which the Open and Save dialogs work in, into paths and back.
+/// Turns Windows' shell items, which the Open and Save dialogs work in, into paths and back, and opens a dialog in a
+/// folder.
 /// </summary>
 internal static class ShellItems
 {
@@ -38,11 +39,34 @@ internal static class ShellItems
     }
 
     /// <summary>
+    /// Opens a dialog in a folder, unless there is none or it is not there, when Windows chooses.
+    /// </summary>
+    /// <param name="dialog">The dialog.</param>
+    /// <param name="folder">The folder's path, or <see langword="null"/>.</param>
+    public static void OpenIn(IFileDialog dialog, string? folder)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        if (folder is null || FolderAt(folder) is not { } item)
+        {
+            return;
+        }
+
+        try
+        {
+            dialog.SetFolder(item);
+        }
+        finally
+        {
+            Marshal.FinalReleaseComObject(item);
+        }
+    }
+
+    /// <summary>
     /// Makes the shell item of a folder on disk, which the caller releases.
     /// </summary>
     /// <param name="folder">The folder's path.</param>
     /// <returns>The item, or <see langword="null"/> when the folder is not there.</returns>
-    public static IShellItem? FolderAt(string folder)
+    private static IShellItem? FolderAt(string folder)
     {
         try
         {

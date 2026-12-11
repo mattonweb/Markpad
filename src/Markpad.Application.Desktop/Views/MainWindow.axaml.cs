@@ -66,11 +66,6 @@ internal sealed partial class MainWindow : Window, IWindowServices
     /// </summary>
     private GridLength _outlineWidth = new GridLength(OutlineWidth.Default.Pixels);
 
-    /// <summary>
-    /// Windows' Open dialog, which shows hidden folders; <see langword="null"/> on Linux, where Avalonia's is shown.
-    /// </summary>
-    private IOpenDialog? _openDialog;
-
     #region Constructors
 
     /// <summary>
@@ -82,6 +77,8 @@ internal sealed partial class MainWindow : Window, IWindowServices
         this._pickers = new FilePickers(this);
         TabDragging.Attach(this.Tabs);
         this.Tabs.AddHandler(PointerReleasedEvent, this.OnTabReleased, RoutingStrategies.Bubble, true);
+        this.AddHandler(KeyDownEvent, this.OnCtrlKey, RoutingStrategies.Tunnel, true);
+        this.AddHandler(KeyUpEvent, this.OnCtrlKey, RoutingStrategies.Tunnel, true);
         TabListMenu.Attach(this.TabListButton);
         TableSizePicker.Attach(this.TableButton);
         this.OutlineSplitter.DragCompleted += (_, _) => this.OutlineLayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -134,38 +131,19 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     /// <summary>
-    /// Shows Windows' Open dialog from now on in place of Avalonia's, so hidden folders show (PRD OPEN-12).
+    /// Shows Windows' Open and Save dialogs from now on in place of Avalonia's, for Open, Insert image, Save As and the
+    /// exports, so hidden folders show (PRD OPEN-12).
     /// </summary>
-    /// <param name="dialog">The dialog.</param>
-    public void UseOpenDialog(IOpenDialog dialog)
+    /// <param name="open">The Open dialog.</param>
+    /// <param name="save">The Save dialog.</param>
+    public void UseWindowsDialogs(IOpenDialog open, ISaveDialog save)
     {
-        ArgumentNullException.ThrowIfNull(dialog);
-        this._openDialog = dialog;
-    }
-
-    /// <summary>
-    /// Shows Windows' Save dialog from now on in place of Avalonia's, for Save As and the exports, so hidden folders
-    /// show (PRD OPEN-12).
-    /// </summary>
-    /// <param name="dialog">The dialog.</param>
-    public void UseSaveDialog(ISaveDialog dialog)
-    {
-        this._pickers.UseSaveDialog(dialog);
+        this._pickers.UseWindowsDialogs(new WindowsDialogs(open, save));
     }
 
     /// <inheritdoc/>
     public Task<DocumentLocation?> PickDocumentAsync()
     {
-        if (OperatingSystem.IsWindows() && this._openDialog is not null && this.TryGetPlatformHandle() is { } handle)
-        {
-            OpenDialogResult result = this._openDialog.Show(new OwnerWindow(handle.Handle));
-            if (result.Shown)
-            {
-                DocumentLocation? location = result.File is { } file ? new DocumentLocation(file.Value) : null;
-                return Task.FromResult(location);
-            }
-        }
-
         return this._pickers.PickDocumentAsync();
     }
 
@@ -355,6 +333,20 @@ internal sealed partial class MainWindow : Window, IWindowServices
         PixelRect workingArea = screen.WorkingArea;
         this.Width = Math.Min(this.Width, workingArea.Width / screen.Scaling * ScreenShare);
         this.Height = Math.Min(this.Height, workingArea.Height / screen.Scaling * ScreenShare);
+    }
+
+    /// <summary>
+    /// Passes Ctrl going down or up to the page, which sees keys only while it has the keyboard, so pressing Ctrl with
+    /// the pointer still over a link shows its preview.
+    /// </summary>
+    /// <param name="sender">The window.</param>
+    /// <param name="e">The key event.</param>
+    private void OnCtrlKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+        {
+            this.Page.PressCtrl(e.RoutedEvent == KeyDownEvent);
+        }
     }
 
     /// <summary>

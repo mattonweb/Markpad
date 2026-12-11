@@ -398,6 +398,24 @@ public sealed class HostMessageWriterTests
     }
 
     /// <summary>
+    /// Unit test to verify that a Ctrl message says whether Ctrl went down or up.
+    /// </summary>
+    /// <param name="down">Whether Ctrl went down.</param>
+    /// <param name="expected">The member the page reads.</param>
+    [TestMethod]
+    [DataRow(true, "true")]
+    [DataRow(false, "false")]
+    public void Ctrl_DownOrUp_CarriesIt(bool down, string expected)
+    {
+        // Act (When)
+        string script = HostMessageWriter.Ctrl(down);
+
+        // Assert (Then)
+        Assert.AreEqual("ctrl", ReadMember(script, "type"), "The type should be ctrl.");
+        Assert.AreEqual(expected, ReadMember(script, "down"), "The message should say whether Ctrl went down.");
+    }
+
+    /// <summary>
     /// Unit test to verify that close and flush messages carry only their type and tab.
     /// </summary>
     [TestMethod]

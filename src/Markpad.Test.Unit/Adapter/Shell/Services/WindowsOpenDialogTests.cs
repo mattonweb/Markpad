@@ -71,6 +71,18 @@ public sealed class WindowsOpenDialogTests
     }
 
     /// <summary>
+    /// Unit test to verify that a request offering no file type is refused, since the dialog would show no files.
+    /// </summary>
+    [TestMethod]
+    public void OpenDialogRequest_NoTypes_Throws()
+    {
+        // Act (When) and Assert (Then)
+        Assert.ThrowsExactly<ArgumentException>(
+            () => new OpenDialogRequest("Open", []),
+            "A request with no file type should be refused.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a window's handle of zero is refused, since it names no window.
     /// </summary>
     [TestMethod]
