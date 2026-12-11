@@ -75,6 +75,13 @@ internal static class SettingsWriter
             fallback.PreviewSizeThreshold,
             static limit => limit.Characters);
         Put(file, SettingKeys.CheckForUpdates, settings.CheckForUpdates, fallback.CheckForUpdates, Flag);
+        Put(file, SettingKeys.PdfPaper, settings.PdfPaper, fallback.PdfPaper, Word(SettingChoices.PdfPapers));
+        Put(
+            file,
+            SettingKeys.PdfMargins,
+            settings.PdfMargins,
+            fallback.PdfMargins,
+            Word(SettingChoices.PdfMarginChoices));
         return file.ToJsonString(Json);
     }
 

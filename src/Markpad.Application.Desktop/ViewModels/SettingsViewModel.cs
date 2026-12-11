@@ -37,6 +37,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
         this.FontSize = settings.EditorFontSize.Pixels;
         this.AttachmentFolder = settings.AttachmentFolder.Value.Replace('\\', '/');
         this.CheckForUpdates = settings.CheckForUpdates;
+        this.PdfPaperIndex = (int)settings.PdfPaper;
+        this.PdfMarginsIndex = (int)settings.PdfMargins;
     }
 
     #endregion Constructors
@@ -113,6 +115,18 @@ internal sealed partial class SettingsViewModel : ObservableObject
     public partial bool CheckForUpdates { get; set; }
 
     /// <summary>
+    /// Gets or sets the paper a PDF is laid out on, as its place in the list: automatic, A4, Letter, Legal, A5.
+    /// </summary>
+    [ObservableProperty]
+    public partial int PdfPaperIndex { get; set; }
+
+    /// <summary>
+    /// Gets or sets the margins around a PDF's pages, as their place in the list: normal, narrow, wide.
+    /// </summary>
+    [ObservableProperty]
+    public partial int PdfMarginsIndex { get; set; }
+
+    /// <summary>
     /// Gets what keeps the settings from being saved, or an empty string when they can be.
     /// </summary>
     public string Problem
@@ -157,6 +171,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
         OpenMode openMode = (OpenMode)this.OpenModeIndex;
         ThemeChoice theme = (ThemeChoice)this.ThemeIndex;
+        PdfPaper paper = (PdfPaper)this.PdfPaperIndex;
+        PdfMargins margins = (PdfMargins)this.PdfMarginsIndex;
         return new AppSettings
         {
             OpenMode = Enum.IsDefined(openMode) ? openMode : this._original.OpenMode,
@@ -171,6 +187,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
             WordWrap = this.WordWrap,
             PreviewSizeThreshold = this._original.PreviewSizeThreshold,
             CheckForUpdates = this.CheckForUpdates,
+            PdfPaper = Enum.IsDefined(paper) ? paper : this._original.PdfPaper,
+            PdfMargins = Enum.IsDefined(margins) ? margins : this._original.PdfMargins,
         };
     }
 

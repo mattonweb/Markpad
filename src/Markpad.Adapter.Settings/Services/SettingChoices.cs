@@ -41,6 +41,28 @@ internal static class SettingChoices
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
+    /// The PDF papers by their words.
+    /// </summary>
+    public static readonly FrozenDictionary<string, PdfPaper> PdfPapers = new Dictionary<string, PdfPaper>
+    {
+        ["automatic"] = PdfPaper.Automatic,
+        ["a4"] = PdfPaper.A4,
+        ["letter"] = PdfPaper.Letter,
+        ["legal"] = PdfPaper.Legal,
+        ["a5"] = PdfPaper.A5,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The PDF margins by their words.
+    /// </summary>
+    public static readonly FrozenDictionary<string, PdfMargins> PdfMarginChoices = new Dictionary<string, PdfMargins>
+    {
+        ["normal"] = PdfMargins.Normal,
+        ["narrow"] = PdfMargins.Narrow,
+        ["wide"] = PdfMargins.Wide,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
     /// Gets the word for a choice.
     /// </summary>
     /// <typeparam name="TChoice">The choice's type.</typeparam>

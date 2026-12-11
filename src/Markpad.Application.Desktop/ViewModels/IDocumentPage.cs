@@ -165,6 +165,7 @@ internal interface IDocumentPage
     /// Writes the print copy as a PDF file.
     /// </summary>
     /// <param name="target">The PDF file.</param>
+    /// <param name="page">The paper and margins.</param>
     /// <returns>Whether the file was written.</returns>
-    Task<bool> PrintToPdfAsync(DocumentPath target);
+    Task<bool> PrintToPdfAsync(DocumentPath target, PdfPageSetup page);
 }

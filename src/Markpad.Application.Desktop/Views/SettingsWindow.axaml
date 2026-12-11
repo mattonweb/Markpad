@@ -73,6 +73,27 @@
                AutomationProperties.Name="Folder for pasted images, beside the document" />
     </Grid>
 
+    <TextBlock Classes="heading" Text="Export as PDF" />
+    <!-- Paper and margins share a row, so the window still fits a 768-pixel-high screen. -->
+    <Grid ColumnDefinitions="180,*,8,*" RowDefinitions="Auto">
+      <TextBlock Classes="label" Text="Paper and margins" />
+      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding PdfPaperIndex}"
+                AutomationProperties.Name="PDF paper"
+                ToolTip.Tip="A4 or Letter: A4 where the region measures in metric, and Letter elsewhere">
+        <ComboBoxItem Content="A4 or Letter" />
+        <ComboBoxItem Content="A4" />
+        <ComboBoxItem Content="Letter" />
+        <ComboBoxItem Content="Legal" />
+        <ComboBoxItem Content="A5" />
+      </ComboBox>
+      <ComboBox Grid.Column="3" HorizontalAlignment="Stretch" SelectedIndex="{Binding PdfMarginsIndex}"
+                AutomationProperties.Name="PDF margins">
+        <ComboBoxItem Content="Normal, 10 mm" />
+        <ComboBoxItem Content="Narrow, 6 mm" />
+        <ComboBoxItem Content="Wide, 25 mm" />
+      </ComboBox>
+    </Grid>
+
     <TextBlock Classes="heading" Text="Updates" />
     <CheckBox IsChecked="{Binding CheckForUpdates}"
               Content="Look for a new version at startup and once a day, and install it when Markpad quits" />

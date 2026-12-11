@@ -1,12 +1,12 @@
 namespace Markpad.Application.Desktop.Pages;
 
 using System;
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Markpad.Application.Desktop.Bridge;
 
 /// <summary>
 /// What Markpad asks of one native WebKitGTK view besides its requests: the print dialog, PDF export, and the light
@@ -99,14 +99,16 @@ internal sealed class WebKitPage
     }
 
     /// <summary>
-    /// Writes the page as PDF, as print media lays it out (PRD EXP-4), on A4 where the region measures in metric and
-    /// Letter elsewhere, through GTK's file printer.
+    /// Writes the page as PDF, as print media lays it out (PRD EXP-4), on the paper and with the margins the settings
+    /// name, through GTK's file printer.
     /// </summary>
     /// <param name="path">The PDF file to write.</param>
+    /// <param name="page">The paper and margins.</param>
     /// <returns>Whether the file was written.</returns>
-    public async Task<bool> PrintToPdfAsync(string path)
+    public async Task<bool> PrintToPdfAsync(string path, PdfPageSetup page)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentNullException.ThrowIfNull(page);
         TaskCompletionSource<bool> done = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         string failure = $"WebKitGTK did not finish it within {PdfTimeout.TotalMinutes} minutes.";
@@ -118,7 +120,7 @@ internal sealed class WebKitPage
         GtkNative.PrintFinishedCallback onFinished = (_, _) => done.TrySetResult(true);
         IntPtr webView = this._view.WebKitWebView;
         IntPtr operation = IntPtr.Zero;
-        await this._gtk.InvokeAsync(() => operation = StartPdf(webView, path, onFailed, onFinished))
+        await this._gtk.InvokeAsync(() => operation = StartPdf(webView, path, page, onFailed, onFinished))
             .ConfigureAwait(true);
         if (operation == IntPtr.Zero)
         {
@@ -203,6 +205,7 @@ internal sealed class WebKitPage
     /// </summary>
     /// <param name="webView">The <c>WebKitWebView</c>.</param>
     /// <param name="path">The PDF file to write.</param>
+    /// <param name="page">The paper and margins.</param>
     /// <param name="onFailed">Called if printing fails, before <paramref name="onFinished"/>.</param>
     /// <param name="onFinished">Called when printing is done.</param>
     /// <returns>
@@ -211,6 +214,7 @@ internal sealed class WebKitPage
     private static IntPtr StartPdf(
         IntPtr webView,
         string path,
+        PdfPageSetup page,
         GtkNative.PrintFailedCallback onFailed,
         GtkNative.PrintFinishedCallback onFinished)
     {
@@ -228,9 +232,13 @@ internal sealed class WebKitPage
         WebKitNative.WebkitPrintOperationSetPrintSettings(operation, settings);
         GtkNative.GObjectUnref(settings);
         IntPtr setup = GtkNative.GtkPageSetupNew();
-        IntPtr paper = GtkNative.GtkPaperSizeNew(RegionInfo.CurrentRegion.IsMetric ? "iso_a4" : "na_letter");
+        IntPtr paper = GtkNative.GtkPaperSizeNew(page.PaperName);
         GtkNative.GtkPageSetupSetPaperSizeAndDefaultMargins(setup, paper);
         GtkNative.GtkPaperSizeFree(paper);
+        GtkNative.GtkPageSetupSetTopMargin(setup, page.Margin, GtkNative.Millimetres);
+        GtkNative.GtkPageSetupSetBottomMargin(setup, page.Margin, GtkNative.Millimetres);
+        GtkNative.GtkPageSetupSetLeftMargin(setup, page.Margin, GtkNative.Millimetres);
+        GtkNative.GtkPageSetupSetRightMargin(setup, page.Margin, GtkNative.Millimetres);
         WebKitNative.WebkitPrintOperationSetPageSetup(operation, setup);
         GtkNative.GObjectUnref(setup);
         GtkNative.GSignalConnectData(operation, "failed", onFailed, HandlerData, IntPtr.Zero, 0);

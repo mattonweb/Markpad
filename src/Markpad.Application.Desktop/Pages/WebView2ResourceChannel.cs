@@ -2,7 +2,6 @@ namespace Markpad.Application.Desktop.Pages;
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -22,14 +21,9 @@ using Microsoft.Web.WebView2.Core;
 internal sealed class WebView2ResourceChannel
 {
     /// <summary>
-    /// The width of A4 paper, in inches, as WebView2's print settings measure it.
+    /// Millimetres in an inch, the unit WebView2's print settings measure in.
     /// </summary>
-    private const double A4Width = 8.27;
-
-    /// <summary>
-    /// The height of A4 paper, in inches.
-    /// </summary>
-    private const double A4Height = 11.69;
+    private const double MillimetresPerInch = 25.4;
 
     /// <summary>
     /// Answers each request.
@@ -143,14 +137,16 @@ internal sealed class WebView2ResourceChannel
     }
 
     /// <summary>
-    /// Writes the page as PDF, as print media lays it out (PRD EXP-4): on A4 where the region measures in metric and
-    /// Letter elsewhere, with backgrounds, and with the page's title, the date and the page numbers in the margins but
-    /// not the page's address, which is Markpad's own.
+    /// Writes the page as PDF, as print media lays it out (PRD EXP-4): on the paper and with the margins the settings
+    /// name, with backgrounds, and with the page's title, the date and the page numbers in the margins but not the
+    /// page's address, which is Markpad's own.
     /// </summary>
     /// <param name="path">The PDF file to write.</param>
+    /// <param name="page">The paper and margins.</param>
     /// <returns>Whether the file was written.</returns>
-    public async Task<bool> PrintToPdfAsync(string path)
+    public async Task<bool> PrintToPdfAsync(string path, PdfPageSetup page)
     {
+        ArgumentNullException.ThrowIfNull(page);
         if (this._page.Core is not CoreWebView2 core)
         {
             this._log.PdfFailed("the page's WebView2 is not attached.");
@@ -161,11 +157,12 @@ internal sealed class WebView2ResourceChannel
         settings.ShouldPrintBackgrounds = true;
         settings.ShouldPrintHeaderAndFooter = true;
         settings.FooterUri = string.Empty;
-        if (RegionInfo.CurrentRegion.IsMetric)
-        {
-            settings.PageWidth = A4Width;
-            settings.PageHeight = A4Height;
-        }
+        settings.PageWidth = page.Width / MillimetresPerInch;
+        settings.PageHeight = page.Height / MillimetresPerInch;
+        settings.MarginTop = page.Margin / MillimetresPerInch;
+        settings.MarginBottom = settings.MarginTop;
+        settings.MarginLeft = settings.MarginTop;
+        settings.MarginRight = settings.MarginTop;
 
         try
         {

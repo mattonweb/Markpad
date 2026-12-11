@@ -237,6 +237,29 @@ public sealed class SettingsStoreTests
     }
 
     /// <summary>
+    /// Unit test to verify that the PDF paper and margins are read by their words and saved by the same words.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task SaveAsync_PdfSettings_RoundTripByTheirWords()
+    {
+        // Arrange (Given)
+        this.WriteSettings("{ \"pdfPaper\": \"a5\", \"pdfMargins\": \"wide\" }");
+        SettingsLoad load = this._store!.Load();
+
+        // Act (When)
+        await this._store.SaveAsync(Dark(load.Settings));
+        string text = await this._fileSystem!.File.ReadAllTextAsync(SettingsTestHost.SettingsPath);
+        JsonObject saved = JsonNode.Parse(text)?.AsObject() ?? [];
+
+        // Assert (Then)
+        Assert.AreEqual(PdfPaper.A5, load.Settings.PdfPaper, "The paper should be read by its word.");
+        Assert.AreEqual(PdfMargins.Wide, load.Settings.PdfMargins, "The margins should be read by their word.");
+        Assert.AreEqual("a5", (string?)saved["pdfPaper"], "The paper should be saved by its word.");
+        Assert.AreEqual("wide", (string?)saved["pdfMargins"], "The margins should be saved by their word.");
+    }
+
+    /// <summary>
     /// Unit test to verify that saved settings take effect at once: the store holds them and says they changed.
     /// </summary>
     /// <returns>A task that completes when the test has run.</returns>
@@ -328,6 +351,8 @@ public sealed class SettingsStoreTests
             WordWrap = settings.WordWrap,
             PreviewSizeThreshold = settings.PreviewSizeThreshold,
             CheckForUpdates = settings.CheckForUpdates,
+            PdfPaper = settings.PdfPaper,
+            PdfMargins = settings.PdfMargins,
         };
     }
 

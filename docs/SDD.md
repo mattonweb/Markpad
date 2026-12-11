@@ -740,9 +740,10 @@ Validation is per key (PRD UI-3):
 - A file that is not valid JSON is never overwritten: Markpad runs on defaults and says so.
 
 Phase 1 settings: `openMode`, `newTabMode`, `restoreSession`, `theme`, `allowRemoteImages`, `attachmentFolder`,
-`editorFontFamily`, `editorFontSize`, `lineNumbers`, `wordWrap`, `previewSizeThreshold`, `checkForUpdates`
-(section 12.10). `sourceSideView` was removed with the side view (section 12.13), and `autosave` when autosave was
-dropped (section 12.15). The 10 MB file limit is not a setting. Each maps to a member of one options type per consumer.
+`editorFontFamily`, `editorFontSize`, `lineNumbers`, `wordWrap`, `previewSizeThreshold`, `checkForUpdates` (section
+12.10), `pdfPaper` and `pdfMargins` (section 12.21). `sourceSideView` was removed with the side view (section 12.13),
+and `autosave` when autosave was dropped (section 12.15). The 10 MB file limit is not a setting. Each maps to a member
+of one options type per consumer.
 
 ## 8. Application layer
 
@@ -1356,8 +1357,8 @@ dark mode forced: the screen was dark and the print light. Where it differs from
   should show at once. A pasted image has no file to link, so it is still saved in the attachment folder (PRD
   IMG-9), and so is a dropped image on a page without WebView2's bridge, which gives no path.
 - **Not built yet:** printing a plain-text tab (PRD PLAIN-5, built later, section 12.15) and a choice of paper or
-  margins for the PDF. A print
-  dialog that is open while the tab changes keeps the preview it has.
+  margins for the PDF (built later, section 12.21). A print dialog that is open while the tab changes keeps the
+  preview it has.
 
 ### 12.10 Milestone 9 (releases and updates) as built
 
@@ -1737,6 +1738,31 @@ turns into notices or recovers from by itself, now reach the log (PRD QUAL-4). N
   nothing to catch them, the log had four entries, each with its kind and place and none with the message's text.
   Crashing the page's process over CDP wrote the warning, and the page came back with the note in its tab. A PDF
   that is not written was checked by unit tests only.
+
+### 12.21 PDF paper and margins
+
+Matt asked on 2026-12-10 for the PDF's paper and margins, which section 12.9 left fixed, as settings rather than a
+dialog at each export, with a common set of choices. No project or package was added.
+
+- **Two settings**, in `settings.json`, its schema and the settings window's new Export as PDF row:
+  - `pdfPaper`: `automatic` (the default: A4 where the region measures in metric and Letter elsewhere, as before),
+    `a4`, `letter`, `legal` or `a5`;
+  - `pdfMargins`: `normal` (the default, 10 mm, WebView2's own margin before the setting), `narrow` (6 mm) or `wide`
+    (25 mm), the same on every side.
+- **`PdfPageSetup`** (in `Bridge/`) turns the two settings into what both engines take: the paper's size in
+  millimetres and its PWG name, such as `iso_a4`, and the margin. `PrintViewModel` makes it from the settings in
+  effect at each export and hands it through `IDocumentPage.PrintToPdfAsync`. WebView2 takes the size and margins in
+  inches; WebKitGTK takes the paper by its name, then each margin in millimetres (`gtk_page_setup_set_*_margin`).
+- **The settings window shows paper and margins on one row**, so it still fits the screen it was tried on, 816
+  pixels high; on two rows its title bar went above the screen. The automatic paper reads "A4 or Letter", with a
+  tooltip that says which.
+- **Printing is unchanged:** the print dialog has its own paper and margins.
+- **Not built yet:** custom margins, and other papers. The Linux PDF was not tried; it builds and its calls follow
+  GTK's documentation.
+- **Tried in the app:** with Legal and Wide chosen in the settings window, which saved `"pdfPaper": "legal"` and
+  `"pdfMargins": "wide"`, Export as PDF wrote a 612 by 1008 point PDF (US Legal), its text starting 69.7 points from
+  the left edge, where 25 mm is 70.9. Matt's own `settings.json` was copied before the check and put back after it,
+  byte for byte.
 
 ## 13. Dependencies
 

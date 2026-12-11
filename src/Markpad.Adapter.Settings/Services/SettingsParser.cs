@@ -63,6 +63,13 @@ internal static class SettingsParser
                 fallback.PreviewSizeThreshold,
                 reasons),
             CheckForUpdates = Flag(file, SettingKeys.CheckForUpdates, fallback.CheckForUpdates, reasons),
+            PdfPaper = Choice(file, SettingKeys.PdfPaper, SettingChoices.PdfPapers, fallback.PdfPaper, reasons),
+            PdfMargins = Choice(
+                file,
+                SettingKeys.PdfMargins,
+                SettingChoices.PdfMarginChoices,
+                fallback.PdfMargins,
+                reasons),
         };
         return new SettingsLoad { Settings = settings, Issues = IssuesOf(file, reasons), Unreadable = false };
     }

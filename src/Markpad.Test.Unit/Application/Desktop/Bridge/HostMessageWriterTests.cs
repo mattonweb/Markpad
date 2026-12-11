@@ -59,6 +59,8 @@ public sealed class HostMessageWriterTests
             WordWrap = false,
             PreviewSizeThreshold = defaults.PreviewSizeThreshold,
             CheckForUpdates = defaults.CheckForUpdates,
+            PdfPaper = defaults.PdfPaper,
+            PdfMargins = defaults.PdfMargins,
         };
 
         // Act (When)

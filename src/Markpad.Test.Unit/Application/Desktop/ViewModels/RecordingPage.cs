@@ -120,5 +120,5 @@ internal sealed class RecordingPage : IDocumentPage
     public bool ShowPrintDialog() => false;
 
     /// <inheritdoc/>
-    public Task<bool> PrintToPdfAsync(DocumentPath target) => Task.FromResult(false);
+    public Task<bool> PrintToPdfAsync(DocumentPath target, PdfPageSetup page) => Task.FromResult(false);
 }

@@ -74,6 +74,16 @@
       "description": "Look for a new version on GitHub at startup and once a day, download it, and install it when Markpad quits. Check for updates in the window menu works either way.",
       "type": "boolean",
       "default": true
+    },
+    "pdfPaper": {
+      "description": "The paper Export as PDF lays the document out on. Automatic is A4 where the region measures in metric and Letter elsewhere.",
+      "enum": ["automatic", "a4", "letter", "legal", "a5"],
+      "default": "automatic"
+    },
+    "pdfMargins": {
+      "description": "The margins around each page Export as PDF writes: narrow is 6 mm, normal 10 mm and wide 25 mm.",
+      "enum": ["normal", "narrow", "wide"],
+      "default": "normal"
     }
   }
 }

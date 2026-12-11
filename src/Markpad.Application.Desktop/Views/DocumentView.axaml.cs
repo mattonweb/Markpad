@@ -279,11 +279,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <inheritdoc/>
-    public async Task<bool> PrintToPdfAsync(DocumentPath target)
+    public async Task<bool> PrintToPdfAsync(DocumentPath target, PdfPageSetup page)
     {
         if (OperatingSystem.IsLinux() && this._linuxPage is not null)
         {
-            return await this._linuxPage.PrintToPdfAsync(target.Value).ConfigureAwait(true);
+            return await this._linuxPage.PrintToPdfAsync(target.Value, page).ConfigureAwait(true);
         }
 
         if (!OperatingSystem.IsWindows() || this._channel is null)
@@ -291,7 +291,7 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
             return false;
         }
 
-        return await this._channel.PrintToPdfAsync(target.Value).ConfigureAwait(true);
+        return await this._channel.PrintToPdfAsync(target.Value, page).ConfigureAwait(true);
     }
 
     #endregion Public Methods

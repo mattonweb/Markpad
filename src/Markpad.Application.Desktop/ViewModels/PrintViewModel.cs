@@ -1,6 +1,7 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Settings.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.Services;
 using Markpad.Orchestrator.Workspace.Contracts;
@@ -256,7 +258,9 @@ internal sealed partial class PrintViewModel : ObservableObject
             return;
         }
 
-        if (await this._page.PrintToPdfAsync(pdf).ConfigureAwait(true))
+        AppSettings settings = this._parts.Settings.Current;
+        PdfPageSetup page = PdfPageSetup.Of(settings.PdfPaper, settings.PdfMargins, RegionInfo.CurrentRegion.IsMetric);
+        if (await this._page.PrintToPdfAsync(pdf, page).ConfigureAwait(true))
         {
             this._bars.Notice.ShowExported($"Exported {name}.", pdf);
         }

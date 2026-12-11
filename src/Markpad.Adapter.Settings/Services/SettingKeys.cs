@@ -73,6 +73,16 @@ internal static class SettingKeys
     public const string CheckForUpdates = "checkForUpdates";
 
     /// <summary>
+    /// The paper a PDF export is laid out on.
+    /// </summary>
+    public const string PdfPaper = "pdfPaper";
+
+    /// <summary>
+    /// The margins around each page of a PDF export.
+    /// </summary>
+    public const string PdfMargins = "pdfMargins";
+
+    /// <summary>
     /// Every setting's key, in the order the schema lists them.
     /// </summary>
     public static readonly string[] Settings =
@@ -89,6 +99,8 @@ internal static class SettingKeys
         WordWrap,
         PreviewSizeThreshold,
         CheckForUpdates,
+        PdfPaper,
+        PdfMargins,
     ];
 
     /// <summary>

@@ -23,6 +23,8 @@ public sealed record AppSettings
         WordWrap = true,
         PreviewSizeThreshold = PreviewSizeThreshold.Default,
         CheckForUpdates = true,
+        PdfPaper = PdfPaper.Automatic,
+        PdfMargins = PdfMargins.Normal,
     };
 
     /// <summary>
@@ -85,4 +87,14 @@ public sealed record AppSettings
     /// UPD-1). The window menu's Check for updates works either way.
     /// </summary>
     required public bool CheckForUpdates { get; init; }
+
+    /// <summary>
+    /// Gets the paper a PDF export is laid out on (PRD EXP-4).
+    /// </summary>
+    required public PdfPaper PdfPaper { get; init; }
+
+    /// <summary>
+    /// Gets the margins around each page of a PDF export (PRD EXP-4).
+    /// </summary>
+    required public PdfMargins PdfMargins { get; init; }
 }

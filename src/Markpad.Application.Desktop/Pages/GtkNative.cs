@@ -29,6 +29,11 @@ internal static class GtkNative
     public const int MatchData = 1 << 4;
 
     /// <summary>
+    /// <c>GTK_UNIT_MM</c>: a length in millimetres.
+    /// </summary>
+    public const int Millimetres = 3;
+
+    /// <summary>
     /// GLib's base library.
     /// </summary>
     private const string GLib = "libglib-2.0.so.0";
@@ -241,6 +246,42 @@ internal static class GtkNative
     /// <param name="size">The paper size, which the setup copies.</param>
     [DllImport(Gtk, EntryPoint = "gtk_page_setup_set_paper_size_and_default_margins")]
     public static extern void GtkPageSetupSetPaperSizeAndDefaultMargins(IntPtr setup, IntPtr size);
+
+    /// <summary>
+    /// Sets a page setup's top margin.
+    /// </summary>
+    /// <param name="setup">The page setup.</param>
+    /// <param name="margin">The margin.</param>
+    /// <param name="unit">The margin's unit: <see cref="Millimetres"/>.</param>
+    [DllImport(Gtk, EntryPoint = "gtk_page_setup_set_top_margin")]
+    public static extern void GtkPageSetupSetTopMargin(IntPtr setup, double margin, int unit);
+
+    /// <summary>
+    /// Sets a page setup's bottom margin.
+    /// </summary>
+    /// <param name="setup">The page setup.</param>
+    /// <param name="margin">The margin.</param>
+    /// <param name="unit">The margin's unit: <see cref="Millimetres"/>.</param>
+    [DllImport(Gtk, EntryPoint = "gtk_page_setup_set_bottom_margin")]
+    public static extern void GtkPageSetupSetBottomMargin(IntPtr setup, double margin, int unit);
+
+    /// <summary>
+    /// Sets a page setup's left margin.
+    /// </summary>
+    /// <param name="setup">The page setup.</param>
+    /// <param name="margin">The margin.</param>
+    /// <param name="unit">The margin's unit: <see cref="Millimetres"/>.</param>
+    [DllImport(Gtk, EntryPoint = "gtk_page_setup_set_left_margin")]
+    public static extern void GtkPageSetupSetLeftMargin(IntPtr setup, double margin, int unit);
+
+    /// <summary>
+    /// Sets a page setup's right margin.
+    /// </summary>
+    /// <param name="setup">The page setup.</param>
+    /// <param name="margin">The margin.</param>
+    /// <param name="unit">The margin's unit: <see cref="Millimetres"/>.</param>
+    [DllImport(Gtk, EntryPoint = "gtk_page_setup_set_right_margin")]
+    public static extern void GtkPageSetupSetRightMargin(IntPtr setup, double margin, int unit);
 
     /// <summary>
     /// Frees a paper size.

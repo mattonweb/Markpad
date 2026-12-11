@@ -46,6 +46,8 @@ public sealed class SettingsViewModelTests
             NewTabIndex = 1,
             FontSize = 18,
             AttachmentFolder = "media/pasted",
+            PdfPaperIndex = 3,
+            PdfMarginsIndex = 2,
         };
 
         // Act (When)
@@ -75,6 +77,14 @@ public sealed class SettingsViewModelTests
             new AttachmentFolderName("media/pasted"),
             built.AttachmentFolder,
             "The images folder should be the one typed.");
+        Assert.AreEqual(
+            PdfPaper.Legal,
+            built.PdfPaper,
+            "The fourth paper should be Legal.");
+        Assert.AreEqual(
+            PdfMargins.Wide,
+            built.PdfMargins,
+            "The third margins should be wide.");
     }
 
     /// <summary>
