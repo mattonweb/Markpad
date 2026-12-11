@@ -139,7 +139,7 @@ tree, decline it and say why.
 | GitHub Actions: checkout, setup-dotnet, setup-node, upload-artifact, download-artifact | v7.0.1, v6.1.0, v7.2.0, v7.0.2, v8.0.2, each pinned to its commit | `.github/workflows` |
 | github-markdown-css, highlight.js, katex, mermaid | 5.9.0, 11.12.0, 0.19.1, 12.4.1 | `src/web/render` |
 | morphdom | 2.7.8 | `src/web/document` |
-| codemirror, @codemirror/state, view, language, lang-markdown, commands, search, autocomplete | 6.0.2, 6.7.6, 6.44.2, 6.13.1, 6.5.3, 6.11.2, 6.7.3, 6.20.4 | `src/web/document` |
+| codemirror, @codemirror/state, view, language, lang-markdown, commands, search, autocomplete | 6.0.2, 6.7.6, 6.44.3, 6.13.1, 6.5.3, 6.11.2, 6.7.3, 6.20.4 | `src/web/document` |
 | @lezer/markdown | 1.8.3 | `src/web/document` |
 | typescript, vite, vitest | 7.0.2, 8.4.1, 5.1.2 | `src/web` (build and test only) |
 
