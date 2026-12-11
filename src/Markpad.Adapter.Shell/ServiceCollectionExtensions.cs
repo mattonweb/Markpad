@@ -13,8 +13,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IInstanceChannel"/>, <see cref="IFileAssociations"/> and
-    /// <see cref="IApplicationRestart"/> as singletons, and logging, which it writes refused registrations to.
+    /// Registers <see cref="IInstanceChannel"/>, <see cref="IFileAssociations"/>, <see cref="IApplicationRestart"/> and
+    /// <see cref="IOpenDialog"/> as singletons, and logging, which it writes refused registrations and failed dialogs
+    /// to.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <param name="options">The instance's name and the program's path.</param>
@@ -29,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IInstanceChannel, InstanceChannel>();
         services.AddSingleton<IFileAssociations, FileAssociations>();
         services.AddSingleton<IApplicationRestart, ApplicationRestart>();
+        services.AddSingleton<IOpenDialog, WindowsOpenDialog>();
         services.AddLogging();
         return services;
     }

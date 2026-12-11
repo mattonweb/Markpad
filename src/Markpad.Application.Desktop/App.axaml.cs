@@ -274,6 +274,7 @@ internal sealed partial class App : Avalonia.Application
         Task started = StartAsync(state, window, viewModel, args);
         if (OperatingSystem.IsWindows())
         {
+            window.UseOpenDialog(services.GetRequiredService<IOpenDialog>());
             JoinWindows(services, started, window, viewModel);
         }
 

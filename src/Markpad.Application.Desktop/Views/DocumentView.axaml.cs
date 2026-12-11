@@ -166,6 +166,14 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
         }
     }
 
+    /// <summary>
+    /// Moves the keyboard focus into the page, so typing goes to the document, as it does after Ctrl+Tab.
+    /// </summary>
+    public void FocusPage()
+    {
+        this.Web.Focus();
+    }
+
     /// <inheritdoc/>
     public async Task ShowAsync(TabId tab, DocumentVersion version, HtmlFragment body)
     {

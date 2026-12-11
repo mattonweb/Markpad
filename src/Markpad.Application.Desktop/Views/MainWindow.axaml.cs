@@ -14,9 +14,11 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
+using Markpad.Adapter.Shell.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Orchestrator.Export.Contracts;
@@ -63,6 +65,11 @@ internal sealed partial class MainWindow : Window, IWindowServices
     /// The outline's width, as the splitter last left it, given back when the outline is shown again.
     /// </summary>
     private GridLength _outlineWidth = new GridLength(OutlineWidth.Default.Pixels);
+
+    /// <summary>
+    /// Windows' Open dialog, which shows hidden folders; <see langword="null"/> on Linux, where Avalonia's is shown.
+    /// </summary>
+    private IOpenDialog? _openDialog;
 
     #region Constructors
 
@@ -126,9 +133,29 @@ internal sealed partial class MainWindow : Window, IWindowServices
         this.ShowOutline(layout.Shown);
     }
 
+    /// <summary>
+    /// Shows Windows' Open dialog from now on in place of Avalonia's, so hidden folders show (PRD OPEN-12).
+    /// </summary>
+    /// <param name="dialog">The dialog.</param>
+    public void UseOpenDialog(IOpenDialog dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        this._openDialog = dialog;
+    }
+
     /// <inheritdoc/>
     public Task<DocumentLocation?> PickDocumentAsync()
     {
+        if (OperatingSystem.IsWindows() && this._openDialog is not null && this.TryGetPlatformHandle() is { } handle)
+        {
+            OpenDialogResult result = this._openDialog.Show(new OwnerWindow(handle.Handle));
+            if (result.Shown)
+            {
+                DocumentLocation? location = result.File is { } file ? new DocumentLocation(file.Value) : null;
+                return Task.FromResult(location);
+            }
+        }
+
         return this._pickers.PickDocumentAsync();
     }
 
@@ -321,15 +348,22 @@ internal sealed partial class MainWindow : Window, IWindowServices
     }
 
     /// <summary>
-    /// Shows the page again in place of the folder list when a tab is clicked, the selected one included. Selecting
-    /// another tab would show the page anyway; the selected one's click changes nothing else, so it is caught here,
-    /// even after the tab strip has handled it.
+    /// Shows the page again in place of the folder list when a tab is clicked, the selected one included, and moves
+    /// the keyboard focus into it, so typing goes to the document rather than the tab strip. Selecting another tab
+    /// would show the page anyway; the selected one's click changes nothing else, so it is caught here, even after the
+    /// tab strip has handled it. The focus stays put after a right click, which opens the tab's menu, and after a
+    /// click on its close button.
     /// </summary>
     /// <param name="sender">The tab strip.</param>
     /// <param name="e">The release.</param>
     private void OnTabReleased(object? sender, PointerReleasedEventArgs e)
     {
         (this.DataContext as MainWindowViewModel)?.Folder.Close();
+        bool onButton = (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is not null;
+        if (e.InitialPressMouseButton == MouseButton.Left && !onButton)
+        {
+            this.Page.FocusPage();
+        }
     }
 
     /// <summary>

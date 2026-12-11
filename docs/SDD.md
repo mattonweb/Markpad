@@ -315,9 +315,21 @@ Chromium build the WebView2 runtime on the same machine uses:
   and 137 ms at most, the first switch.
 - **Fast typing** costs a median of 2.9 ms a key and 22 ms at the 99th percentile on a 100 KB document; 50 ms change
   batches keep up.
-- **Still to check by hand**, in the app: that Ctrl+S and the other shortcuts reach the host (Ctrl+O already does,
-  by the same route), that focus moves cleanly between the tab strip and the page, IME input, Narrator, and hidden
-  folders in the Open dialog. Each answer's fallback is in section 10.
+- **Checked by hand** (2026-12-11), in the app, with real key presses on invented notes:
+  - **Shortcuts reach the host**, from the page and from the tab strip alike: Ctrl+S (the file was written),
+    Ctrl+Shift+S, Ctrl+O, Ctrl+N, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+E, Ctrl+Shift+E, Ctrl+P, Ctrl+, and both
+    zoom keys. Ctrl+F opens CodeMirror's find bar while editing and WebView2's own find bar in Read mode.
+  - **Focus comes back to the page** after the settings window, the print dialog, Open and Save As, each closed
+    without acting: the next letter typed went into the note.
+  - **A click on a tab left focus on the tab strip:** the tab showed, but letters typed next went nowhere until the
+    page was clicked. Fixed the same day (section 12.22). Tab walks the title bar, the breadcrumb and each toolbar
+    button, then enters the page; there Tab indents, as CodeMirror does, and Esc then Tab leaves it, so the keyboard
+    is never trapped.
+  - **Hidden folders did not show in the Open dialog:** a folder with the hidden attribute was left out. Avalonia
+    12.2.1's picker options have no way to ask for hidden items, so section 7's fallback, the Windows dialog shown
+    directly, was built the same day (section 12.22).
+  - **Not run:** IME input and Narrator, which need someone at the machine to listen and to install an input
+    method.
 
 **Navigation** inside the WebView is cancelled for every address except the page's own. Link clicks arrive as
 `linkActivated`, and the window's view model hands them to the right command (PRD NAV-3).
@@ -717,9 +729,9 @@ uninstall hook. Milestone 8 built the menu command and milestone 9 the hooks (se
 pipe is named per Windows user session, and only accepts a file path from the same user. At startup, `Adapter.Shell` also registers with Windows' application restart service (`RegisterApplicationRestart`)
 for PRD SESS-9.
 
-The File > Open dialog is asked to show hidden items, so folders such as `.claude` and `.github` are visible even
-when they carry the hidden attribute (PRD OPEN-12). Whether Avalonia's storage provider passes that option to the
-Windows dialog is checked in spike 2; if it does not, `Adapter.Shell` shows the Windows dialog itself.
+The File > Open dialog shows hidden items, so folders such as `.claude` and `.github` are visible even when they
+carry the hidden attribute (PRD OPEN-12). Avalonia's storage provider cannot ask for that, as spike 2 found, so on
+Windows `Adapter.Shell` shows the Windows dialog itself (`IOpenDialog`, section 12.22).
 
 This is the one project with Windows-only code, marked `[SupportedOSPlatform("windows")]`. The Linux build leaves
 it out (section 12.11); a later phase may add a Linux or macOS implementation of the same contracts. On macOS, a
@@ -818,7 +830,7 @@ documents are invented for the repository, and one fixture folder serves both la
 Each spike is a short, throwaway check, done before the milestone that depends on it. Its code is not kept; its result
 is recorded in the section it answers. Spike 1 is done: route A, section 4.5. Spike 4 is done: section 3.1. Spike 5
 is done: section 8. Spike 3 is done: section 5.2. Spike 6 is done: section 4.4. Spike 2's measured half is done,
-section 4.3; its checks by hand are not yet run.
+section 4.3; its checks by hand ran on 2026-12-11 (section 4.3), all but IME and Narrator.
 
 | # | Question | If the answer is no |
 |---|---|---|
@@ -978,8 +990,8 @@ measurements are in section 4.3. Where it differs from the sections above:
   The toggles and dragging were built later the same day: dragging with the tab menus (section 8's title bar
   notes), and line numbers and wrapping as settings, in the settings window and `settings.json` (section 12.8).
   On 2026-12-10, in the app, a `preferences` message turned the gutter and wrapping off and on again in a plain-text
-  tab, and a tab dragged along the strip kept its new place. Spike 2's checks by hand (shortcuts, focus, IME,
-  Narrator, and files in hidden folders) have not run.
+  tab, and a tab dragged along the strip kept its new place. Spike 2's checks by hand ran on 2026-12-11, all but
+  IME and Narrator (section 4.3).
 
 ### 12.5 Start screen and recent files
 
@@ -1763,6 +1775,26 @@ dialog at each export, with a common set of choices. No project or package was a
   `"pdfMargins": "wide"`, Export as PDF wrote a 612 by 1008 point PDF (US Legal), its text starting 69.7 points from
   the left edge, where 25 mm is 70.9. Matt's own `settings.json` was copied before the check and put back after it,
   byte for byte.
+
+### 12.22 Focus after a tab click, and hidden folders in Open
+
+Spike 2's checks by hand (section 4.3) found two gaps on 2026-12-11, and Matt asked for both to be fixed. No project
+or package was added.
+
+- **A click on a tab moves the focus into the page,** as Ctrl+Tab already did, so typing goes to the document. The
+  window's handler for a release on the tab strip calls `DocumentView.FocusPage`. A right click, which opens the
+  tab's menu, and a click on a tab's close button leave the focus where it is.
+- **Open shows Windows' own dialog on Windows,** with `FOS_FORCESHOWHIDDEN` set, so hidden files and folders show
+  whatever File Explorer's setting is. `IOpenDialog` in `Adapter.Shell` creates `FileOpenDialog` through COM, offers
+  Markdown and all files, as before, and allows only one existing file on disk. The window hands it its own handle,
+  so the dialog stays over it. If the dialog cannot be made, the adapter logs a warning and the window shows
+  Avalonia's dialog instead; Linux and the other dialogs (Save As, the exports, Insert image) still use Avalonia's.
+- **Tested:** unit tests cover the dialog's options and its results; the dialog itself needs a screen.
+- **Tried in the app:** after a click on another tab, a letter typed went into that tab's note. In the Open dialog,
+  drive C: listed `ProgramData`, `Users` listed `Default`, and the user's folder listed `AppData`, all hidden; a note
+  in a folder with the hidden attribute opened in a new tab, and Cancel closed the dialog with no file and no second
+  dialog.
+- **Not built yet:** hidden items in the Save As dialog, which Windows shows by File Explorer's setting.
 
 ## 13. Dependencies
 
