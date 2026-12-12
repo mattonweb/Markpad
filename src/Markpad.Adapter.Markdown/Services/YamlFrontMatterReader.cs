@@ -88,7 +88,9 @@ internal static class YamlFrontMatterReader
         return new FrontMatterReading
         {
             Properties = properties.ToArray(),
-            InsertAt = new SourceOffset(FrontMatterLines.NextLineStart(yaml, Math.Max(contentEnd - 1, 0))),
+            InsertAt = placed
+                ? new SourceOffset(FrontMatterLines.NextLineStart(yaml, Math.Max(contentEnd - 1, 0)))
+                : null,
         };
     }
 

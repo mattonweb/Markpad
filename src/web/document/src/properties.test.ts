@@ -1,6 +1,7 @@
 import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
-import { isCurrent, type PropertiesBlock, rangeOf, valueChange } from './properties';
+import { valueChange } from './properties';
+import { isCurrent, type PropertiesBlock, rangeOf } from './propertyBlock';
 import { contentHash } from './propertyValues';
 
 /**

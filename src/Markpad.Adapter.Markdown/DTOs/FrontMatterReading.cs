@@ -14,7 +14,8 @@ internal sealed record FrontMatterReading
 
     /// <summary>
     /// Gets where a new property's line goes: the start of a line, as an offset into the front matter's text. It may
-    /// be the text's length plus one, the start of the closing fence's line.
+    /// be the text's length plus one, the start of the closing fence's line; <see langword="null"/> when no line can
+    /// go there, as in a YAML mapping written in braces.
     /// </summary>
-    required public SourceOffset InsertAt { get; init; }
+    required public SourceOffset? InsertAt { get; init; }
 }

@@ -298,7 +298,7 @@ public sealed class YamlFrontMatterReaderTests
             "The front matter should be read and placed.");
         Assert.AreEqual(
             ("count: 12\n", "12", yaml.Length + 1),
-            (Slice(yaml, count.Entry), Slice(yaml, count.Value!.Value), reading!.InsertAt.Value),
+            (Slice(yaml, count.Entry), Slice(yaml, count.Value!.Value), reading!.InsertAt?.Value),
             "The last property's lines and a new property's line should end at the closing fence.");
     }
 
@@ -376,9 +376,10 @@ public sealed class YamlFrontMatterReaderTests
         Assert.IsNotNull(
             reading,
             "The front matter should be read.");
-        Assert.IsNull(
-            reading.Properties[0].Places,
-            "A property inside braces should not be placed.");
+        Assert.AreEqual(
+            (false, false),
+            (reading.Properties[0].Places is not null, reading.InsertAt is not null),
+            "A property inside braces should not be placed, and no new one should be offered.");
     }
 
     #endregion Public Methods

@@ -2058,8 +2058,8 @@ Matt asked on 2026-12-12 for the properties block to be edited in place, each pr
   dates and times with the browser's pickers. A small writer on the page quotes YAML text that would otherwise read
   as another type; TOML text is always quoted. Built on 2026-12-12; see "Step B" below.
 - **C.** List items, removed by a pill's x and added by typing after the last pill; Add property; Remove; renaming
-  a property by clicking its name.
-- **D.** The type menu on a property's icon, with Property type and Remove.
+  a property by clicking its name. Built on 2026-12-12; see "Step C" below.
+- **D.** Property type in the menu on a property's icon, which step C built with Remove alone.
 
 Matt's decisions, 2026-12-12: **Read mode stays a view**, since it is drawn HTML, not the editor; editing is in Live
 Preview only. **Changing a type rewrites the value**, so the file itself says the type, as `"12"` for text or a
@@ -2131,6 +2131,49 @@ and drops the edit while a newer map is on its way.
   kept the number's box open and `15` was written; Escape left a date alone; the empty `summary:` became
   `summary: Sorted by votes`; Ctrl+Z took that out again; the date-and-time value opened in the picker in Windows'
   own format; and a click on a name showed the source. Each time the block redrew from the new map.
+
+**Step C, lists, names, Add and Remove (2026-12-12).**
+
+- **A change of plan.** Remove was to come with the type menu in step D. It is in the icon's menu now, built with
+  Remove alone, so step D only adds Property type to it.
+- **Files.** What the files share (the block, its ranges and hash, the editable class, the box to open after a
+  redraw) moved from `properties.ts` to `propertyBlock.ts`. `propertyEdits.ts` builds each change, pure and tested;
+  `propertyLists.ts` runs the pills and the add box, and `propertyControls.ts` the names, the menu and Add property.
+- **Lists.** Each item the host placed has an x: in a list of lines it deletes the item's line; in brackets the list
+  is written again without it, only when every item is a single value. A click on the list's empty space opens a box
+  after the pills: Enter adds the item and opens the box again once the block is redrawn, so items can be typed one
+  after another; Backspace in the empty box removes the last item; leaving the box with text adds it; Escape drops
+  it. A new item in a list of lines goes on a line after the last, with the list's own prefix; in brackets the list
+  is written again. A list written again in brackets goes on one line and drops comments inside it. YAML items are
+  written as values are (section "Step B"), and in brackets also quoted when they hold a comma, a bracket or a brace;
+  TOML items are strings.
+- **Names.** A click on a name opens a box in its place; Enter or leaving it writes the new name, Escape puts it back,
+  and an empty name or one another property has keeps the box open, marked invalid. A YAML name is written as YAML
+  text; a TOML name is bare when it is letters, digits, `_` and `-`, and quoted otherwise.
+- **The menu.** On a placed row the type's icon is a button, drawn with the same mask, which opens a small menu
+  under it; the menu closes on Escape or when focus leaves it. Remove deletes the property's lines.
+- **Add property.** A row at the block's foot opens a box for a name; the property is written where the host says a
+  new one goes, `key:` in YAML and `key = ""` in TOML, which has no empty value, and its value's box opens once the
+  block is redrawn. YAML front matter written as a mapping in braces gets no Add property: the host now leaves
+  `FrontMatterReading.InsertAt` out for it, and with it `data-insert-at`.
+- **Reopening.** A box to open again is noted per editor with the property's name; the next redraw that has that
+  row opens it, and a note older than 2 seconds is dropped.
+- **Look.** Live Preview's block keeps 32 pixels below Add property before the document (Matt, 2026-12-12), as
+  padding, since a margin falls outside the widget.
+- **Still shows the source:** a click on the heading, on a row the host did not place, or on a value only its source
+  can show. Each edit is one change with `userEvent: 'input.property'`, so Ctrl+Z takes it out.
+- **Tested:** Vitest for each change (an item removed and added in a list of lines and in brackets, YAML and TOML,
+  an empty list, a nested item that blocks a rewrite, renames with quoting, a name already used, Add property in YAML
+  and before a TOML table, Remove, and an out-of-date block) and for YAML text in brackets; a unit test that braces
+  give no place for a new property.
+- **Tried in the app** with the debug build isolated, on invented notes, with real mouse and key events through CDP:
+  an x took `vegetables` out of a YAML list in brackets; `leeks` and then `12` (written `"12"`) went into a dashed list
+  with the box reopening each time, and Backspace took `12` out again; `title` renamed to `heading`, and a rename to
+  `draft` stayed open, marked invalid; Add property wrote `summary:` and opened its value, which took
+  `"Swapped: on Saturday"`; `herbs, dried` went into brackets quoted. In TOML, `sown on` was written quoted, a rename
+  and an item worked, the menu's Remove took a property out, and Ctrl+Z put it back. Braced YAML showed no Add
+  property. The trial found two faults, now fixed: the open menu's text was read as part of the property's name, and
+  removing the focused menu fired its focusout during the removal.
 
 ## 13. Dependencies
 

@@ -289,7 +289,7 @@ public sealed class TomlFrontMatterReaderTests
             "Dotted keys and a table under a header should not be placed.");
         Assert.AreEqual(
             toml.IndexOf("\n\n", StringComparison.Ordinal) + 1,
-            reading.InsertAt.Value,
+            reading.InsertAt?.Value,
             "A new key should go on the line after the last top-level key.");
     }
 
@@ -377,7 +377,7 @@ public sealed class TomlFrontMatterReaderTests
         // Assert (Then)
         Assert.AreEqual(
             0,
-            reading?.InsertAt.Value,
+            reading?.InsertAt?.Value,
             "A new key should go before the table.");
     }
 

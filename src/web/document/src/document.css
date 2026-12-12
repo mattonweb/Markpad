@@ -309,6 +309,116 @@ body {
   border-color: var(--fgColor-danger, #d1242f);
 }
 
+/*
+  Step C's controls: a placed row's icon is a button that opens the property's menu, in place of the icon the render
+  sheet draws; a list's pills have an x, and its box sits after them; a row at the foot adds a property.
+*/
+/*
+  Live Preview's block ends with Add property, so it leaves more room before the document than Read mode's: padding,
+  since a margin would fall outside the widget, where CodeMirror does not measure it.
+*/
+.cm-lp-widget.markdown-body details.markdown-properties {
+  margin-bottom: 0;
+  padding-bottom: 32px;
+}
+
+.cm-lp-widget .markdown-properties th:has(> .markpad-property-icon) {
+  position: relative;
+}
+
+.cm-lp-widget .markdown-properties th:has(> .markpad-property-icon)::before {
+  display: none;
+}
+
+.cm-lp-widget .markpad-property-icon {
+  display: inline-block;
+  margin: -2px 8px -2px -2px;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  vertical-align: -3px;
+  cursor: pointer;
+}
+
+.cm-lp-widget .markpad-property-icon::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: var(--markpad-property-icon) center / contain no-repeat;
+  mask: var(--markpad-property-icon) center / contain no-repeat;
+}
+
+.cm-lp-widget .markpad-property-icon:hover,
+.cm-lp-widget .markpad-property-icon[aria-expanded='true'] {
+  background-color: var(--bgColor-neutral-muted, #818b981f);
+}
+
+.cm-lp-widget .markpad-property-menu {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  min-width: 10em;
+  padding: 4px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background-color: var(--bgColor-default, #ffffff);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+.cm-lp-widget .markpad-property-menu button {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fgColor-danger, #d1242f);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cm-lp-widget .markpad-property-menu button:hover,
+.cm-lp-widget .markpad-property-menu button:focus {
+  background-color: var(--bgColor-neutral-muted, #818b981f);
+  outline: none;
+}
+
+.cm-lp-widget .markpad-property-remove {
+  margin: 0 -4px 0 2px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fgColor-muted, #59636e);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cm-lp-widget .markpad-property-remove:hover {
+  color: var(--fgColor-default, #1f2328);
+}
+
+.cm-lp-widget .markpad-property-item-editor {
+  display: inline-block;
+  width: 10em;
+  margin: 0 4px 4px 0;
+}
+
+.cm-lp-widget .markpad-property-name-editor {
+  width: calc(100% - 26px);
+}
+
+.cm-lp-widget .markpad-property-add td.markpad-property-editable {
+  padding-left: 0;
+  color: var(--fgColor-muted, #59636e);
+  cursor: pointer;
+}
+
 /* Quotes and callouts mark whole lines, with GitHub's bar down the left. */
 .cm-lp-quote,
 .cm-lp-callout {

@@ -1,5 +1,6 @@
 // Edits front matter properties in place in Live Preview's properties block (docs/SDD.md section 12.30). The host
-// writes into the block where each property is written, as offsets from the block's opening fence; this edits a
+// writes into the block where each property is written, as offsets from the block's opening fence; this prepares the
+// block, with lists in propertyLists.ts and names, the menu and Add property in propertyControls.ts, and edits a
 // single value by its type: text and numbers in a box, dates and times in the browser's pickers, a checkbox by a
 // click. Each edit is one change to the value's range alone, as a task's checkbox makes one (PRD LIVE-4), so it
 // reaches the host as an ordinary edit, joins undo, and a new map redraws the block. Before each edit the front
@@ -8,53 +9,17 @@
 import type { ChangeSpec, EditorState } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import {
-  contentHash,
-  localDateTimeOf,
-  type PropertyFormat,
-  type PropertyKind,
-  toggled,
-  writeValue,
-} from './propertyValues';
-
-/** The class of a value the user can edit, and of everything in it. */
-const editableClass = 'markpad-property-editable';
-
-/** What the block says about the front matter it was drawn from. */
-export interface PropertiesBlock {
-  /** Where the block starts in the editor's text now: its opening fence. */
-  readonly start: number;
-
-  /** The front matter's language. */
-  readonly format: PropertyFormat;
-
-  /** The front matter's text between its fences, as offsets from the block's start. */
-  readonly content: readonly [number, number];
-
-  /** The hash of that text when the block was drawn. */
-  readonly hash: string;
-}
-
-/**
- * Reads a range attribute, written `from,to`.
- * @param attribute The attribute's value.
- * @returns The range, or `undefined` when there is none.
- */
-export function rangeOf(attribute: string | undefined): readonly [number, number] | undefined {
-  const parts = /^([0-9]+),([0-9]+)$/.exec(attribute ?? '');
-  return parts === null ? undefined : [Number(parts[1]), Number(parts[2])];
-}
-
-/**
- * Tells whether the front matter still holds the text the block was drawn from.
- * @param state The editor state.
- * @param block The block.
- * @returns Whether it does.
- */
-export function isCurrent(state: EditorState, block: PropertiesBlock): boolean {
-  const from = block.start + block.content[0];
-  const to = block.start + block.content[1];
-  return to <= state.doc.length && contentHash(state.sliceDoc(from, to)) === block.hash;
-}
+  blockOf,
+  editableClass,
+  formatOf,
+  isCurrent,
+  type PropertiesBlock,
+  rangeOf,
+  takePending,
+} from './propertyBlock';
+import { prepareControls } from './propertyControls';
+import { openItemBox, prepareList } from './propertyLists';
+import { localDateTimeOf, type PropertyKind, toggled, writeValue } from './propertyValues';
 
 /**
  * Gets the change that writes a value in place of another. A YAML property with no value has an empty range right
@@ -105,9 +70,10 @@ export function isPropertyEvent(event: Event): boolean {
 }
 
 /**
- * Makes a properties block's single values editable: a click on one opens a box in its place, and a checkbox toggles.
- * A row the host did not place, a list, and a value only its source can show stay as they are, and a click on them
- * shows the source.
+ * Makes a properties block editable: a click on a single value opens a box in its place, and a checkbox toggles;
+ * lists, names, the icon's menu and Add property are prepared by propertyLists.ts and propertyControls.ts. A row the
+ * host did not place, and a value only its source can show, stay as they are, and a click on them shows the source.
+ * Once an edit's new map has redrawn the block, the box the edit asked for opens again.
  * @param element The block widget's element.
  * @param view The editor.
  */
@@ -117,38 +83,56 @@ export function prepareProperties(element: HTMLElement, view: EditorView): void 
     return;
   }
 
-  for (const row of section.querySelectorAll<HTMLElement>('tr[data-value-range]')) {
-    const cell = row.querySelector<HTMLElement>('td');
-    const box = cell?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? null;
-    if (cell === null || row.dataset['propertyKind'] === 'list') {
-      continue;
-    }
+  for (const row of section.querySelectorAll<HTMLElement>('tr[data-name-range]')) {
+    prepareValue(view, element, section, row);
+    prepareList(view, element, section, row);
+  }
 
-    cell.classList.add(editableClass);
-    if (box !== null) {
-      box.disabled = false;
-      box.addEventListener('change', () => toggle(view, element, section, row, box));
-    } else {
-      cell.addEventListener('mousedown', (event) => startEditing(event, view, element, section, row, cell));
-    }
+  prepareControls(view, element, section);
+  const reopen = takePending(view, section);
+  if (reopen !== undefined) {
+    requestAnimationFrame(() => {
+      const cell = reopen.row.querySelector<HTMLElement>('td');
+      if (!element.isConnected || cell === null) {
+        return;
+      }
+
+      if (reopen.part === 'item') {
+        openItemBox(view, element, section, reopen.row);
+      } else if (reopen.row.dataset['valueRange'] !== undefined) {
+        openValueBox(view, element, section, reopen.row, cell);
+      }
+    });
   }
 }
 
 /**
- * Reads what the block says about its front matter, and where it starts now.
+ * Makes a row's single value editable, when the host placed one and it is not a list.
  * @param view The editor.
  * @param element The block widget's element.
  * @param section The properties section.
- * @returns The block, or `undefined` when the section says too little.
+ * @param row The property's row.
  */
-function blockOf(view: EditorView, element: HTMLElement, section: HTMLElement): PropertiesBlock | undefined {
-  const content = rangeOf(section.dataset['contentRange']);
-  const hash = section.dataset['contentHash'];
-  if (content === undefined || hash === undefined) {
-    return undefined;
+function prepareValue(view: EditorView, element: HTMLElement, section: HTMLElement, row: HTMLElement): void {
+  const cell = row.querySelector<HTMLElement>('td');
+  const box = cell?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? null;
+  if (cell === null || row.dataset['valueRange'] === undefined || row.dataset['propertyKind'] === 'list') {
+    return;
   }
 
-  return { start: view.posAtDOM(element), format: formatOf(section), content, hash };
+  cell.classList.add(editableClass);
+  if (box !== null) {
+    box.disabled = false;
+    box.addEventListener('change', () => toggle(view, element, section, row, box));
+    return;
+  }
+
+  cell.addEventListener('mousedown', (event) => {
+    if (!(event.target instanceof HTMLInputElement)) {
+      event.preventDefault();
+      openValueBox(view, element, section, row, cell);
+    }
+  });
 }
 
 /**
@@ -189,26 +173,19 @@ function toggle(
  * Opens a box in place of a value, which writes the value on Enter or when it loses focus, and puts it back on
  * Escape. A value that is not one of the property's type keeps the box open on Enter, marked invalid, and is put back
  * when the box loses focus.
- * @param event The press on the value.
  * @param view The editor.
  * @param element The block widget's element.
  * @param section The properties section.
  * @param row The property's row.
  * @param cell The value's cell.
  */
-function startEditing(
-  event: MouseEvent,
+function openValueBox(
   view: EditorView,
   element: HTMLElement,
   section: HTMLElement,
   row: HTMLElement,
   cell: HTMLElement,
 ): void {
-  if (event.target instanceof HTMLInputElement) {
-    return;
-  }
-
-  event.preventDefault();
   const kind = (row.dataset['propertyKind'] ?? 'text') as PropertyKind;
   const shown = cell.querySelector('.markdown-properties-empty') === null ? (cell.textContent ?? '') : '';
   const input = boxFor(kind, shown, row.querySelector('th')?.textContent ?? '');
@@ -274,15 +251,6 @@ function boxFor(kind: PropertyKind, shown: string, name: string): HTMLInputEleme
   }
 
   return input;
-}
-
-/**
- * Gets the front matter's language.
- * @param section The properties section.
- * @returns The language.
- */
-function formatOf(section: HTMLElement): PropertyFormat {
-  return section.dataset['format'] === 'toml' ? 'toml' : 'yaml';
 }
 
 /**

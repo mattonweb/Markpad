@@ -16,7 +16,7 @@ using Markpad.Adapter.Markdown.DTOs;
 /// text between its fences, and <c>data-content-hash</c>, that text's FNV-1a hash over its UTF-16 code units as eight
 /// hexadecimal digits, which the page checks before each edit, so an edit made while a newer map is on its way is
 /// dropped rather than written at offsets the text has outgrown; and <c>data-insert-at</c>, the start of the line a new
-/// property goes on. A placed row carries <c>data-name-range</c> and <c>data-entry-range</c>, its whole lines;
+/// property goes on, when one can go in. A placed row carries <c>data-name-range</c> and <c>data-entry-range</c>, its whole lines;
 /// <c>data-value-range</c> when its single value can be edited, empty for a YAML property with no value; and for a
 /// list <c>data-list</c> (<c>lines</c> or <c>brackets</c>), with <c>data-list-range</c> for brackets, or
 /// <c>data-item-insert-at</c> and <c>data-item-prefix</c> for lines. Each editable item carries its own
@@ -39,7 +39,10 @@ internal static class PropertyPlacesWriter
         html.Append(toml ? " data-format=\"toml\"" : " data-format=\"yaml\"");
         WriteRange(html, "data-content-range", FrontMatterLines.Range(0, source.Length), shift);
         html.Append(" data-content-hash=\"").Append(HashOf(source)).Append('"');
-        WriteOffset(html, "data-insert-at", reading.InsertAt, shift);
+        if (reading.InsertAt is { } insertAt)
+        {
+            WriteOffset(html, "data-insert-at", insertAt, shift);
+        }
     }
 
     /// <summary>

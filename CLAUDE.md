@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-12: editing properties, step C of four.** In Live Preview a list's pills have an x and a box after them
+  that adds items, a click on a name renames it, the type's icon opens a menu with Remove, and Add property ends the
+  block (`propertyLists.ts`, `propertyControls.ts`, with the changes in `propertyEdits.ts` and the shared helpers in
+  `propertyBlock.ts`). Braced YAML front matter is offered no Add property. `docs/SDD.md` section 12.30 records how.
 - **2026-12-12: editing properties, step B of four.** In Live Preview a property's single value is edited in
   place by its type (`properties.ts`, with the writer in `propertyValues.ts`): a box for text and numbers, the
   browser's pickers for dates and times, a click for a checkbox. `docs/SDD.md` section 12.30 records how.

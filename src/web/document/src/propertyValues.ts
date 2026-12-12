@@ -142,6 +142,17 @@ export function yamlText(text: string): string {
 }
 
 /**
+ * Writes text as an item of a YAML list in brackets, where a comma, a bracket or a brace would end or open a
+ * collection, so text holding one is quoted too.
+ * @param text The text, not empty.
+ * @returns The scalar.
+ */
+export function yamlFlowText(text: string): string {
+  const written = yamlText(text);
+  return written === text && /[,[\]{}]/.test(text) ? `"${escapeEach(text, yamlEscape)}"` : written;
+}
+
+/**
  * Writes text as a TOML basic string, in double quotes with escapes.
  * @param text The text.
  * @returns The string.

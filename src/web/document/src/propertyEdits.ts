@@ -1,0 +1,227 @@
+// Builds the changes that edit a properties block's structure in Live Preview (docs/SDD.md section 12.30, step C):
+// removing and adding a list's items, renaming a property, adding one and removing one. Each is one change to the
+// front matter's text, built from where the host says each part is written, and none is built when the text has
+// changed since the block was drawn. Every function here is pure, so the controls that call them stay thin.
+import type { ChangeSpec, EditorState } from '@codemirror/state';
+import { isCurrent, type PropertiesBlock } from './propertyBlock';
+import { type PropertyFormat, tomlString, yamlFlowText, yamlText } from './propertyValues';
+
+/** A range, as offsets from the block's start. */
+type Range = readonly [number, number];
+
+/** Where one list item is written. */
+export interface ItemPlace {
+  /** The item's text, with its quotes, when it can be edited as one value. */
+  readonly value: Range | undefined;
+
+  /** The item's whole line with its newline, in a list of lines. */
+  readonly entry: Range | undefined;
+}
+
+/** Where a list and its items are written. */
+export interface ListPlace {
+  /** Whether the list is written one item a line, or in brackets. */
+  readonly style: 'lines' | 'brackets';
+
+  /** The brackets and everything between them, for a list in brackets. */
+  readonly range: Range | undefined;
+
+  /** Where a new item's line goes, for a list of lines that can take one. */
+  readonly insertAt: number | undefined;
+
+  /** What starts each item's line, such as `  - `. */
+  readonly prefix: string;
+
+  /** The items, in order. */
+  readonly items: readonly ItemPlace[];
+}
+
+/** A key TOML accepts without quotes. */
+const bareTomlKey = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * Tells whether a list can be written again whole: it is in brackets and each of its items is one value.
+ * @param list The list.
+ * @returns Whether it can.
+ */
+export function isRewritable(list: ListPlace): boolean {
+  return list.style === 'brackets' && list.range !== undefined && list.items.every((item) => item.value !== undefined);
+}
+
+/**
+ * Gets the change that removes one item from a list: its line, or the item from the brackets with the list written
+ * again. Comments and line breaks inside brackets are not kept.
+ * @param state The editor state.
+ * @param block The block.
+ * @param list The list.
+ * @param index The item's position.
+ * @returns The change, or `undefined` when the item cannot be removed or the block is out of date.
+ */
+export function removeItemChange(
+  state: EditorState,
+  block: PropertiesBlock,
+  list: ListPlace,
+  index: number,
+): ChangeSpec | undefined {
+  const item = list.items[index];
+  if (item === undefined || !isCurrent(state, block)) {
+    return undefined;
+  }
+
+  if (list.style === 'lines') {
+    return item.entry === undefined ? undefined : deletion(block, item.entry);
+  }
+
+  const kept = itemTexts(state, block, list)?.filter((_, position) => position !== index);
+  return kept === undefined ? undefined : bracketsChange(block, list, kept);
+}
+
+/**
+ * Gets the change that adds an item at the end of a list, written so it reads back as text.
+ * @param state The editor state.
+ * @param block The block.
+ * @param list The list.
+ * @param text The item as typed.
+ * @returns The change, or `undefined` when the text is empty, the list cannot take an item or the block is out of
+ * date.
+ */
+export function addItemChange(
+  state: EditorState,
+  block: PropertiesBlock,
+  list: ListPlace,
+  text: string,
+): ChangeSpec | undefined {
+  const trimmed = text.trim();
+  if (trimmed === '' || !isCurrent(state, block)) {
+    return undefined;
+  }
+
+  if (list.style === 'lines') {
+    const at = list.insertAt;
+    return at === undefined ? undefined : { from: block.start + at, insert: `${list.prefix}${yamlText(trimmed)}\n` };
+  }
+
+  const items = itemTexts(state, block, list);
+  const added = block.format === 'toml' ? tomlString(trimmed) : yamlFlowText(trimmed);
+  return items === undefined ? undefined : bracketsChange(block, list, [...items, added]);
+}
+
+/**
+ * Gets the change that renames a property.
+ * @param state The editor state.
+ * @param block The block.
+ * @param name The name's range, with its quotes.
+ * @param text The new name as typed.
+ * @param taken The names the block already shows, which a new name may not repeat.
+ * @returns The change, or `undefined` when the name is empty, taken or unchanged, or the block is out of date.
+ */
+export function renameChange(
+  state: EditorState,
+  block: PropertiesBlock,
+  name: Range,
+  text: string,
+  taken: readonly string[],
+): ChangeSpec | undefined {
+  const trimmed = text.trim();
+  if (trimmed === '' || taken.includes(trimmed) || !isCurrent(state, block)) {
+    return undefined;
+  }
+
+  return { from: block.start + name[0], to: block.start + name[1], insert: propertyKey(trimmed, block.format) };
+}
+
+/**
+ * Gets the change that adds a property with no value, on its own line where the host says a new one goes: `key:` in
+ * YAML, and `key = ""` in TOML, which has no empty value.
+ * @param state The editor state.
+ * @param block The block.
+ * @param insertAt Where the new line goes.
+ * @param text The name as typed.
+ * @param taken The names the block already shows.
+ * @returns The change, or `undefined` when the name is empty or taken, or the block is out of date.
+ */
+export function addPropertyChange(
+  state: EditorState,
+  block: PropertiesBlock,
+  insertAt: number,
+  text: string,
+  taken: readonly string[],
+): ChangeSpec | undefined {
+  const trimmed = text.trim();
+  if (trimmed === '' || taken.includes(trimmed) || !isCurrent(state, block)) {
+    return undefined;
+  }
+
+  const key = propertyKey(trimmed, block.format);
+  return { from: block.start + insertAt, insert: block.format === 'toml' ? `${key} = ""\n` : `${key}:\n` };
+}
+
+/**
+ * Gets the change that removes a property, with all of its lines.
+ * @param state The editor state.
+ * @param block The block.
+ * @param entry The property's lines.
+ * @returns The change, or `undefined` when the block is out of date.
+ */
+export function removePropertyChange(state: EditorState, block: PropertiesBlock, entry: Range): ChangeSpec | undefined {
+  return isCurrent(state, block) ? deletion(block, entry) : undefined;
+}
+
+/**
+ * Writes a property's name as a key: plain when YAML reads it back as the same text, and for TOML bare when it is
+ * letters, digits, `_` and `-`, and quoted otherwise.
+ * @param name The name, trimmed and not empty.
+ * @param format The front matter's language.
+ * @returns The key.
+ */
+export function propertyKey(name: string, format: PropertyFormat): string {
+  if (format === 'yaml') {
+    return yamlText(name);
+  }
+
+  return bareTomlKey.test(name) ? name : tomlString(name);
+}
+
+/**
+ * Reads each item of a list in brackets as it is written.
+ * @param state The editor state.
+ * @param block The block.
+ * @param list The list.
+ * @returns The items' texts, or `undefined` when the list cannot be written again whole.
+ */
+function itemTexts(state: EditorState, block: PropertiesBlock, list: ListPlace): string[] | undefined {
+  if (!isRewritable(list)) {
+    return undefined;
+  }
+
+  return list.items.map((item) => {
+    const value = item.value ?? [0, 0];
+    return state.sliceDoc(block.start + value[0], block.start + value[1]);
+  });
+}
+
+/**
+ * Gets the change that writes a list in brackets again with the given items.
+ * @param block The block.
+ * @param list The list, in brackets.
+ * @param items The items' texts, as written.
+ * @returns The change.
+ */
+function bracketsChange(block: PropertiesBlock, list: ListPlace, items: readonly string[]): ChangeSpec | undefined {
+  const range = list.range;
+  if (range === undefined) {
+    return undefined;
+  }
+
+  return { from: block.start + range[0], to: block.start + range[1], insert: `[${items.join(', ')}]` };
+}
+
+/**
+ * Gets the change that deletes a range.
+ * @param block The block.
+ * @param range The range.
+ * @returns The change.
+ */
+function deletion(block: PropertiesBlock, range: Range): ChangeSpec {
+  return { from: block.start + range[0], to: block.start + range[1], insert: '' };
+}

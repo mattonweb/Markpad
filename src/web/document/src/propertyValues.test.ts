@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { contentHash, localDateTimeOf, toggled, tomlString, writeValue, yamlText } from './propertyValues';
+import {
+  contentHash,
+  localDateTimeOf,
+  toggled,
+  tomlString,
+  writeValue,
+  yamlFlowText,
+  yamlText,
+} from './propertyValues';
+
+describe('yamlFlowText', () => {
+  it.each([
+    ['carrots', 'carrots'],
+    ['herbs, dried', '"herbs, dried"'],
+    ['[draft]', '"[draft]"'],
+    ['a{b}', '"a{b}"'],
+    ['12', '"12"'],
+  ])('writes %j as %s inside brackets', (text, written) => {
+    expect(yamlFlowText(text)).toBe(written);
+  });
+});
 
 describe('yamlText', () => {
   it.each([
