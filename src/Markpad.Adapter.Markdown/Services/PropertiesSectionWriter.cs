@@ -1,6 +1,7 @@
 namespace Markpad.Adapter.Markdown.Services;
 
 using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Text;
 using Markdig.Syntax;
@@ -10,7 +11,9 @@ using Markpad.Adapter.Markdown.Parsers;
 
 /// <summary>
 /// Reads a document's front matter and draws it as a collapsible properties table above the body, as Obsidian does,
-/// instead of showing it as text.
+/// instead of showing it as text. Each row carries its property's type in <c>data-property-kind</c>, which the
+/// stylesheet draws as Obsidian does: an icon beside the name, a list's items as pills, <c>true</c> or <c>false</c>
+/// as a checkbox.
 /// </summary>
 internal static class PropertiesSectionWriter
 {
@@ -125,23 +128,66 @@ internal static class PropertiesSectionWriter
     }
 
     /// <summary>
-    /// Draws one property: its name, then each value.
+    /// Draws one property: its type, its name, then its values.
     /// </summary>
     /// <param name="html">The HTML being written.</param>
     /// <param name="property">The property.</param>
     private static void WriteRow(StringBuilder html, DocumentProperty property)
     {
-        html.Append("<tr>\n<th>");
+        html.Append("<tr data-property-kind=\"");
+        html.Append(KindName(property.Kind));
+        html.Append("\">\n<th>");
         html.Append(WebUtility.HtmlEncode(property.Name.Value));
         html.Append("</th>\n<td>");
+        WriteValues(html, property);
+        html.Append("</td>\n</tr>\n");
+    }
+
+    /// <summary>
+    /// Draws a property's values: a read-only checkbox for <c>true</c> or <c>false</c>, the word Empty for a value
+    /// or list with nothing in it, as Obsidian shows one, and otherwise each value in a span of its own.
+    /// </summary>
+    /// <param name="html">The HTML being written.</param>
+    /// <param name="property">The property.</param>
+    private static void WriteValues(StringBuilder html, DocumentProperty property)
+    {
+        if (property.Values.All(static value => string.IsNullOrWhiteSpace(value.Value)))
+        {
+            html.Append("<span class=\"markdown-properties-empty\">Empty</span>");
+            return;
+        }
+
+        if (property.Kind == PropertyKind.Checkbox)
+        {
+            string ticked = PropertyKinds.IsTicked(property.Values[0]) ? " checked=\"\"" : string.Empty;
+            html.Append("<input type=\"checkbox\"").Append(ticked).Append(" disabled=\"\">");
+            return;
+        }
+
         foreach (PropertyValue value in property.Values)
         {
             html.Append("<span class=\"markdown-properties-value\">");
             html.Append(WebUtility.HtmlEncode(value.Value));
             html.Append("</span>");
         }
+    }
 
-        html.Append("</td>\n</tr>\n");
+    /// <summary>
+    /// Names a property type as the stylesheet knows it.
+    /// </summary>
+    /// <param name="kind">The type.</param>
+    /// <returns>The name, in lower case.</returns>
+    private static string KindName(PropertyKind kind)
+    {
+        return kind switch
+        {
+            PropertyKind.List => "list",
+            PropertyKind.Number => "number",
+            PropertyKind.Checkbox => "checkbox",
+            PropertyKind.Date => "date",
+            PropertyKind.DateTime => "datetime",
+            _ => "text",
+        };
     }
 
     #endregion

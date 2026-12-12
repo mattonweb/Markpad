@@ -2015,6 +2015,38 @@ strip, the title bar and the status bar all said the second. Selecting another t
   first note's text under the second's tab on three starts out of three; with the fix the editor held the second
   note's text on four starts out of four.
 
+### 12.29 Properties drawn as Obsidian draws them
+
+Matt asked on 2026-12-12 for the properties block to look as Obsidian's does in Live Preview (PRD GFM-8). It is
+drawn, not edited: Obsidian also edits each property by its type, which is not built yet. No package or project was
+added.
+
+- **Types.** `DocumentProperty` now has a `Kind`, a `PropertyKind`: Obsidian's Text, List, Number, Checkbox, Date
+  and Date & time. `PropertyKinds` detects it as Obsidian's Automatic type does. A YAML list is a list, whatever it
+  holds; an untagged plain YAML scalar is a checkbox when it is `true` or `false` (in YAML 1.2's three spellings), a
+  number when it is a decimal number, a date when it is a real `yyyy-MM-dd` date, and a date and time when such a
+  date is followed by a time; anything quoted or tagged is text. TOML's values carry their types, which are taken
+  as they are; a time of day with no date is text. A nested mapping or table stays text, shown as its source.
+- **HTML.** The section is still a `<details>` holding a table, so copying, export and print keep a plain table. Each
+  row carries `data-property-kind`. `true` or `false` is a read-only checkbox, which the sanitizer already allows
+  for task lists, and a value or list with nothing in it shows the word Empty.
+- **Style.** `render.css` draws the rest, so Read mode, Live Preview, print and HTML export all take it: no grid or
+  stripes, the name muted beside a 16-pixel icon for its type, a list's items as pills, and the checkbox drawn
+  rather than native, since Chromium greys out a disabled one. The icons are drawn for Markpad (lines, a list, a
+  hash, a ticked box, a calendar, a clock) and used as CSS masks, so they take the name's color in light and dark.
+  GitHub's print sheet defines none of its color variables, so each color falls back to its light value there.
+- **Not built:** editing a property in the block (Obsidian's pills with their remove buttons, Add property, the
+  property menu with its type choice and Remove), and dates shown in the system's own format; a date shows as
+  written.
+- **Tested:** unit tests for the detection in both readers, including dates that do not exist and times out of
+  range, and for the checkbox and Empty; the golden fixtures `front-matter` and `front-matter-toml` now carry each
+  row's type.
+- **Tried in the app** with the debug build isolated, on an invented note with one property of each type: Live
+  Preview drew each row with its icon, the lists as pills, a ticked and an unticked box, Empty, and a nested
+  mapping as text, in light and in emulated dark colors, and with the cursor inside the block it showed the source.
+  Under emulated print media the pills, the names and the ticked box took the light fallbacks. Read mode was not
+  opened; it uses the same HTML and the same rules.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

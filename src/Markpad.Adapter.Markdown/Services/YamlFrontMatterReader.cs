@@ -72,7 +72,7 @@ internal static class YamlFrontMatterReader
     }
 
     /// <summary>
-    /// Reads one mapping entry.
+    /// Reads one mapping entry: a list with each of its items, or a single value with the type its text gives it.
     /// </summary>
     /// <param name="parser">The parser, at the entry's key.</param>
     /// <param name="yaml">The YAML text.</param>
@@ -80,27 +80,33 @@ internal static class YamlFrontMatterReader
     private static DocumentProperty ReadProperty(IParser parser, string yaml)
     {
         PropertyName name = new PropertyName(ReadNodeText(parser, yaml));
-        PropertyValue[] values = ReadValues(parser, yaml);
+        if (parser.TryConsume<SequenceStart>(out _))
+        {
+            return new DocumentProperty
+            {
+                Name = name,
+                Kind = PropertyKind.List,
+                Values = ReadItems(parser, yaml),
+            };
+        }
+
+        PropertyKind kind = parser.Current is Scalar scalar ? PropertyKinds.OfYaml(scalar) : PropertyKind.Text;
         return new DocumentProperty
         {
             Name = name,
-            Values = values,
+            Kind = kind,
+            Values = [new PropertyValue(ReadNodeText(parser, yaml))],
         };
     }
 
     /// <summary>
-    /// Reads an entry's value: each item of a list, or the single value otherwise.
+    /// Reads a list's items.
     /// </summary>
-    /// <param name="parser">The parser, at the entry's value.</param>
+    /// <param name="parser">The parser, inside the list.</param>
     /// <param name="yaml">The YAML text.</param>
-    /// <returns>The values.</returns>
-    private static PropertyValue[] ReadValues(IParser parser, string yaml)
+    /// <returns>The items, one value each.</returns>
+    private static PropertyValue[] ReadItems(IParser parser, string yaml)
     {
-        if (!parser.TryConsume<SequenceStart>(out _))
-        {
-            return [new PropertyValue(ReadNodeText(parser, yaml))];
-        }
-
         List<PropertyValue> values = new List<PropertyValue>();
         while (!parser.TryConsume<SequenceEnd>(out _))
         {

@@ -169,5 +169,70 @@ public sealed class YamlFrontMatterReaderTests
             "The deep mapping should be kept as its source text.");
     }
 
+    /// <summary>
+    /// Unit test to verify that a single value's type is detected from its text, as Obsidian's Automatic type does,
+    /// and that a quoted or tagged value stays text.
+    /// </summary>
+    /// <param name="value">The value, as written after the key.</param>
+    /// <param name="expected">The type it should be read as.</param>
+    [TestMethod]
+    [DataRow("Spring planting", PropertyKind.Text)]
+    [DataRow("true", PropertyKind.Checkbox)]
+    [DataRow("FALSE", PropertyKind.Checkbox)]
+    [DataRow("yes", PropertyKind.Text)]
+    [DataRow("12", PropertyKind.Number)]
+    [DataRow("-0.5", PropertyKind.Number)]
+    [DataRow("1e3", PropertyKind.Number)]
+    [DataRow("1.2.3", PropertyKind.Text)]
+    [DataRow("2026-03-14", PropertyKind.Date)]
+    [DataRow("2026-02-30", PropertyKind.Text)]
+    [DataRow("2026-03-14T09:30", PropertyKind.DateTime)]
+    [DataRow("2026-03-14 09:30:00Z", PropertyKind.DateTime)]
+    [DataRow("2026-03-14T25:30", PropertyKind.Text)]
+    [DataRow("\"12\"", PropertyKind.Text)]
+    [DataRow("!!str true", PropertyKind.Text)]
+    [DataRow("", PropertyKind.Text)]
+    [DataRow("{name: Sample Gardener}", PropertyKind.Text)]
+    public void Read_SingleValue_DetectsItsKind(string value, PropertyKind expected)
+    {
+        // Arrange (Given)
+        string yaml = "sample: " + value;
+
+        // Act (When)
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
+
+        // Assert (Then)
+        Assert.IsNotNull(
+            properties,
+            "The front matter should be read.");
+        Assert.AreEqual(
+            expected,
+            properties[0].Kind,
+            $"'{value}' should be read as {expected}.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a list is a list whatever it holds, written with dashes or brackets, even empty.
+    /// </summary>
+    /// <param name="yaml">The front matter.</param>
+    [TestMethod]
+    [DataRow("tags:\n  - herbs")]
+    [DataRow("tags: [12, true]")]
+    [DataRow("tags: []")]
+    public void Read_List_IsListKind(string yaml)
+    {
+        // Act (When)
+        DocumentProperty[]? properties = YamlFrontMatterReader.Read(yaml);
+
+        // Assert (Then)
+        Assert.IsNotNull(
+            properties,
+            "The front matter should be read.");
+        Assert.AreEqual(
+            PropertyKind.List,
+            properties[0].Kind,
+            "A list should be read as a list.");
+    }
+
     #endregion Public Methods
 }

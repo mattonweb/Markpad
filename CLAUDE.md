@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-12: properties drawn as Obsidian draws them.** Each front matter property now has a detected type
+  (`PropertyKind`: text, list, number, checkbox, date, date and time), and `render.css` draws the block with an
+  icon per type, lists as pills and true or false as a checkbox. Editing in the block is not built yet.
+  `docs/SDD.md` section 12.29 records how.
 - **2026-12-12: the wrong text after a start with files already open.** A start given files the session already
   held could show one file's text under another's tab; `TabPresenter` now selects a tab on the page only if no
   other tab was presented while its text arrived. `docs/SDD.md` section 12.28 records how.

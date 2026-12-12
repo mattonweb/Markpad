@@ -67,20 +67,29 @@ internal static class TomlFrontMatterReader
     #region Private Methods
 
     /// <summary>
-    /// Reads one key: each item of an array or array of tables, or the single value otherwise.
+    /// Reads one key: a list with each item of an array or array of tables, or the single value with its type.
     /// </summary>
     /// <param name="key">The key.</param>
     /// <param name="value">Its value.</param>
     /// <returns>The property.</returns>
     private static DocumentProperty ReadProperty(string key, object? value)
     {
-        PropertyValue[] values = value is TomlArray or TomlTableArray
-            ? ((IEnumerable)value).Cast<object?>().Select(static item => new PropertyValue(TopLevelText(item))).ToArray()
-            : [new PropertyValue(TopLevelText(value))];
+        if (value is TomlArray or TomlTableArray)
+        {
+            return new DocumentProperty
+            {
+                Name = new PropertyName(key),
+                Kind = PropertyKind.List,
+                Values = ((IEnumerable)value).Cast<object?>().Select(static item => new PropertyValue(TopLevelText(item)))
+                    .ToArray(),
+            };
+        }
+
         return new DocumentProperty
         {
             Name = new PropertyName(key),
-            Values = values,
+            Kind = PropertyKinds.OfToml(value),
+            Values = [new PropertyValue(TopLevelText(value))],
         };
     }
 

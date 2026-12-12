@@ -223,5 +223,41 @@ public sealed class TomlFrontMatterReaderTests
             "Front matter nested too deeply should give null, and be shown as its source.");
     }
 
+    /// <summary>
+    /// Unit test to verify that each TOML value keeps the type TOML gave it.
+    /// </summary>
+    /// <param name="value">The value, as written after <c>sample =</c>.</param>
+    /// <param name="expected">The type it should be read as.</param>
+    [TestMethod]
+    [DataRow("\"Spring planting\"", PropertyKind.Text)]
+    [DataRow("\"12\"", PropertyKind.Text)]
+    [DataRow("true", PropertyKind.Checkbox)]
+    [DataRow("12", PropertyKind.Number)]
+    [DataRow("0.5", PropertyKind.Number)]
+    [DataRow("2026-03-14", PropertyKind.Date)]
+    [DataRow("2026-03-14T09:30:00", PropertyKind.DateTime)]
+    [DataRow("2026-03-14T09:30:00Z", PropertyKind.DateTime)]
+    [DataRow("09:30:00", PropertyKind.Text)]
+    [DataRow("{ name = \"Sample Gardener\" }", PropertyKind.Text)]
+    [DataRow("[\"carrots\", \"beets\"]", PropertyKind.List)]
+    [DataRow("[]", PropertyKind.List)]
+    public void Read_Value_KeepsItsKind(string value, PropertyKind expected)
+    {
+        // Arrange (Given)
+        string toml = "sample = " + value;
+
+        // Act (When)
+        DocumentProperty[]? properties = TomlFrontMatterReader.Read(toml);
+
+        // Assert (Then)
+        Assert.IsNotNull(
+            properties,
+            "The front matter should be read.");
+        Assert.AreEqual(
+            expected,
+            properties[0].Kind,
+            $"'{value}' should be read as {expected}.");
+    }
+
     #endregion Public Methods
 }
