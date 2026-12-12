@@ -1992,6 +1992,29 @@ under `codemirror`. No NuGet package or project was added.
   two files on the command line can show the first file's text under the second file's tab until another tab is
   selected. The last commit's build did it on four starts out of four, so it predates this work.
 
+### 12.28 The wrong text after a start with files already open
+
+The fault seen in passing in section 12.27, fixed on 2026-12-12. With a session that holds two files, starting
+Markpad with the same two files on the command line could leave the first file's text in the editor while the tab
+strip, the title bar and the status bar all said the second. Selecting another tab and coming back put it right.
+
+- **Why.** The start restores the session, selects its tab, and then opens each command-line file, which selects
+  that file's tab, already open. Each selection starts a show. `TabPresenter.PresentAsync` hands the page a tab's
+  text and waits for it to arrive before it sends `select`, and until the page has started every message waits for
+  it. So the first file's show sent `load` and waited; the second file's show, whose text the page was already
+  taking, sent `select` at once; and when the page started, the first show's `select` went last. The page showed
+  the first file. Once the page has started this could still happen, more rarely, whenever a new tab is selected
+  and another tab is selected before its text arrives.
+- **The fix.** `TabPresenter` remembers the tab presented last, and a show whose text arrives after another tab was
+  presented sends no `select`; its tab is no longer the selected one, which `MainWindowViewModel.ShowAsync` already
+  checks next. Nothing changed in `MainWindowViewModel`, which stays at 500 lines.
+- **Tested:** `TabPresenterTests` holds the page's `load` back while a newer tab is presented, as the start does,
+  and checks that the newer tab is selected last; it failed before the fix. A second test checks that a slow `load`
+  with nothing newer still selects its tab. `RecordingPage` now records selections and can hold loads back.
+- **Tried in the app** with the debug build isolated, on two invented notes: the last commit's build showed the
+  first note's text under the second's tab on three starts out of three; with the fix the editor held the second
+  note's text on four starts out of four.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

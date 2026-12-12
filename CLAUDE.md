@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-12: the wrong text after a start with files already open.** A start given files the session already
+  held could show one file's text under another's tab; `TabPresenter` now selects a tab on the page only if no
+  other tab was presented while its text arrived. `docs/SDD.md` section 12.28 records how.
 - **2026-12-12: syntax problems in YAML and TOML files.** `Markpad.Adapter.Markdown` has `ISyntaxChecker`, which
   checks a file with YamlDotNet and Tomlyn, and the editor underlines what it finds, with a gutter mark, the message
   on hover and a count in the status bar (PRD PLAIN-7); `src/web/document` now pins `@codemirror/lint`.

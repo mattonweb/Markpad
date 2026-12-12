@@ -53,6 +53,12 @@ internal sealed class TabPresenter
     /// </summary>
     private DocumentVersion _rendered = new DocumentVersion(0);
 
+    /// <summary>
+    /// The tab presented last. A tab whose text reaches the page after another tab was presented is not selected, so
+    /// the page never ends showing an older tab than the window does.
+    /// </summary>
+    private TabId? _newest;
+
     #region Constructors
 
     /// <summary>
@@ -113,15 +119,22 @@ internal sealed class TabPresenter
     /// <param name="tab">The tab, loaded.</param>
     /// <returns>
     /// The render, or <see langword="null"/> for a tab that is not Markdown, which is never parsed (PRD PLAIN-1,
-    /// PLAIN-6), and for a Live Preview tab, whose map gives the outline.
+    /// PLAIN-6), for a Live Preview tab, whose map gives the outline, and for a tab another tab was presented after
+    /// while the page took its text.
     /// </returns>
     public async Task<RenderedDocument?> PresentAsync(TabSnapshot tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
         PageMode mode = this.PageModeOf(tab);
+        this._newest = tab.Id;
         if (this._held.Add(tab.Id))
         {
             await this._page.LoadAsync(tab, mode).ConfigureAwait(true);
+        }
+
+        if (!this.IsNewest(tab.Id))
+        {
+            return null;
         }
 
         await this._page.SelectAsync(tab.Id, mode).ConfigureAwait(true);
@@ -221,4 +234,18 @@ internal sealed class TabPresenter
     }
 
     #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Gets whether a tab is still the one presented last, after the page took its text.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns><see langword="true"/> when no other tab was presented after it.</returns>
+    private bool IsNewest(TabId tab)
+    {
+        return this._newest == tab;
+    }
+
+    #endregion Private Methods
 }

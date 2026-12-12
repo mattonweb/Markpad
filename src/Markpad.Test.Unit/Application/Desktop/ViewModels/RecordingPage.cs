@@ -59,6 +59,16 @@ internal sealed class RecordingPage : IDocumentPage
     /// </summary>
     public List<(TabId Tab, TextVersion Version, ImmutableArray<SyntaxProblem> Problems)> Problems { get; } = [];
 
+    /// <summary>
+    /// Gets the tabs selected, in order.
+    /// </summary>
+    public List<TabId> Selected { get; } = [];
+
+    /// <summary>
+    /// Gets or sets what each load waits for, as the real page's messages wait until the page is ready.
+    /// </summary>
+    public Task Loading { get; set; } = Task.CompletedTask;
+
     /// <inheritdoc/>
     public Task RunCommandAsync(TabId tab, FormatCommand command)
     {
@@ -100,10 +110,14 @@ internal sealed class RecordingPage : IDocumentPage
     }
 
     /// <inheritdoc/>
-    public Task LoadAsync(TabSnapshot tab, PageMode mode) => Task.CompletedTask;
+    public Task LoadAsync(TabSnapshot tab, PageMode mode) => this.Loading;
 
     /// <inheritdoc/>
-    public Task SelectAsync(TabId tab, PageMode mode) => Task.CompletedTask;
+    public Task SelectAsync(TabId tab, PageMode mode)
+    {
+        this.Selected.Add(tab);
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc/>
     public Task InsertTextAsync(TabId tab, string text)
