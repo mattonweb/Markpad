@@ -1,7 +1,9 @@
 namespace Markpad.Test.Unit.Adapter.Markdown.Services;
 
+using System;
 using System.Linq;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Markdown.DTOs;
 using Markpad.Adapter.Markdown.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -259,5 +261,140 @@ public sealed class TomlFrontMatterReaderTests
             $"'{value}' should be read as {expected}.");
     }
 
+    /// <summary>
+    /// Unit test to verify that a key on its own line is placed, while a table built from dotted keys and a table
+    /// under a header are shown only, and a new key goes after the last top-level key.
+    /// </summary>
+    [TestMethod]
+    public void ReadPlaced_DottedKeyAndTable_AreNotPlaced()
+    {
+        // Arrange (Given)
+        string toml = "title = \"Seed list\" # spring\nsoil.ph = 6.5\n\n[owner]\nname = \"Sample Gardener\"";
+
+        // Act (When)
+        FrontMatterReading? reading = TomlFrontMatterReader.ReadPlaced(toml);
+
+        // Assert (Then)
+        PropertyPlaces? title = reading?.Properties[0].Places;
+        Assert.IsNotNull(
+            title,
+            "A key on its own line should be placed.");
+        Assert.AreEqual(
+            ("title", "\"Seed list\"", "title = \"Seed list\" # spring\n"),
+            (Slice(toml, title.Name), Slice(toml, title.Value!.Value), Slice(toml, title.Entry)),
+            "The name, the value with its quotes, and the line with its comment should be placed.");
+        CollectionAssert.AreEqual(
+            new[] { false, false },
+            new[] { reading!.Properties[1].Places is not null, reading.Properties[2].Places is not null },
+            "Dotted keys and a table under a header should not be placed.");
+        Assert.AreEqual(
+            toml.IndexOf("\n\n", StringComparison.Ordinal) + 1,
+            reading.InsertAt.Value,
+            "A new key should go on the line after the last top-level key.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a quoted key is placed with its quotes and read without them.
+    /// </summary>
+    [TestMethod]
+    public void ReadPlaced_QuotedKey_PlacesItWithItsQuotes()
+    {
+        // Arrange (Given)
+        string toml = "\"seed packets\" = 3";
+
+        // Act (When)
+        FrontMatterReading? reading = TomlFrontMatterReader.ReadPlaced(toml);
+
+        // Assert (Then)
+        PropertyPlaces? places = reading?.Properties[0].Places;
+        Assert.IsNotNull(
+            places,
+            "The key should be placed.");
+        Assert.AreEqual(
+            ("seed packets", "\"seed packets\"", "3"),
+            (reading!.Properties[0].Property.Name.Value, Slice(toml, places.Name), Slice(toml, places.Value!.Value)),
+            "The name should be read without quotes and placed with them.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a value only its source can show keeps its name and line but has no value to edit.
+    /// </summary>
+    /// <param name="value">The value, as written after <c>notes =</c>.</param>
+    [TestMethod]
+    [DataRow("\"\"\"Sow in March\"\"\"")]
+    [DataRow("'''Sow in March'''")]
+    [DataRow("{ month = \"March\" }")]
+    [DataRow("[\"March\"]")]
+    public void ReadPlaced_ValueOnlySourceCanShow_HasNoValueToEdit(string value)
+    {
+        // Act (When)
+        FrontMatterReading? reading = TomlFrontMatterReader.ReadPlaced("notes = " + value);
+
+        // Assert (Then)
+        PropertyPlaces? places = reading?.Properties[0].Places;
+        Assert.IsNotNull(
+            places,
+            "The key should be placed.");
+        Assert.IsNull(
+            places.Value,
+            "Its value should not be editable as one value.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an array is placed as a bracketed list, each plain item editable and a nested array
+    /// not.
+    /// </summary>
+    [TestMethod]
+    public void ReadPlaced_Array_PlacesItsBracketsAndPlainItems()
+    {
+        // Arrange (Given)
+        string toml = "rows = [\"carrots\", [1, 2]]";
+
+        // Act (When)
+        FrontMatterReading? reading = TomlFrontMatterReader.ReadPlaced(toml);
+
+        // Assert (Then)
+        ListPlaces? list = reading?.Properties[0].Places?.List;
+        Assert.IsNotNull(
+            list,
+            "The array should be placed as a list.");
+        string carrots = Slice(toml, list.Items[0].Value!.Value);
+        Assert.AreEqual(
+            (ListStyle.Brackets, "[\"carrots\", [1, 2]]", "\"carrots\"", false),
+            (list.Style, Slice(toml, list.Brackets!.Value), carrots, list.Items[1].Value is not null),
+            "The brackets and the plain item should be placed, and the nested array not.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that with no top-level key, a new key goes before the first table.
+    /// </summary>
+    [TestMethod]
+    public void ReadPlaced_OnlyATable_InsertsBeforeIt()
+    {
+        // Act (When)
+        FrontMatterReading? reading = TomlFrontMatterReader.ReadPlaced("[owner]\nname = \"Sample Gardener\"");
+
+        // Assert (Then)
+        Assert.AreEqual(
+            0,
+            reading?.InsertAt.Value,
+            "A new key should go before the table.");
+    }
+
     #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Gets the text a range covers, in the front matter followed by the newline before its closing fence.
+    /// </summary>
+    /// <param name="text">The front matter text.</param>
+    /// <param name="range">The range.</param>
+    /// <returns>The text.</returns>
+    private static string Slice(string text, SourceRange range)
+    {
+        return (text + "\n")[range.From.Value..range.To.Value];
+    }
+
+    #endregion Private Methods
 }

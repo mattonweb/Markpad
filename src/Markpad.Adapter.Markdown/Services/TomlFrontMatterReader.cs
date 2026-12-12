@@ -3,14 +3,17 @@ namespace Markpad.Adapter.Markdown.Services;
 using System;
 using System.Buffers;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Markdown.DTOs;
 using Tomlyn;
 using Tomlyn.Helpers;
 using Tomlyn.Model;
 using Tomlyn.Parsing;
+using Tomlyn.Syntax;
 
 /// <summary>
 /// Reads the top-level properties of TOML front matter, the lines between a document's <c>+++</c> lines.
@@ -44,16 +47,40 @@ internal static class TomlFrontMatterReader
     /// <returns>The top-level properties in document order, or <see langword="null"/> when the text is not valid TOML.</returns>
     public static DocumentProperty[]? Read(string toml)
     {
+        return ReadPlaced(toml)?.Properties.Select(static placed => placed.Property).ToArray();
+    }
+
+    /// <summary>
+    /// Reads the properties from the TOML between a document's <c>+++</c> lines, with where each key written once on
+    /// its own line is written.
+    /// </summary>
+    /// <param name="toml">The TOML text.</param>
+    /// <returns>The properties and their places, or <see langword="null"/> when the text is not valid TOML.</returns>
+    public static FrontMatterReading? ReadPlaced(string toml)
+    {
         ArgumentNullException.ThrowIfNull(toml);
         try
         {
-            if (SyntaxParser.Parse(toml, validate: true).HasErrors)
+            DocumentSyntax document = SyntaxParser.Parse(toml, validate: true);
+            if (document.HasErrors)
             {
                 return null;
             }
 
             TomlTable table = TomlSerializer.Deserialize<TomlTable>(toml) ?? new TomlTable();
-            return table.Select(static entry => ReadProperty(entry.Key, entry.Value)).ToArray();
+            Dictionary<string, PropertyPlaces> places = TomlPlacesReader.Find(document, toml);
+            PlacedProperty[] properties = table
+                .Select(entry => new PlacedProperty
+                {
+                    Property = ReadProperty(entry.Key, entry.Value),
+                    Places = places.GetValueOrDefault(entry.Key),
+                })
+                .ToArray();
+            return new FrontMatterReading
+            {
+                Properties = properties,
+                InsertAt = TomlPlacesReader.InsertAt(document, toml),
+            };
         }
         catch (TomlException)
         {

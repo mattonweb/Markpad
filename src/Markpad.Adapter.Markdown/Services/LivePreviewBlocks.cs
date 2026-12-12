@@ -314,7 +314,7 @@ internal sealed class LivePreviewBlocks
     }
 
     /// <summary>
-    /// Renders front matter as the properties table Read mode shows.
+    /// Renders front matter as the properties table Read mode shows, with where each property is written.
     /// </summary>
     /// <param name="frontMatter">The front matter.</param>
     /// <param name="scope">The map being made.</param>
@@ -322,7 +322,7 @@ internal sealed class LivePreviewBlocks
     private LivePreviewWidget FrontMatter(CodeBlock frontMatter, LivePreviewScope scope)
     {
         SourceRange range = LivePreviewEntries.Range(frontMatter.Span.Start, frontMatter.Span.End + 1);
-        string html = PropertiesSectionWriter.Write(frontMatter).Html.Value;
+        string html = PropertiesSectionWriter.WritePlaced(frontMatter).Html.Value;
         return this._widgets.Compose(html, range, WidgetPlacement.Block, scope);
     }
 

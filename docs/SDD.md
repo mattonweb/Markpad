@@ -2047,6 +2047,54 @@ added.
   Under emulated print media the pills, the names and the ticked box took the light fallbacks. Read mode was not
   opened; it uses the same HTML and the same rules.
 
+### 12.30 Editing properties in Live Preview: where each is written
+
+Matt asked on 2026-12-12 for the properties block to be edited in place, each property by its type, as Obsidian does
+(section 12.29). It is built in four steps, one commit each:
+
+- **A.** The host writes into the Live Preview block where each property is written. Nothing visible changes.
+  Built on 2026-12-12; the rest of this section records it.
+- **B.** The page edits a single value in place by its type: text and numbers in a box, checkboxes by a click,
+  dates and times with the browser's pickers. A small writer on the page quotes YAML text that would otherwise read
+  as another type; TOML text is always quoted.
+- **C.** List items, removed by a pill's x and added by typing after the last pill; Add property; Remove; renaming
+  a property by clicking its name.
+- **D.** The type menu on a property's icon, with Property type and Remove.
+
+Matt's decisions, 2026-12-12: **Read mode stays a view**, since it is drawn HTML, not the editor; editing is in Live
+Preview only. **Changing a type rewrites the value**, so the file itself says the type, as `"12"` for text or a
+one-item list; a change the value cannot hold, such as a number from `abc`, is not offered. Obsidian keeps types for
+a whole vault in `.obsidian/types.json`, which Markpad does not read; that could come later. **Cut, Copy and Paste**
+are left out of the property menu.
+
+The page makes each edit as one CodeMirror change, as a task's checkbox does (PRD LIVE-4), so it reaches the host as
+ordinary edits, joins undo, and a new map follows. Only the range an edit covers is written again: comments, order and
+quoting elsewhere stay as written. Before an edit the page checks that the text still matches the block it shows,
+and drops the edit while a newer map is on its way.
+
+- **Places.** `YamlFrontMatterReader.ReadPlaced` and `TomlFrontMatterReader.ReadPlaced` read the properties with a
+  `PropertyPlaces` for each, as offsets into the front matter text: the name, with its quotes; the whole lines, each
+  with its newline, so removing them removes the property cleanly; the value when it can be edited as one; and for
+  a list its style, each item, and for dashed lines each one-line item's line, the prefix such as `"  - "` and where
+  a new item goes. A new property goes after the last one: before the closing fence for YAML, and for TOML after the
+  last top-level key, before any table. Session text never holds `\r`, so an offset into the front matter text is
+  an offset into the document from the first content line, and the last line's newline is the one before the
+  closing fence.
+- **What is placed.** A YAML value is editable when it is a plain or quoted scalar on one line, with no tag or
+  anchor; an empty value is an empty range after the colon, where the page will add a space. A mapping in braces,
+  `{a: 1}`, is read but not placed, since no line can go inside it. A TOML key is placed when it is written once on
+  its own line with no dots; its value is editable when it is a one-line string, a number, a boolean or a date, and
+  an array is a bracketed list, written again whole. A table under a `[header]` or built from dotted keys is shown
+  only. `TomlPlacesReader` reads the places from Tomlyn's syntax tree, whose spans end on their last character.
+- **HTML.** `PropertiesSectionWriter.WritePlaced`, which Live Preview uses, writes them as `data-` attributes,
+  offsets from the block's opening fence (`PropertyPlacesWriter` lists them); `Write`, for Read mode and export,
+  leaves them out, so an exported file carries none. The sanitizer keeps `data-` attributes.
+- **Tested:** unit tests for both readers' places (dashed and bracketed lists, the last property, an empty value,
+  values only the source can show, a mapping in braces, dotted keys and tables, a quoted key, a nested array, a
+  TOML file with only a table), each read back against the text; the golden Live Preview maps `front-matter` and
+  `front-matter-toml` carry the attributes, checked by hand against their text. The app was not tried: nothing
+  shows.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

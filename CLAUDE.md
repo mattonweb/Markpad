@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-12: editing properties, step A of four.** The Live Preview properties block now carries where each
+  property is written (`PropertyPlaces`, as `data-` attributes), for the page to edit in place in steps B to D;
+  Read mode stays a view. `docs/SDD.md` section 12.30 records the plan and Matt's decisions.
 - **2026-12-12: properties drawn as Obsidian draws them.** Each front matter property now has a detected type
   (`PropertyKind`: text, list, number, checkbox, date, date and time), and `render.css` draws the block with an
   icon per type, lists as pills and true or false as a checkbox. Editing in the block is not built yet.
