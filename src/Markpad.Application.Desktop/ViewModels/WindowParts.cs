@@ -39,6 +39,11 @@ internal sealed record WindowParts
     required public LinkPreviewer Previews { get; init; }
 
     /// <summary>
+    /// Gets what checks the selected YAML or TOML tab's syntax and hands the problems to the page and the status bar.
+    /// </summary>
+    required public SyntaxPresenter Syntax { get; init; }
+
+    /// <summary>
     /// Gets what exports the selected tab to HTML.
     /// </summary>
     required public DocumentExporter Exporter { get; init; }

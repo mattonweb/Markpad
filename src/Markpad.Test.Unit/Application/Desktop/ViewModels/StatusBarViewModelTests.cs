@@ -1,7 +1,10 @@
 namespace Markpad.Test.Unit.Application.Desktop.ViewModels;
 
 using System;
+using System.Collections.Immutable;
+using System.Linq;
 using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Orchestrator.Workspace.Contracts;
@@ -9,7 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
 /// Contains unit tests for verifying what <see cref="StatusBarViewModel"/> shows for the selected tab: the page's
-/// reports of the cursor and the word counts, and the tab's encoding and line ending.
+/// reports of the cursor and the word counts, the tab's encoding and line ending, and a data file's syntax problems.
 /// </summary>
 [TestClass]
 public sealed class StatusBarViewModelTests
@@ -184,6 +187,83 @@ public sealed class StatusBarViewModelTests
         Assert.AreEqual("CRLF", status.LineEndingName, "A new line in an empty document gets CRLF.");
     }
 
+    /// <summary>
+    /// Unit test to verify that the selected YAML tab's problems are counted, with one problem singular and none
+    /// showing nothing.
+    /// </summary>
+    /// <param name="count">How many problems were found.</param>
+    /// <param name="expected">The text expected.</param>
+    [TestMethod]
+    [DataRow(0, "")]
+    [DataRow(1, "1 problem")]
+    [DataRow(3, "3 problems")]
+    public void ShowProblems_SelectedDataTab_CountsThem(int count, string expected)
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+        TabViewModel tab = strip.Add(Snapshot(TabMode.Yaml, Utf8(LineEnding.LineFeed)));
+        strip.SelectedTab = tab;
+        StatusBarViewModel status = new StatusBarViewModel(strip);
+
+        // Act (When)
+        status.ShowProblems(tab.Id, Problems(count));
+
+        // Assert (Then)
+        Assert.AreEqual(expected, status.Problems, "The selected tab's problems should be counted.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that problems found in a tab that is not selected change nothing.
+    /// </summary>
+    [TestMethod]
+    public void ShowProblems_OtherTab_ShowsNothing()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+        TabViewModel other = strip.Add(Snapshot(TabMode.Yaml, Utf8(LineEnding.LineFeed)));
+        strip.SelectedTab = strip.Add(Snapshot(TabMode.Toml, Utf8(LineEnding.LineFeed)));
+        StatusBarViewModel status = new StatusBarViewModel(strip);
+
+        // Act (When)
+        status.ShowProblems(other.Id, Problems(2));
+
+        // Assert (Then)
+        Assert.AreEqual(string.Empty, status.Problems, "Another tab's problems should not show.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that switching the tab to plain text, whose problems nothing checks, clears the count.
+    /// </summary>
+    [TestMethod]
+    public void Update_SwitchedToPlainText_ClearsProblems()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+        TabSnapshot yaml = Snapshot(TabMode.Yaml, Utf8(LineEnding.LineFeed));
+        TabViewModel tab = strip.Add(yaml);
+        strip.SelectedTab = tab;
+        StatusBarViewModel status = new StatusBarViewModel(strip);
+        status.ShowProblems(tab.Id, Problems(2));
+
+        // Act (When)
+        strip.Update(new TabSnapshot
+        {
+            Id = yaml.Id,
+            Path = yaml.Path,
+            Version = yaml.Version,
+            Format = yaml.Format,
+            Mode = TabMode.PlainText,
+            Cursor = yaml.Cursor,
+            ScrollTop = yaml.ScrollTop,
+            Modified = false,
+            ReadOnly = false,
+            Disk = DiskState.Current,
+        });
+
+        // Assert (Then)
+        Assert.AreEqual(string.Empty, status.Problems, "Plain text should show no problem count.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods
@@ -224,6 +304,21 @@ public sealed class StatusBarViewModelTests
     private static TextFormat Utf8(LineEnding ending)
     {
         return new TextFormat { Encoding = CodePage.Utf8, ByteOrderMark = false, LineEndings = Endings(ending) };
+    }
+
+    /// <summary>
+    /// Makes a number of syntax problems.
+    /// </summary>
+    /// <param name="count">How many.</param>
+    /// <returns>The problems.</returns>
+    private static ImmutableArray<SyntaxProblem> Problems(int count)
+    {
+        SyntaxProblem problem = new SyntaxProblem
+        {
+            Range = new SourceRange(new SourceOffset(0), new SourceOffset(4)),
+            Message = new ProblemMessage("did not find expected key"),
+        };
+        return [.. Enumerable.Repeat(problem, count)];
     }
 
     /// <summary>

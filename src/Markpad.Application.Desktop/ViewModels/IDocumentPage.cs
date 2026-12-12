@@ -1,6 +1,7 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
+using System.Collections.Immutable;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
@@ -35,6 +36,16 @@ internal interface IDocumentPage
     /// <param name="map">The map.</param>
     /// <returns>A task that completes when the page has the message.</returns>
     Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map);
+
+    /// <summary>
+    /// Hands the page a YAML or TOML tab's syntax problems, found in a version of its text, for the editor to underline
+    /// (PRD PLAIN-7). None clears the underlines. Waits until the page is ready.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="version">The version the problems were found in.</param>
+    /// <param name="problems">The problems.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task ShowProblemsAsync(TabId tab, TextVersion version, ImmutableArray<SyntaxProblem> problems);
 
     /// <summary>
     /// Hands the page a tab's headings, which the editor offers while a link to one is typed. Waits until the page is

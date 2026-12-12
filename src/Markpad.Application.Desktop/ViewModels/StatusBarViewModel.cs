@@ -1,18 +1,21 @@
 namespace Markpad.Application.Desktop.ViewModels;
 
 using System;
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Markpad.Adapter.Documents.Contracts;
+using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
 /// The status bar under the page (PRD EDIT-9): the cursor's line and column, the words in the document and in the
 /// selection, as the page reports them, and the encoding and line endings a save writes, from the workspace. Read
-/// mode shows no cursor or selection, so it shows no line and column and only the document's word count.
+/// mode shows no cursor or selection, so it shows no line and column and only the document's word count. A YAML or
+/// TOML tab with syntax problems shows how many (PRD PLAIN-7).
 /// </summary>
 internal sealed partial class StatusBarViewModel : ObservableObject
 {
@@ -63,6 +66,13 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     [ObservableProperty]
     public partial string LineEndingName { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// Gets how many syntax problems the selected YAML or TOML tab has, as <c>1 problem</c>, or an empty string when it
+    /// has none or is not YAML or TOML.
+    /// </summary>
+    [ObservableProperty]
+    public partial string Problems { get; private set; } = string.Empty;
+
     #endregion Properties
 
     #region Public Methods
@@ -82,6 +92,26 @@ internal sealed partial class StatusBarViewModel : ObservableObject
         bool reading = tab.Snapshot.Mode == TabMode.Read;
         this.Position = reading ? string.Empty : PositionText(status.Cursor);
         this.Words = WordsText(status.Words, reading ? null : status.SelectedWords);
+    }
+
+    /// <summary>
+    /// Shows how many syntax problems a check found, when they are the selected tab's.
+    /// </summary>
+    /// <param name="tab">The tab checked.</param>
+    /// <param name="problems">The problems found.</param>
+    public void ShowProblems(TabId tab, ImmutableArray<SyntaxProblem> problems)
+    {
+        if (this._shown?.Id != tab)
+        {
+            return;
+        }
+
+        this.Problems = problems.Length switch
+        {
+            0 => string.Empty,
+            1 => "1 problem",
+            _ => string.Create(CultureInfo.CurrentCulture, $"{problems.Length:N0} problems"),
+        };
     }
 
     #endregion Public Methods
@@ -166,6 +196,7 @@ internal sealed partial class StatusBarViewModel : ObservableObject
         this._shown = tab;
         this.Position = string.Empty;
         this.Words = string.Empty;
+        this.Problems = string.Empty;
         if (tab is not null)
         {
             tab.PropertyChanged += this.OnShownChanged;
@@ -199,6 +230,11 @@ internal sealed partial class StatusBarViewModel : ObservableObject
         if (snapshot?.Mode == TabMode.Read)
         {
             this.Position = string.Empty;
+        }
+
+        if (snapshot?.Mode != TabMode.Yaml && snapshot?.Mode != TabMode.Toml)
+        {
+            this.Problems = string.Empty;
         }
     }
 

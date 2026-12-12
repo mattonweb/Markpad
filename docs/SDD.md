@@ -1952,6 +1952,46 @@ YAML and TOML support after section 12.25 (PRD PLAIN-6). They had opened as plai
   button or toolbar; the switch went TOML, Plain text, TOML; Tab in YAML added two spaces; Ctrl+E did nothing. An
   invented note in Live Preview, saved as `.yaml`, showed as YAML, and saved again as `.md` showed in Live Preview.
 
+### 12.27 Syntax problems in YAML and TOML files
+
+Matt asked on 2026-12-11, after editing a YAML list item into an invalid indent, for the editor to show syntax
+problems (PRD PLAIN-7). The editor never refuses a keystroke or a save: text is invalid at most moments while it is
+typed. It underlines each problem, marks its line in the gutter, shows the parser's message on hover, and counts the
+problems in the status bar. `src/web/document` now pins `@codemirror/lint` 6.9.8 (MIT), which the lockfile already held
+under `codemirror`. No NuGet package or project was added.
+
+- **The host checks, with the front matter parsers.** `ISyntaxChecker` in `Adapter.Markdown` runs YamlDotNet's event
+  parser or Tomlyn's syntax parser with validation, so a file and the same text as a note's front matter are judged
+  alike. The adapter already owned both parsers for front matter, which is why the checker lives there rather than in
+  an adapter of its own. YamlDotNet throws at its first problem, so YAML shows one at a time; Tomlyn reports each
+  broken line, listed once (it repeats one error per unclosed bracket) and at most 100, and finds a key given twice
+  only once the rest parses. Its depth limit of 64 throws with no place, which shows on the first line. A problem
+  that names only a place covers the rest of its line, so its underline can be seen. YamlDotNet's message loses the
+  `(Line: …)` prefix the underline already shows.
+- **When.** `SyntaxPresenter` follows the selected tab, as the status bar does: it checks at once when a tab is
+  selected or the page starts again, and 300 ms after the tab's text or mode last changed. The check runs off the
+  user-interface thread, and a check a newer change overtook is dropped. It sits in `WindowParts` and reports to the
+  status bar through a callback, so `MainWindowViewModel` gained one line and is at exactly 500.
+- **The page.** A `problems` message carries the version the text had. `TabProblems` keeps each tab's newest list,
+  and the editor applies it to the shown tab when the tab holds that version and has no edits waiting; it applies it
+  again whenever the tab is shown, so a tab handed its text again after a restart gets its underlines back. A YAML or
+  TOML tab always takes the list, even an empty one: deleting an underlined range drops the underline but not its
+  gutter marker, which only a new list clears. Plain text and Markdown never take the lint state on. The gutter is
+  part of the YAML and TOML languages, so it goes when the switch shows the tab as plain text. To make room in
+  `editor.ts` (499 lines), each mode's language moved to `modeLanguage` in `syntax.ts`.
+- **Not built:** a save warning, a list of problems, and jumping to the next problem (`@codemirror/lint`'s F8); a
+  schema check of what a file holds.
+- **Tested:** unit tests for the checker (valid text, a misindented list, broken TOML lines, a key given twice,
+  text broken at its end, nesting 20,000 deep, the limit), the presenter, the status bar's count and the message;
+  Vitest for `TabProblems`.
+- **Tried in the app** on the invented samples: taking two spaces off `packets: 1` in `seed-order.yml` underlined the
+  line, marked it, counted "1 problem" and showed YamlDotNet's message on hover, and putting them back cleared it;
+  a broken TOML line did the same; switching to plain text and back hid and restored the problem. The first trial
+  left a TOML gutter marker after an undo, which the always-apply rule above fixed.
+- **Seen in passing, not this change:** with a session that already holds two files, starting Markpad with the same
+  two files on the command line can show the first file's text under the second file's tab until another tab is
+  selected. The last commit's build did it on four starts out of four, so it predates this work.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
@@ -1988,6 +2028,7 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | @lezer/markdown | 1.8.3 | MIT |
 | @codemirror/lang-yaml | 6.1.3 (latest, 2026-12-11) | MIT |
 | @codemirror/legacy-modes | 6.5.5 (latest, 2026-12-11), for TOML | MIT |
+| @codemirror/lint | 6.9.8 (latest, 2026-12-11), for YAML and TOML problems | MIT |
 
 **Copied artwork**, not a package: the formatting toolbar's eleven icons are the 20-pixel regular outlines of
 Microsoft's Fluent UI System Icons (MIT), copied on 2026-12-06 into

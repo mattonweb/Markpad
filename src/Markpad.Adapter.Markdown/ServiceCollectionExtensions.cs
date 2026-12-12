@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ObsidianExtension>();
         services.AddSingleton<IVaultReader, VaultReader>();
         services.AddSingleton<IHeadingLinkWriter, HeadingLinkWriter>();
+        services.AddSingleton<ISyntaxChecker, SyntaxChecker>();
         services.AddSingleton<HtmlBodySanitizer>();
         services.AddSingleton<ImageAddressRewriter>();
         services.AddSingleton<LinkReader>();

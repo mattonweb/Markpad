@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-12: syntax problems in YAML and TOML files.** `Markpad.Adapter.Markdown` has `ISyntaxChecker`, which
+  checks a file with YamlDotNet and Tomlyn, and the editor underlines what it finds, with a gutter mark, the message
+  on hover and a count in the status bar (PRD PLAIN-7); `src/web/document` now pins `@codemirror/lint`.
+  `MainWindowViewModel.cs` is at exactly 500 lines. `docs/SDD.md` section 12.27 records how.
 - **2026-12-11: YAML and TOML files.** `.yml`, `.yaml` and `.toml` open with their syntax colored, in new YAML and TOML
   modes that the status bar switches with plain text, never Markdown (PRD PLAIN-6). `src/web/document` now pins
   `@codemirror/lang-yaml` and `@codemirror/legacy-modes`. "Open with" lists Markpad for them, never as their default.
@@ -151,6 +155,7 @@ tree, decline it and say why.
 | codemirror, @codemirror/state, view, language, lang-markdown, commands, search, autocomplete | 6.0.2, 6.7.6, 6.44.3, 6.13.1, 6.5.3, 6.11.2, 6.7.3, 6.20.4 | `src/web/document` |
 | @lezer/markdown | 1.8.3 | `src/web/document` |
 | @codemirror/lang-yaml, @codemirror/legacy-modes | 6.1.3, 6.5.5 | `src/web/document` (YAML and TOML modes) |
+| @codemirror/lint | 6.9.8 | `src/web/document` (YAML and TOML problems) |
 | typescript, vite, vitest | 7.0.2, 8.4.1, 5.1.2 | `src/web` (build and test only) |
 
 ## Layout

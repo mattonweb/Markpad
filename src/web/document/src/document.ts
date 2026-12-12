@@ -172,6 +172,9 @@ function receive(message: HostMessage): void {
     case 'livePreviewMap':
       editors.showMap(message);
       break;
+    case 'problems':
+      editors.showProblems(message);
+      break;
     case 'headings':
       headings.remember(message);
       break;

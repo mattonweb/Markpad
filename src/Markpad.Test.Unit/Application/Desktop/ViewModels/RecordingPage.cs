@@ -2,6 +2,7 @@ namespace Markpad.Test.Unit.Application.Desktop.ViewModels;
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
@@ -53,6 +54,11 @@ internal sealed class RecordingPage : IDocumentPage
     /// </summary>
     public List<(PreviewRequest Request, LinkPreview? Preview)> Previews { get; } = [];
 
+    /// <summary>
+    /// Gets the syntax problems sent, with their tabs and versions, in order.
+    /// </summary>
+    public List<(TabId Tab, TextVersion Version, ImmutableArray<SyntaxProblem> Problems)> Problems { get; } = [];
+
     /// <inheritdoc/>
     public Task RunCommandAsync(TabId tab, FormatCommand command)
     {
@@ -72,6 +78,13 @@ internal sealed class RecordingPage : IDocumentPage
 
     /// <inheritdoc/>
     public Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map) => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public Task ShowProblemsAsync(TabId tab, TextVersion version, ImmutableArray<SyntaxProblem> problems)
+    {
+        this.Problems.Add((tab, version, problems));
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc/>
     public Task ShowHeadingsAsync(TabId tab, OutlineHeading[] headings) => Task.CompletedTask;

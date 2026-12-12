@@ -1,6 +1,7 @@
 namespace Markpad.Application.Desktop.Views;
 
 using System;
+using System.Collections.Immutable;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -193,6 +194,12 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     public async Task ShowMapAsync(TabId tab, TextVersion version, LivePreviewMap map)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.LivePreviewMap(tab, version, map)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task ShowProblemsAsync(TabId tab, TextVersion version, ImmutableArray<SyntaxProblem> problems)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.Problems(tab, version, problems)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>

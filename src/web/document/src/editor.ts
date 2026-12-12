@@ -5,23 +5,22 @@
 import { Compartment, EditorState, type ChangeSet, type Extension } from '@codemirror/state';
 import { drawSelection, EditorView, highlightActiveLine, keymap, type ViewUpdate } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { markdown } from '@codemirror/lang-markdown';
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import type { LivePreviewMapMessage, LoadMessage, TabId, TabMode } from './bridge';
+import type { LivePreviewMapMessage, LoadMessage, ProblemsMessage, TabId, TabMode } from './bridge';
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
 import type { EditorHost } from './editorHost';
 import { activeFormats, headingLevelAt, type FormatCommand, type TableSize } from './formatting';
-import { markdownCompletion, slashMenu } from './completions';
+import { markdownCompletion } from './completions';
 import { ChangeHistory } from './history';
 import { imageInput } from './images';
 import { linkBox } from './links';
 import { insertBlocks, pasteInput } from './paste';
 import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
-import { livePreview, previewEffect } from './preview';
+import { previewEffect } from './preview';
+import { TabProblems } from './problems';
 import { statusReports, textStatus } from './status';
-import { dataLanguage, isMarkdownMode } from './syntax';
+import { isMarkdownMode, modeLanguage } from './syntax';
 
 /** The modes the editor shows; Read mode hides it. */
 export type EditorMode = Exclude<TabMode, 'read'>;
@@ -89,6 +88,7 @@ export class EditorTabs {
     markdownCompletion(() => this.host, () => this.current),
   ];
   private preferences = defaultPreferences;
+  private readonly problems = new TabProblems();
 
   /**
    * Creates the editor.
@@ -159,11 +159,11 @@ export class EditorTabs {
     if (next.mode !== mode) {
       next.mode = mode;
       next.mapped = -1;
-      this.view.dispatch({
-        effects: [language.reconfigure(this.languageFor(mode)), ...preferenceEffects(this.preferences, mode)],
-      });
+      const reconfigured = language.reconfigure(modeLanguage(mode, this.markdownTools, this.host));
+      this.view.dispatch({ effects: [reconfigured, ...preferenceEffects(this.preferences, mode)] });
     }
 
+    this.view.dispatch(this.problems.underline(this.view.state, tabId, next.version, mode));
     this.restoreScroll(next);
     this.view.focus();
     this.scheduleVisibleRange();
@@ -208,6 +208,19 @@ export class EditorTabs {
     tab.state = transaction.state;
     tab.pending = tab.pending === undefined ? transaction.changes : tab.pending.compose(transaction.changes);
     this.sendPending(tabId, tab);
+  }
+
+  /**
+   * Underlines a YAML or TOML tab's syntax problems, when they were found in the text the shown tab has; otherwise
+   * they are kept for when the tab is shown again, and the host checks the newer text after its pause.
+   * @param message The problems.
+   */
+  showProblems(message: ProblemsMessage): void {
+    this.problems.keep(message);
+    const tab = this.tabs.get(message.tabId);
+    if (tab !== undefined && this.current === message.tabId && tab.pending === undefined) {
+      this.view.dispatch(this.problems.underline(this.view.state, message.tabId, tab.version, tab.mode));
+    }
   }
 
   /**
@@ -277,6 +290,7 @@ export class EditorTabs {
     }
 
     this.tabs.delete(tabId);
+    this.problems.forget(tabId);
   }
 
   /**
@@ -305,25 +319,6 @@ export class EditorTabs {
   }
 
   /**
-   * Gets the language extensions for a mode.
-   * @param mode The mode.
-   * @returns Markdown with Live Preview's decorations, Markdown with its coloring, a data file's coloring, or nothing.
-   */
-  private languageFor(mode: EditorMode): Extension {
-    switch (mode) {
-      case 'livePreview':
-        return [this.markdownTools, markdown(), livePreview(this.host), slashMenu()];
-      case 'source':
-        return [this.markdownTools, markdown(), syntaxHighlighting(defaultHighlightStyle)];
-      case 'yaml':
-      case 'toml':
-        return dataLanguage(mode);
-      default:
-        return [];
-    }
-  }
-
-  /**
    * Gets the extensions every tab's state has, with the mode's language.
    * @param mode The mode.
    * @returns The extensions.
@@ -337,7 +332,7 @@ export class EditorTabs {
       highlightSelectionMatches(),
       search({ top: true }),
       keymap.of([{ key: 'Mod-g', run: gotoLine }, ...searchKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
-      language.of(this.languageFor(mode)),
+      language.of(modeLanguage(mode, this.markdownTools, this.host)),
       statusReports((status) => this.forShown((tabId) => this.host.sendStatus(tabId, status))),
       EditorView.updateListener.of((update) => this.onUpdate(update)),
     ];

@@ -285,6 +285,21 @@ export interface LivePreviewMapMessage {
   readonly entries: readonly PreviewEntry[];
 }
 
+/** One place where a data file's text breaks its syntax: offsets into the text, and the parser's words. */
+export interface SyntaxProblem {
+  readonly from: number;
+  readonly to: number;
+  readonly message: string;
+}
+
+/** A YAML or TOML tab's syntax problems, found in the text at `version`, for the editor to underline (PRD PLAIN-7). */
+export interface ProblemsMessage {
+  readonly type: 'problems';
+  readonly tabId: TabId;
+  readonly version: number;
+  readonly problems: readonly SyntaxProblem[];
+}
+
 /** A tab's headings, with the anchors Markdig gives them, which the editor offers while a link to one is typed. */
 export interface HeadingsMessage {
   readonly type: 'headings';
@@ -380,6 +395,7 @@ export type HostMessage =
   | CloseMessage
   | FlushMessage
   | LivePreviewMapMessage
+  | ProblemsMessage
   | HeadingsMessage
   | EmojiMessage
   | CommandMessage

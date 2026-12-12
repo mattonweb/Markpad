@@ -3,6 +3,7 @@ namespace Markpad.Application.Desktop.Bridge;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
 using Markpad.Adapter.Documents.Contracts;
@@ -95,6 +96,35 @@ internal static class HostMessageWriter
             foreach (LivePreviewEntry entry in map.Entries)
             {
                 WriteEntry(writer, entry);
+            }
+
+            writer.WriteEndArray();
+        });
+    }
+
+    /// <summary>
+    /// Writes a YAML or TOML tab's syntax problems, found in a version of its text, for the editor to underline: each
+    /// problem's start and end offsets and its message (PRD PLAIN-7).
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="version">The version the problems were found in.</param>
+    /// <param name="problems">The problems, which may be none.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string Problems(TabId tab, TextVersion version, ImmutableArray<SyntaxProblem> problems)
+    {
+        return Script(writer =>
+        {
+            writer.WriteString("type", "problems");
+            writer.WriteString("tabId", tab.ToString());
+            writer.WriteNumber("version", version.Value);
+            writer.WriteStartArray("problems");
+            foreach (SyntaxProblem problem in problems)
+            {
+                writer.WriteStartObject();
+                writer.WriteNumber("from", problem.Range.From.Value);
+                writer.WriteNumber("to", problem.Range.To.Value);
+                writer.WriteString("message", problem.Message.Value);
+                writer.WriteEndObject();
             }
 
             writer.WriteEndArray();

@@ -1,6 +1,7 @@
 namespace Markpad.Test.Unit.Application.Desktop.Bridge;
 
 using System;
+using System.Collections.Immutable;
 using System.Text.Json;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
@@ -397,6 +398,43 @@ public sealed class HostMessageWriterTests
             tab.ToString(),
             ReadMember(flush, "tabId"),
             "The flush should name the tab.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a problems message carries the tab, the version and each problem's offsets and words,
+    /// and that a check with no problems sends an empty list, which clears the underlines.
+    /// </summary>
+    [TestMethod]
+    public void Problems_OneProblem_CarriesOffsetsAndMessage()
+    {
+        // Arrange (Given)
+        SyntaxProblem problem = new SyntaxProblem
+        {
+            Range = new SourceRange(new SourceOffset(104), new SourceOffset(114)),
+            Message = new ProblemMessage("did not find expected key"),
+        };
+
+        // Act (When)
+        string script = HostMessageWriter.Problems(Tab, new TextVersion(7), [problem]);
+        string none = HostMessageWriter.Problems(Tab, new TextVersion(8), ImmutableArray<SyntaxProblem>.Empty);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "problems",
+            ReadMember(script, "type"),
+            "The type should be problems.");
+        Assert.AreEqual(
+            "7",
+            ReadMember(script, "version"),
+            "The version should be the one the problems were found in.");
+        Assert.AreEqual(
+            "[{\"from\":104,\"to\":114,\"message\":\"did not find expected key\"}]",
+            ReadMember(script, "problems"),
+            "Each problem should carry its offsets and its message.");
+        Assert.AreEqual(
+            "[]",
+            ReadMember(none, "problems"),
+            "No problems should be sent as an empty list.");
     }
 
     #endregion Public Methods

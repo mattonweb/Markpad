@@ -1,10 +1,15 @@
-// The data files' modes: YAML for `.yml` and `.yaml`, TOML for `.toml`, the formats Markdown front matter is written
-// in. Each colors its syntax and nothing more; the Markdown tools, Live Preview and Read mode never reach them.
+// Each editor mode's language. Markdown's two editing modes color its syntax, Live Preview with its decorations; the
+// data files' modes, YAML for `.yml` and `.yaml` and TOML for `.toml`, the formats Markdown front matter is written in,
+// color theirs and show the problems the host finds; the Markdown tools, Live Preview and Read mode never reach them.
+import { markdown } from '@codemirror/lang-markdown';
 import { yaml } from '@codemirror/lang-yaml';
 import { defaultHighlightStyle, indentUnit, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
 import { toml } from '@codemirror/legacy-modes/mode/toml';
+import { lintGutter } from '@codemirror/lint';
 import type { Extension } from '@codemirror/state';
 import type { TabMode } from './bridge';
+import { slashMenu } from './completions';
+import { livePreview, type PreviewHost } from './preview';
 
 /** The modes a data file shows in, beside plain text. */
 export type DataMode = 'yaml' | 'toml';
@@ -22,12 +27,34 @@ export function isMarkdownMode(mode: TabMode): boolean {
 }
 
 /**
- * Gets a data mode's language: its syntax colored, and for YAML an indent of two spaces, since YAML forbids tabs
- * there. Tab indents by the unit, so YAML is indented with spaces only.
+ * Gets a data mode's language: its syntax colored, a gutter that marks the lines with problems, and for YAML an
+ * indent of two spaces, since YAML forbids tabs there. Tab indents by the unit, so YAML is indented with spaces only.
  * @param mode The mode.
  * @returns The extensions.
  */
 export function dataLanguage(mode: DataMode): Extension {
   const colors = syntaxHighlighting(defaultHighlightStyle);
-  return mode === 'yaml' ? [yaml(), indentUnit.of('  '), colors] : [tomlLanguage, colors];
+  return mode === 'yaml' ? [yaml(), indentUnit.of('  '), colors, lintGutter()] : [tomlLanguage, colors, lintGutter()];
+}
+
+/**
+ * Gets an editor mode's language.
+ * @param mode The mode, which is never Read: Read mode hides the editor.
+ * @param markdownTools The Markdown tools: formatting, pasted images, links and completion.
+ * @param host Where Live Preview's widgets ask for what they show.
+ * @returns Markdown with Live Preview's decorations, Markdown with its coloring, a data file's language, or nothing
+ * for plain text.
+ */
+export function modeLanguage(mode: Exclude<TabMode, 'read'>, markdownTools: Extension, host: PreviewHost): Extension {
+  switch (mode) {
+    case 'livePreview':
+      return [markdownTools, markdown(), livePreview(host), slashMenu()];
+    case 'source':
+      return [markdownTools, markdown(), syntaxHighlighting(defaultHighlightStyle)];
+    case 'yaml':
+    case 'toml':
+      return dataLanguage(mode);
+    default:
+      return [];
+  }
 }

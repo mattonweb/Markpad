@@ -56,4 +56,9 @@ internal sealed record DocumentServices
     /// Gets what reads the note a link leads to, for its preview.
     /// </summary>
     required public INoteReader Notes { get; init; }
+
+    /// <summary>
+    /// Gets what checks a YAML or TOML tab's syntax, for the editor's underlines (PRD PLAIN-7).
+    /// </summary>
+    required public ISyntaxChecker Syntax { get; init; }
 }
