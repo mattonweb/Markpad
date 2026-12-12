@@ -26,7 +26,8 @@
   itself from the GitHub releases. The package id is `MarkpadApp`, so uninstalling never deletes
   `%LOCALAPPDATA%\Markpad`. `docs/CHECKLIST.md` is the manual checklist. The first release,
   `2026.1206.1`, is published and installs; releases stay unsigned for now (Matt's choice), so Windows warns before
-  the installer runs. The update path and the rest of the checklist have not run. `docs/SDD.md` section 12.10
+  the installer runs. The update path has run through the notice and Restart to update (last on 2026-12-11, to
+  `2026.1211.2`); the rest of the checklist has not. `docs/SDD.md` section 12.10
   records what differs and what is not built yet.
 - **2026-12-05: milestone 9 added printing and PDF.** The document menu has Print…
   (Ctrl+P) and Export as PDF…, both of the tab as Read mode renders it, always in light colors. The document's

@@ -1450,7 +1450,11 @@ Where it differs from section 6 and the plan:
   first attempt failed in the version job, which now copes with a day that has no tag yet. `2026.1209.1` was the
   first release with the Linux files, both channels in one release; its first attempt failed on a timing test that
   a busy runner could not meet, whose ceiling was raised. An installed copy on Matt's laptop updated itself to it, the
-  first run of the update path. The rest of the checklist has not run.
+  first run of the update path. On 2026-12-11 the same copy went from `2026.1211.1` to `2026.1211.2` through the
+  notice and Restart to update, and the registration that runs after an update added `.yml`, `.yaml` and `.toml`
+  to "Open with" (section 12.26) while Default apps still offered Markpad for Markdown only. The rest of the
+  checklist has not run: reinstalling an earlier release and quitting, the offline check, and the setting that
+  turns the check off.
 
 ### 12.11 Linux as built
 
