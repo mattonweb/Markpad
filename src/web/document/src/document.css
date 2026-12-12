@@ -275,6 +275,40 @@ body {
   vertical-align: middle;
 }
 
+/*
+  A property's value that Live Preview edits in place (docs/SDD.md section 12.30): it lights up under the pointer, and
+  its box sits where the value was, in the value's own font, so nothing moves when it opens.
+*/
+.cm-lp-widget .markpad-property-editable:not(:has(input[type='checkbox'])) {
+  border-radius: 4px;
+  cursor: text;
+}
+
+.cm-lp-widget .markpad-property-editable:not(:has(input[type='checkbox'])):hover {
+  background-color: var(--bgColor-neutral-muted, #818b981f);
+}
+
+.cm-lp-widget .markpad-property-editable input[type='checkbox'] {
+  cursor: pointer;
+}
+
+.cm-lp-widget .markpad-property-editor {
+  box-sizing: border-box;
+  width: 100%;
+  margin: -1px 0;
+  padding: 0 4px;
+  border: 1px solid var(--fgColor-accent, #0969da);
+  border-radius: 4px;
+  background-color: var(--bgColor-default, #ffffff);
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.cm-lp-widget .markpad-property-editor[aria-invalid='true'] {
+  border-color: var(--fgColor-danger, #d1242f);
+}
+
 /* Quotes and callouts mark whole lines, with GitHub's bar down the left. */
 .cm-lp-quote,
 .cm-lp-callout {

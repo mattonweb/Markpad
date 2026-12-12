@@ -2056,7 +2056,7 @@ Matt asked on 2026-12-12 for the properties block to be edited in place, each pr
   Built on 2026-12-12; the rest of this section records it.
 - **B.** The page edits a single value in place by its type: text and numbers in a box, checkboxes by a click,
   dates and times with the browser's pickers. A small writer on the page quotes YAML text that would otherwise read
-  as another type; TOML text is always quoted.
+  as another type; TOML text is always quoted. Built on 2026-12-12; see "Step B" below.
 - **C.** List items, removed by a pill's x and added by typing after the last pill; Add property; Remove; renaming
   a property by clicking its name.
 - **D.** The type menu on a property's icon, with Property type and Remove.
@@ -2094,6 +2094,43 @@ and drops the edit while a newer map is on its way.
   TOML file with only a table), each read back against the text; the golden Live Preview maps `front-matter` and
   `front-matter-toml` carry the attributes, checked by hand against their text. The app was not tried: nothing
   shows.
+
+**Step B, single values (2026-12-12).**
+
+- **Clicks.** `preview.ts`'s block widget hands its element to `prepareProperties` in `properties.ts` when it is
+  built. In each placed row with an editable value that is not a list, the value's cell takes
+  `markpad-property-editable`, and the widget's `ignoreEvent` leaves every event inside such a cell to the listeners
+  there, so CodeMirror neither moves the cursor into the source nor takes the keys typed in a box. A click anywhere
+  else in the block (the heading, a name, a list, a value only its source can show) still shows the source.
+- **Editing.** A press on a value opens a box in its place, holding the value: a date picker for a date, a
+  date-and-time picker for a date and time with no zone (the picker cannot show a zone, so such a value gets a text
+  box), and a text box otherwise. Enter or leaving the box writes the value; Escape puts it back. A value that is not
+  one of the property's type, such as `lots` for a number, keeps the box open on Enter, marked invalid, and is put
+  back when the box loses focus. A checkbox is enabled, and its change writes the other value, spelled as the old one
+  was (`True` becomes `False`). The cell shows the new value at once, until the new map, 80 ms after the edit,
+  redraws the block.
+- **Writing.** `propertyValues.ts` writes the value. YAML text stays plain unless YAML would read it differently: it
+  is quoted when it looks like a boolean in YAML 1.1 or 1.2 (`yes`, `No`, `true`), `null` or `~`, a number, a date or
+  a date and time; when it starts with an indicator such as `-`, `[`, `*` or a quote; when it holds `: ` or ` #`,
+  ends with `:`, has spaces at either end or holds a control character. TOML text is always a basic string. Numbers
+  are checked against the reader's pattern, TOML's stricter for leading zeros. TOML gets seconds on a time the
+  picker gives without them. Emptying a YAML value removes it and the spaces before it, leaving `key:`; filling an
+  empty one puts a space after the colon. TOML has no empty value, so an empty number or date is refused there.
+- **Out-of-date blocks.** The host now also writes `data-content-range` and `data-content-hash`, a 32-bit FNV-1a
+  hash of the front matter's text, which C# and the page compute the same way. Before each edit the page hashes
+  the text at the range, measured from where the block is now; if it differs, as it does for the 80 ms after an edit
+  or after typing in the source, the edit is dropped and the cell shows the old value.
+- **Not built:** list items, Add property, Remove and Rename (step C) and the type menu (step D). Tab does not move
+  from one value's box to the next.
+- **Tested:** Vitest for the writer (plain and quoted YAML, TOML strings, numbers, dates and times, toggling,
+  the hash against FNV-1a's known value) and for the change against an editor state (a value written in place, an
+  empty value filled and a value emptied, an out-of-date block); a unit test pins the host's hash to the same value.
+  The golden Live Preview maps carry the range and hash; the YAML fixture's hash was recomputed independently.
+- **Tried in the app** with the debug build isolated, on an invented note, with real mouse and key events through
+  CDP: a text value that needed quotes was written `"Brainstorming: standards"`; the checkbox wrote `false`; `lots`
+  kept the number's box open and `15` was written; Escape left a date alone; the empty `summary:` became
+  `summary: Sorted by votes`; Ctrl+Z took that out again; the date-and-time value opened in the picker in Windows'
+  own format; and a click on a name showed the source. Each time the block redrew from the new map.
 
 ## 13. Dependencies
 

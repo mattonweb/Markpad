@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-12: editing properties, step B of four.** In Live Preview a property's single value is edited in
+  place by its type (`properties.ts`, with the writer in `propertyValues.ts`): a box for text and numbers, the
+  browser's pickers for dates and times, a click for a checkbox. `docs/SDD.md` section 12.30 records how.
 - **2026-12-12: editing properties, step A of four.** The Live Preview properties block now carries where each
   property is written (`PropertyPlaces`, as `data-` attributes), for the page to edit in place in steps B to D;
   Read mode stays a view. `docs/SDD.md` section 12.30 records the plan and Matt's decisions.

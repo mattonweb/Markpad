@@ -13,6 +13,7 @@ import {
 import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
 import type { PreviewEntry } from './bridge';
 import { doubleClickWords } from './clicks';
+import { isPropertyEvent, prepareProperties } from './properties';
 
 /** What Live Preview asks of the page around it. */
 export interface PreviewHost {
@@ -52,14 +53,16 @@ class HtmlWidget extends WidgetType {
   }
 
   /**
-   * Builds the widget's DOM, with the rendered view's look.
+   * Builds the widget's DOM, with the rendered view's look, and makes a properties block's values editable.
+   * @param view The editor.
    * @returns The element.
    */
-  override toDOM(): HTMLElement {
+  override toDOM(view: EditorView): HTMLElement {
     const element = document.createElement(this.block ? 'div' : 'span');
     element.className = this.block ? 'cm-lp-widget cm-lp-block markdown-body' : 'cm-lp-widget markdown-body';
     element.innerHTML = this.html;
     this.host.draw(element);
+    prepareProperties(element, view);
     return element;
   }
 
@@ -69,11 +72,13 @@ class HtmlWidget extends WidgetType {
   }
 
   /**
-   * Lets the editor see clicks in the widget, which move the cursor into its source.
-   * @returns Never ignore.
+   * Lets the editor see clicks in the widget, which move the cursor into its source, except those on a property's
+   * editable value, which properties.ts handles.
+   * @param event The event.
+   * @returns Whether the editor ignores it.
    */
-  override ignoreEvent(): boolean {
-    return false;
+  override ignoreEvent(event: Event): boolean {
+    return isPropertyEvent(event);
   }
 }
 

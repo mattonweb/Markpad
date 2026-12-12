@@ -12,8 +12,11 @@ using Markpad.Adapter.Markdown.DTOs;
 /// fence, where the page finds the widget; a range is written <c>from,to</c>.
 /// </summary>
 /// <remarks>
-/// The section carries <c>data-format</c> (<c>yaml</c> or <c>toml</c>) and <c>data-insert-at</c>, the start of the line
-/// a new property goes on. A placed row carries <c>data-name-range</c> and <c>data-entry-range</c>, its whole lines;
+/// The section carries <c>data-format</c> (<c>yaml</c> or <c>toml</c>); <c>data-content-range</c>, the front matter's
+/// text between its fences, and <c>data-content-hash</c>, that text's FNV-1a hash over its UTF-16 code units as eight
+/// hexadecimal digits, which the page checks before each edit, so an edit made while a newer map is on its way is
+/// dropped rather than written at offsets the text has outgrown; and <c>data-insert-at</c>, the start of the line a new
+/// property goes on. A placed row carries <c>data-name-range</c> and <c>data-entry-range</c>, its whole lines;
 /// <c>data-value-range</c> when its single value can be edited, empty for a YAML property with no value; and for a
 /// list <c>data-list</c> (<c>lines</c> or <c>brackets</c>), with <c>data-list-range</c> for brackets, or
 /// <c>data-item-insert-at</c> and <c>data-item-prefix</c> for lines. Each editable item carries its own
@@ -28,11 +31,14 @@ internal static class PropertyPlacesWriter
     /// </summary>
     /// <param name="html">The HTML being written, inside the section's opening tag.</param>
     /// <param name="reading">The properties read.</param>
+    /// <param name="source">The front matter text the properties were read from.</param>
     /// <param name="shift">How far the front matter text starts from the block's start.</param>
     /// <param name="toml">Whether the front matter is TOML.</param>
-    public static void WriteSection(StringBuilder html, FrontMatterReading reading, int shift, bool toml)
+    public static void WriteSection(StringBuilder html, FrontMatterReading reading, string source, int shift, bool toml)
     {
         html.Append(toml ? " data-format=\"toml\"" : " data-format=\"yaml\"");
+        WriteRange(html, "data-content-range", FrontMatterLines.Range(0, source.Length), shift);
+        html.Append(" data-content-hash=\"").Append(HashOf(source)).Append('"');
         WriteOffset(html, "data-insert-at", reading.InsertAt, shift);
     }
 
@@ -80,6 +86,22 @@ internal static class PropertyPlacesWriter
     #endregion
 
     #region Private Methods
+
+    /// <summary>
+    /// Hashes text with 32-bit FNV-1a over its UTF-16 code units, as the page does.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The hash, as eight lower-case hexadecimal digits.</returns>
+    private static string HashOf(string text)
+    {
+        uint hash = 2166136261;
+        foreach (char unit in text)
+        {
+            hash = unchecked((hash ^ unit) * 16777619);
+        }
+
+        return hash.ToString("x8", CultureInfo.InvariantCulture);
+    }
 
     /// <summary>
     /// Writes a list's attributes.

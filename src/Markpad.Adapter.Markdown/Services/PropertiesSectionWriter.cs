@@ -82,7 +82,7 @@ internal static class PropertiesSectionWriter
         return new PropertiesSection
         {
             Properties = reading.Properties.Select(static property => property.Property).ToArray(),
-            Html = WriteTable(reading, position, placed ? ShiftOf(block) : null, toml),
+            Html = WriteTable(reading, source, position, placed ? ShiftOf(block) : null, toml),
         };
     }
 
@@ -114,6 +114,7 @@ internal static class PropertiesSectionWriter
     /// Draws the properties as a table, one row per property.
     /// </summary>
     /// <param name="reading">The properties, with where each is written.</param>
+    /// <param name="source">The front matter text they were read from.</param>
     /// <param name="position">Where the front matter starts.</param>
     /// <param name="shift">
     /// How far the front matter text starts from the block's start, or <see langword="null"/> to leave out where the
@@ -121,12 +122,17 @@ internal static class PropertiesSectionWriter
     /// </param>
     /// <param name="toml">Whether the front matter is TOML.</param>
     /// <returns>The HTML.</returns>
-    private static HtmlFragment WriteTable(FrontMatterReading reading, SourceOffset position, int? shift, bool toml)
+    private static HtmlFragment WriteTable(
+        FrontMatterReading reading,
+        string source,
+        SourceOffset position,
+        int? shift,
+        bool toml)
     {
         StringBuilder attributes = new StringBuilder();
         if (shift is int placed)
         {
-            PropertyPlacesWriter.WriteSection(attributes, reading, placed, toml);
+            PropertyPlacesWriter.WriteSection(attributes, reading, source, placed, toml);
         }
 
         StringBuilder html = new StringBuilder();

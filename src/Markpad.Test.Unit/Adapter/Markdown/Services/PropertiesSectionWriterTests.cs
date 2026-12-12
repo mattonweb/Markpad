@@ -59,6 +59,31 @@ public sealed class PropertiesSectionWriterTests
             "A property with nothing in it should say Empty.");
     }
 
+    /// <summary>
+    /// Unit test to verify that the Live Preview block carries the front matter's text range and its FNV-1a hash,
+    /// which the page computes the same way before each edit, and that Read mode's HTML carries neither.
+    /// </summary>
+    [TestMethod]
+    public void WritePlaced_FrontMatter_CarriesItsRangeAndHash()
+    {
+        // Arrange (Given)
+        CodeBlock block = FrontMatter("---\na: 1\n---\n");
+
+        // Act (When)
+        string placed = PropertiesSectionWriter.WritePlaced(block).Html.Value;
+        string read = PropertiesSectionWriter.Write(block).Html.Value;
+
+        // Assert (Then)
+        StringAssert.Contains(
+            placed,
+            "data-content-range=\"4,8\" data-content-hash=\"bebf06b5\"",
+            "The block should carry the text between its fences and that text's FNV-1a hash.");
+        Assert.DoesNotContain(
+            "data-content-hash",
+            read,
+            "Read mode's HTML should carry no places.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods
