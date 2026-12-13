@@ -3,7 +3,7 @@
 // Enter or when it loses focus with text in it; Backspace in the empty box removes the last item. Enter and Backspace
 // keep the box open across the block's redraw, so items can be typed one after another.
 import type { EditorView } from '@codemirror/view';
-import { blockOf, editableClass, nameOf, offsetOf, openAfterRedraw, rangeOf } from './propertyBlock';
+import { blockOf, editableClass, nameOf, offsetOf, openAfterRedraw, ownText, rangeOf } from './propertyBlock';
 import { addItemChange, isRewritable, type ListPlace, removeItemChange } from './propertyEdits';
 
 /** The class of a box that adds an item. */
@@ -30,6 +30,20 @@ export function listOf(row: HTMLElement): ListPlace | undefined {
       entry: rangeOf(pill.dataset['entryRange']),
     })),
   };
+}
+
+/**
+ * Reads a list's items as its pills show them, when each is one value.
+ * @param row The property's row.
+ * @returns The items, or `undefined` when the row is not a placed list or an item is only its source.
+ */
+export function itemTextsOf(row: HTMLElement): readonly string[] | undefined {
+  const list = listOf(row);
+  if (list === undefined || list.items.some((item) => item.value === undefined)) {
+    return undefined;
+  }
+
+  return pillsOf(row).map(ownText);
 }
 
 /**

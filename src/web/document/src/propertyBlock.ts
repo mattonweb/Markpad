@@ -105,7 +105,16 @@ export function formatOf(section: HTMLElement): PropertyFormat {
  */
 export function nameOf(row: HTMLElement): string {
   const cell = row.querySelector('th');
-  return cell === null ? '' : [...cell.childNodes].map((node) => (node instanceof Text ? node.data : '')).join('');
+  return cell === null ? '' : ownText(cell);
+}
+
+/**
+ * Gets an element's own text, without the text of the controls in it, such as a pill's x.
+ * @param element The element.
+ * @returns The text of its text nodes.
+ */
+export function ownText(element: Element): string {
+  return [...element.childNodes].map((node) => (node instanceof Text ? node.data : '')).join('');
 }
 
 /**

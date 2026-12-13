@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-12: editing properties, step D of four, the last.** The icon's menu in Live Preview has Property type,
+  which rewrites the value so the file says the new type and offers only types the value can hold
+  (`propertyTypes.ts`, with the menu in `propertyMenu.ts`). `docs/SDD.md` section 12.30 records how.
 - **2026-12-12: editing properties, step C of four.** In Live Preview a list's pills have an x and a box after them
   that adds items, a click on a name renames it, the type's icon opens a menu with Remove, and Add property ends the
   block (`propertyLists.ts`, `propertyControls.ts`, with the changes in `propertyEdits.ts` and the shared helpers in

@@ -1,7 +1,8 @@
-// Builds the changes that edit a properties block's structure in Live Preview (docs/SDD.md section 12.30, step C):
-// removing and adding a list's items, renaming a property, adding one and removing one. Each is one change to the
-// front matter's text, built from where the host says each part is written, and none is built when the text has
-// changed since the block was drawn. Every function here is pure, so the controls that call them stay thin.
+// Builds the changes that edit a properties block in Live Preview (docs/SDD.md section 12.30): a single value
+// written in place (step B); removing and adding a list's items, renaming a property, adding one and removing one
+// (step C). Each is one change to the front matter's text, built from where the host says each part is written, and
+// none is built when the text has changed since the block was drawn. Every function here is pure, so the controls
+// that call them stay thin.
 import type { ChangeSpec, EditorState } from '@codemirror/state';
 import { isCurrent, type PropertiesBlock } from './propertyBlock';
 import { type PropertyFormat, tomlString, yamlFlowText, yamlText } from './propertyValues';
@@ -38,6 +39,44 @@ export interface ListPlace {
 
 /** A key TOML accepts without quotes. */
 const bareTomlKey = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * Gets the change that writes a value in place of another. A YAML property with no value has an empty range right
+ * after its colon, so a value written there gets a space before it; clearing a YAML value takes the spaces before it
+ * too, leaving `key:`.
+ * @param state The editor state.
+ * @param block The block.
+ * @param range The value's range, as offsets from the block's start.
+ * @param insert The value to write, as `writeValue` wrote it.
+ * @returns The change, or `undefined` when there is nothing to change or the block is out of date.
+ */
+export function valueChange(
+  state: EditorState,
+  block: PropertiesBlock,
+  range: readonly [number, number],
+  insert: string,
+): ChangeSpec | undefined {
+  if (!isCurrent(state, block)) {
+    return undefined;
+  }
+
+  const from = block.start + range[0];
+  const to = block.start + range[1];
+  if (from === to) {
+    return insert === '' ? undefined : { from, to, insert: ' ' + insert };
+  }
+
+  if (insert !== '') {
+    return { from, to, insert };
+  }
+
+  let start = from;
+  while (start > 0 && state.sliceDoc(start - 1, start) === ' ') {
+    start--;
+  }
+
+  return { from: start, to, insert: '' };
+}
 
 /**
  * Tells whether a list can be written again whole: it is in brackets and each of its items is one value.

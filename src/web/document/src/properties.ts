@@ -6,58 +6,12 @@
 // reaches the host as an ordinary edit, joins undo, and a new map redraws the block. Before each edit the front
 // matter's text is checked against the hash the host drew it from: an edit made while a newer map is on its way is
 // dropped rather than written at offsets the text has outgrown.
-import type { ChangeSpec, EditorState } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import {
-  blockOf,
-  editableClass,
-  formatOf,
-  isCurrent,
-  type PropertiesBlock,
-  rangeOf,
-  takePending,
-} from './propertyBlock';
+import { blockOf, editableClass, formatOf, rangeOf, takePending } from './propertyBlock';
 import { prepareControls } from './propertyControls';
+import { valueChange } from './propertyEdits';
 import { openItemBox, prepareList } from './propertyLists';
 import { localDateTimeOf, type PropertyKind, toggled, writeValue } from './propertyValues';
-
-/**
- * Gets the change that writes a value in place of another. A YAML property with no value has an empty range right
- * after its colon, so a value written there gets a space before it; clearing a YAML value takes the spaces before it
- * too, leaving `key:`.
- * @param state The editor state.
- * @param block The block.
- * @param range The value's range, as offsets from the block's start.
- * @param insert The value to write, as `writeValue` wrote it.
- * @returns The change, or `undefined` when there is nothing to change or the block is out of date.
- */
-export function valueChange(
-  state: EditorState,
-  block: PropertiesBlock,
-  range: readonly [number, number],
-  insert: string,
-): ChangeSpec | undefined {
-  if (!isCurrent(state, block)) {
-    return undefined;
-  }
-
-  const from = block.start + range[0];
-  const to = block.start + range[1];
-  if (from === to) {
-    return insert === '' ? undefined : { from, to, insert: ' ' + insert };
-  }
-
-  if (insert !== '') {
-    return { from, to, insert };
-  }
-
-  let start = from;
-  while (start > 0 && state.sliceDoc(start - 1, start) === ' ') {
-    start--;
-  }
-
-  return { from: start, to, insert: '' };
-}
 
 /**
  * Tells whether an event belongs to a value being edited or to an editable value, so the editor leaves it to the

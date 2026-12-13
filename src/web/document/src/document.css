@@ -377,16 +377,55 @@ body {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--fgColor-danger, #d1242f);
+  color: var(--fgColor-default, #1f2328);
   font: inherit;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.cm-lp-widget .markpad-property-menu button:hover,
+.cm-lp-widget .markpad-property-menu button:not(:disabled):hover,
 .cm-lp-widget .markpad-property-menu button:focus {
   background-color: var(--bgColor-neutral-muted, #818b981f);
   outline: none;
+}
+
+.cm-lp-widget .markpad-property-menu button:disabled {
+  color: var(--fgColor-disabled, #818b98);
+  cursor: default;
+}
+
+/* The types are a set: room for a tick before each, and the tick on the property's own. */
+.cm-lp-widget .markpad-property-menu button[role='menuitemradio'] {
+  padding-left: 26px;
+}
+
+.cm-lp-widget .markpad-property-menu button[aria-checked='true']::before {
+  content: '\2713';
+  float: left;
+  width: 18px;
+  margin-left: -18px;
+}
+
+.cm-lp-widget .markpad-property-menu button[aria-haspopup]::after {
+  content: '\203A';
+  float: right;
+  margin-left: 16px;
+  color: var(--fgColor-muted, #59636e);
+}
+
+.cm-lp-widget .markpad-property-menu .markpad-property-menu-danger {
+  color: var(--fgColor-danger, #d1242f);
+}
+
+.cm-lp-widget .markpad-property-menu-separator {
+  margin: 4px 0;
+  border-top: 1px solid var(--borderColor-default, #d1d9e0);
+}
+
+/* The submenu opens beside its item, at the same height. */
+.cm-lp-widget .markpad-property-menu .markpad-property-submenu {
+  left: calc(100% - 4px);
 }
 
 .cm-lp-widget .markpad-property-remove {

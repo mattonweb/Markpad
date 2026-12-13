@@ -2059,7 +2059,8 @@ Matt asked on 2026-12-12 for the properties block to be edited in place, each pr
   as another type; TOML text is always quoted. Built on 2026-12-12; see "Step B" below.
 - **C.** List items, removed by a pill's x and added by typing after the last pill; Add property; Remove; renaming
   a property by clicking its name. Built on 2026-12-12; see "Step C" below.
-- **D.** Property type in the menu on a property's icon, which step C built with Remove alone.
+- **D.** Property type in the menu on a property's icon, which step C built with Remove alone. Built on
+  2026-12-12; see "Step D" below.
 
 Matt's decisions, 2026-12-12: **Read mode stays a view**, since it is drawn HTML, not the editor; editing is in Live
 Preview only. **Changing a type rewrites the value**, so the file itself says the type, as `"12"` for text or a
@@ -2174,6 +2175,38 @@ and drops the edit while a newer map is on its way.
   and an item worked, the menu's Remove took a property out, and Ctrl+Z put it back. Braced YAML showed no Add
   property. The trial found two faults, now fixed: the open menu's text was read as part of the property's name, and
   removing the focused menu fired its focusout during the removal.
+
+**Step D, the property's type (2026-12-12).**
+
+- **The menu.** The icon's menu now holds Property type, which opens a submenu beside it (on a hover, a click, Enter
+  or the right arrow), then a line and Remove in red. The submenu lists Text, List, Number, Checkbox, Date and Date &
+  time, with the property's own ticked; choosing it only closes the menu. A type the value cannot hold is shown but
+  unavailable. The up and down arrows move within a menu, the left arrow and Escape leave the submenu, and a press
+  anywhere in the menu keeps focus where it is, so a press on an unavailable type leaves the menu open.
+  `propertyMenu.ts` holds the menu; `propertyControls.ts` fills it.
+- **Rewriting** (`propertyTypes.ts`, pure and tested), per Matt's decision that the file itself says the type:
+  - to Text: the value as text, quoted in YAML when it would read as another type (`12` becomes `"12"`, `true`
+    becomes `"true"`), and a TOML string;
+  - to Number, Date or Date & time: only when the value as shown is one, written plain (`"12"` becomes `12`); an
+    empty value is not offered, since it would still read as empty text;
+  - to Checkbox: from `true` or `false` in any case, and from an empty value, which becomes `false`;
+  - to List: a one-item list of the value as text, dashed in YAML and in brackets in TOML; an empty value becomes
+    `[]`;
+  - from a List: only when it has one item or none, and each is one value; the item becomes the value, as the type
+    writes it, and an empty list becomes an empty YAML value or a TOML `""`.
+
+  A change between single values writes the value's range alone, as the value box does. A change to or from a list
+  writes the property's lines again, keeping the name as written, so a comment on those lines is dropped.
+- **Not built:** Obsidian's types for a whole vault (`.obsidian/types.json`), so a type the value cannot show, such as
+  a number with no value, cannot be set; the types have no icons in the menu.
+- **Tested:** Vitest for each change (to and from text in YAML and TOML, unquoting, seconds added in TOML, types a
+  value cannot hold, an empty value, to and from a list, a list of two, an item only its source can show, the
+  property's own type, and an out-of-date block).
+- **Tried in the app** with the debug build isolated, on invented notes, with real mouse and key events through CDP:
+  in YAML `count: "12"` became `12`, a one-item dashed list became `crops: carrots`, an empty `summary:` became
+  `false`, `draft: true` became `"true"`; a list of two and a nested mapping offered no type but their own. In TOML
+  `count = 12` became `"12"`, a date in quotes became a date, the keyboard opened the submenu and made `count` a list
+  (`["12"]`), choosing the own type closed the menu, and Ctrl+Z took the last change out. No page errors.
 
 ## 13. Dependencies
 
