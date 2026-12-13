@@ -5,7 +5,7 @@
 // Every function here is pure, so the menu that calls them stays thin.
 import type { ChangeSpec, EditorState } from '@codemirror/state';
 import { isCurrent, type PropertiesBlock } from './propertyBlock';
-import { valueChange } from './propertyEdits';
+import { type ListPlace, valueChange } from './propertyEdits';
 import { type PropertyFormat, type PropertyKind, tomlString, writeValue, yamlText } from './propertyValues';
 
 /** A range, as offsets from the block's start. */
@@ -19,9 +19,6 @@ export interface TypedProperty {
   /** Its name, with its quotes. */
   readonly name: Range;
 
-  /** Its whole lines, with their newline. */
-  readonly entry: Range;
-
   /** Its single value, when it can be edited as one; empty for a YAML property with no value. */
   readonly value: Range | undefined;
 
@@ -30,15 +27,19 @@ export interface TypedProperty {
 
   /** A list's items as the row shows them, or `undefined` when an item is only its source. */
   readonly items: readonly string[] | undefined;
+
+  /** Where a list and its items are written, when the host placed it. */
+  readonly list: ListPlace | undefined;
 }
 
 /** The types a property can be changed to, in the menu's order. */
 export const propertyKinds: readonly PropertyKind[] = ['text', 'list', 'number', 'checkbox', 'date', 'datetime'];
 
 /**
- * Gets the change that gives a property another type. A single value changed to another single value is written in
- * its place, as the value box writes one; a change to or from a list writes the property's lines again, which drops
- * a comment on them.
+ * Gets the change that gives a property another type. Only the value is written again, so a comment after it, or on
+ * the property's other lines, stays: a single value is written in its place, as the value box writes one; a value
+ * becomes a list in its place, dashed on the next line in YAML; and a list's one item takes the list's place, or in a
+ * dashed list goes after the colon while its line goes.
  * @param state The editor state.
  * @param block The block.
  * @param property The property.
@@ -56,23 +57,124 @@ export function typeChange(
     return undefined;
   }
 
-  const head = state.sliceDoc(block.start + property.entry[0], block.start + property.name[1]);
   if (property.kind === 'list') {
-    const items = property.items ?? ['', ''];
-    const written = items.length > 1 ? undefined : singleValue(items[0] ?? '', kind, block.format);
-    return written === undefined ? undefined : entryChange(block, property, head + assignment(written, block.format));
+    return fromList(state, block, property, kind);
   }
 
-  if (property.value === undefined) {
+  const value = property.value;
+  if (value === undefined) {
     return undefined;
   }
 
   if (kind === 'list') {
-    return entryChange(block, property, head + listOf(property.text, block.format));
+    return toList(state, block, property.name, value, property.text.trim());
   }
 
   const written = singleValue(property.text, kind, block.format);
-  return written === undefined ? undefined : valueChange(state, block, property.value, written);
+  return written === undefined ? undefined : valueChange(state, block, value, written);
+}
+
+/**
+ * Gets the change that makes a list of one item or none a single value.
+ * @param state The editor state.
+ * @param block The block.
+ * @param property The property, a list.
+ * @param kind The type to change it to.
+ * @returns The change, or `undefined` when the list has more than one item or one only its source can show.
+ */
+function fromList(
+  state: EditorState,
+  block: PropertiesBlock,
+  property: TypedProperty,
+  kind: PropertyKind,
+): ChangeSpec | undefined {
+  const list = property.list;
+  const items = property.items ?? ['', ''];
+  const written = items.length > 1 ? undefined : singleValue(items[0] ?? '', kind, block.format);
+  if (list === undefined || written === undefined) {
+    return undefined;
+  }
+
+  if (list.style === 'brackets') {
+    const range = list.range;
+    const comments = bracketComments(state, block, list);
+    return range === undefined ? undefined : valueChange(state, block, range, written + comments);
+  }
+
+  const item = list.items[0];
+  const colon = colonAfter(state, block, property.name);
+  if (item?.entry === undefined || item.value === undefined || colon === undefined) {
+    return undefined;
+  }
+
+  const keyTail = state.sliceDoc(colon + 1, state.doc.lineAt(colon).to);
+  const itemTail = state.sliceDoc(block.start + item.value[1], block.start + item.entry[1]).trim();
+  const comment = itemTail.startsWith('#') && keyTail.trim() === '' ? ` ${itemTail}` : '';
+  const value = written === '' ? '' : ` ${written}`;
+  return [
+    { from: colon + 1, insert: value + comment },
+    { from: block.start + item.entry[0], to: block.start + item.entry[1], insert: '' },
+  ];
+}
+
+/**
+ * Gets the change that makes a single value a list of it, or an empty list for none.
+ * @param state The editor state.
+ * @param block The block.
+ * @param name The property's name.
+ * @param value The value's range.
+ * @param text The value as the row shows it, trimmed.
+ * @returns The change, or `undefined` when the YAML key's colon cannot be found.
+ */
+function toList(
+  state: EditorState,
+  block: PropertiesBlock,
+  name: Range,
+  value: Range,
+  text: string,
+): ChangeSpec | undefined {
+  if (block.format === 'toml') {
+    return valueChange(state, block, value, `[${text === '' ? '' : tomlString(text)}]`);
+  }
+
+  const colon = colonAfter(state, block, name);
+  if (text === '' || colon === undefined) {
+    return text === '' ? valueChange(state, block, value, '[]') : undefined;
+  }
+
+  return { from: colon + 1, to: block.start + value[1], insert: `\n  - ${yamlText(text)}` };
+}
+
+/**
+ * Gets the comments inside a list's brackets, which a list's one item keeps when it takes the list's place. What lies
+ * outside the items is commas, spaces and comments, so a `#` there starts a comment.
+ * @param state The editor state.
+ * @param block The block.
+ * @param list The list, in brackets.
+ * @returns The comments, each after a space, or nothing.
+ */
+function bracketComments(state: EditorState, block: PropertiesBlock, list: ListPlace): string {
+  const range = list.range ?? [0, 0];
+  let text = state.sliceDoc(block.start + range[0], block.start + range[1]);
+  for (const item of list.items) {
+    const value = item.value ?? [0, 0];
+    text = text.slice(0, value[0] - range[0]) + ' '.repeat(value[1] - value[0]) + text.slice(value[1] - range[0]);
+  }
+
+  return (text.match(/#[^\n]*/g) ?? []).map((comment) => ` ${comment.trim()}`).join('');
+}
+
+/**
+ * Finds the colon after a YAML key, on the key's line.
+ * @param state The editor state.
+ * @param block The block.
+ * @param name The key's range.
+ * @returns The colon's offset in the editor's text, or `undefined` when there is none.
+ */
+function colonAfter(state: EditorState, block: PropertiesBlock, name: Range): number | undefined {
+  const from = block.start + name[1];
+  const at = state.sliceDoc(from, state.doc.lineAt(from).to).indexOf(':');
+  return at === -1 ? undefined : from + at;
 }
 
 /**
@@ -107,45 +209,4 @@ function checkboxValue(lower: string): string | undefined {
   }
 
   return lower === 'true' || lower === 'false' ? lower : undefined;
-}
-
-/**
- * Writes what follows a property's name for a single value: `: value` or `:` in YAML, and ` = value` in TOML.
- * @param written The value as written, empty for none.
- * @param format The front matter's language.
- * @returns The text, with its newline.
- */
-function assignment(written: string, format: PropertyFormat): string {
-  if (format === 'toml') {
-    return ` = ${written}\n`;
-  }
-
-  return written === '' ? ':\n' : `: ${written}\n`;
-}
-
-/**
- * Writes what follows a property's name for a list of its one value, or an empty list for none: in YAML a dashed
- * line, and in TOML brackets. Items are text.
- * @param text The value as the row shows it, empty for none.
- * @param format The front matter's language.
- * @returns The text, with its newline.
- */
-function listOf(text: string, format: PropertyFormat): string {
-  const trimmed = text.trim();
-  if (format === 'toml') {
-    return ` = [${trimmed === '' ? '' : tomlString(trimmed)}]\n`;
-  }
-
-  return trimmed === '' ? ': []\n' : `:\n  - ${yamlText(trimmed)}\n`;
-}
-
-/**
- * Gets the change that writes a property's lines again.
- * @param block The block.
- * @param property The property.
- * @param lines The new lines.
- * @returns The change.
- */
-function entryChange(block: PropertiesBlock, property: TypedProperty, lines: string): ChangeSpec {
-  return { from: block.start + property.entry[0], to: block.start + property.entry[1], insert: lines };
 }

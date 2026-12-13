@@ -7,10 +7,19 @@
 // matter's text is checked against the hash the host drew it from: an edit made while a newer map is on its way is
 // dropped rather than written at offsets the text has outgrown.
 import type { EditorView } from '@codemirror/view';
-import { blockOf, editableClass, formatOf, rangeOf, takePending } from './propertyBlock';
+import {
+  blockOf,
+  editableClass,
+  formatOf,
+  nameOf,
+  openAfterRedraw,
+  rangeOf,
+  shownOf,
+  takePending,
+} from './propertyBlock';
 import { prepareControls } from './propertyControls';
 import { valueChange } from './propertyEdits';
-import { openItemBox, prepareList } from './propertyLists';
+import { canAddTo, openItemBox, prepareList, type Tabber } from './propertyLists';
 import { localDateTimeOf, type PropertyKind, toggled, writeValue } from './propertyValues';
 
 /**
@@ -37,27 +46,95 @@ export function prepareProperties(element: HTMLElement, view: EditorView): void 
     return;
   }
 
+  const tab: Tabber = (row, step, wrote) => tabFrom(view, element, section, tab, row, step, wrote);
   for (const row of section.querySelectorAll<HTMLElement>('tr[data-name-range]')) {
-    prepareValue(view, element, section, row);
-    prepareList(view, element, section, row);
+    prepareValue(view, element, section, row, tab);
+    prepareList(view, element, section, row, tab);
   }
 
   prepareControls(view, element, section);
   const reopen = takePending(view, section);
   if (reopen !== undefined) {
     requestAnimationFrame(() => {
-      const cell = reopen.row.querySelector<HTMLElement>('td');
-      if (!element.isConnected || cell === null) {
-        return;
-      }
-
-      if (reopen.part === 'item') {
-        openItemBox(view, element, section, reopen.row);
-      } else if (reopen.row.dataset['valueRange'] !== undefined) {
-        openValueBox(view, element, section, reopen.row, cell);
+      if (element.isConnected) {
+        openBox(view, element, section, tab, reopen.row, reopen.part);
       }
     });
   }
+}
+
+/**
+ * Opens a row's box: the box that edits its value, or for a list the box that adds an item.
+ * @param view The editor.
+ * @param element The block widget's element.
+ * @param section The properties section.
+ * @param tab Moves from a box to the next or the previous one.
+ * @param row The property's row.
+ * @param part Which box to open.
+ */
+function openBox(
+  view: EditorView,
+  element: HTMLElement,
+  section: HTMLElement,
+  tab: Tabber,
+  row: HTMLElement,
+  part: 'value' | 'item',
+): void {
+  const cell = row.querySelector<HTMLElement>('td');
+  if (part === 'item') {
+    openItemBox(view, element, section, row, tab);
+  } else if (cell !== null && row.dataset['valueRange'] !== undefined) {
+    openValueBox(view, element, section, tab, row, cell);
+  }
+}
+
+/**
+ * Moves from a row's box to the next or the previous row that has one, as Tab and Shift+Tab do, skipping checkboxes
+ * and what only its source can show; past the last or the first, focus goes back to the editor. When the box's edit
+ * was written, the next box opens once the new map has redrawn the block.
+ * @param view The editor.
+ * @param element The block widget's element.
+ * @param section The properties section.
+ * @param tab Moves from a box to the next or the previous one.
+ * @param row The row whose box is closing.
+ * @param step 1 for the next row, -1 for the previous.
+ * @param wrote Whether the closing box wrote an edit.
+ */
+function tabFrom(
+  view: EditorView,
+  element: HTMLElement,
+  section: HTMLElement,
+  tab: Tabber,
+  row: HTMLElement,
+  step: number,
+  wrote: boolean,
+): void {
+  const rows = [...section.querySelectorAll<HTMLElement>('tr[data-name-range]')].filter(hasBox);
+  const next = rows[rows.indexOf(row) + step];
+  if (next === undefined || rows.indexOf(row) === -1) {
+    view.focus();
+    return;
+  }
+
+  const part = next.dataset['propertyKind'] === 'list' ? 'item' : 'value';
+  if (wrote) {
+    openAfterRedraw(view, nameOf(next), part);
+  } else {
+    openBox(view, element, section, tab, next, part);
+  }
+}
+
+/**
+ * Tells whether a row has a box that Tab reaches: a single value that is not a checkbox, or a list that takes items.
+ * @param row The property's row.
+ * @returns Whether it has.
+ */
+function hasBox(row: HTMLElement): boolean {
+  if (row.dataset['propertyKind'] === 'list') {
+    return canAddTo(row);
+  }
+
+  return row.dataset['valueRange'] !== undefined && row.querySelector('input[type="checkbox"]') === null;
 }
 
 /**
@@ -66,8 +143,15 @@ export function prepareProperties(element: HTMLElement, view: EditorView): void 
  * @param element The block widget's element.
  * @param section The properties section.
  * @param row The property's row.
+ * @param tab Moves from a box to the next or the previous one.
  */
-function prepareValue(view: EditorView, element: HTMLElement, section: HTMLElement, row: HTMLElement): void {
+function prepareValue(
+  view: EditorView,
+  element: HTMLElement,
+  section: HTMLElement,
+  row: HTMLElement,
+  tab: Tabber,
+): void {
   const cell = row.querySelector<HTMLElement>('td');
   const box = cell?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? null;
   if (cell === null || row.dataset['valueRange'] === undefined || row.dataset['propertyKind'] === 'list') {
@@ -82,9 +166,9 @@ function prepareValue(view: EditorView, element: HTMLElement, section: HTMLEleme
   }
 
   cell.addEventListener('mousedown', (event) => {
-    if (!(event.target instanceof HTMLInputElement)) {
+    if (!(event.target instanceof Element && event.target.closest('.markpad-property-editor') !== null)) {
       event.preventDefault();
-      openValueBox(view, element, section, row, cell);
+      openValueBox(view, element, section, tab, row, cell);
     }
   });
 }
@@ -124,12 +208,13 @@ function toggle(
 }
 
 /**
- * Opens a box in place of a value, which writes the value on Enter or when it loses focus, and puts it back on
- * Escape. A value that is not one of the property's type keeps the box open on Enter, marked invalid, and is put back
- * when the box loses focus.
+ * Opens a box in place of a value, which writes the value on Enter, on Tab or Shift+Tab, which then move to the next
+ * or the previous box, or when it loses focus, and puts it back on Escape. A value that is not one of the property's
+ * type keeps the box open on Enter or Tab, marked invalid, and is put back when the box loses focus.
  * @param view The editor.
  * @param element The block widget's element.
  * @param section The properties section.
+ * @param tab Moves from a box to the next or the previous one.
  * @param row The property's row.
  * @param cell The value's cell.
  */
@@ -137,15 +222,17 @@ function openValueBox(
   view: EditorView,
   element: HTMLElement,
   section: HTMLElement,
+  tab: Tabber,
   row: HTMLElement,
   cell: HTMLElement,
 ): void {
   const kind = (row.dataset['propertyKind'] ?? 'text') as PropertyKind;
-  const shown = cell.querySelector('.markdown-properties-empty') === null ? (cell.textContent ?? '') : '';
+  const shown = shownOf(cell);
   const input = boxFor(kind, shown, row.querySelector('th')?.textContent ?? '');
   const initial = input.value;
   const before = [...cell.childNodes];
   let done = false;
+  let wrote = false;
   const finish = (commit: boolean): boolean => {
     const written = commit && input.value !== initial ? writeValue(input.value, kind, formatOf(section)) : null;
     if (done || written === undefined) {
@@ -162,6 +249,7 @@ function openValueBox(
         : valueChange(view.state, block, range, written);
     cell.replaceChildren(...(change === undefined ? before : [shownValue(input.value)]));
     if (change !== undefined) {
+      wrote = true;
       view.dispatch({ changes: change, userEvent: 'input.property' });
     }
 
@@ -172,6 +260,11 @@ function openValueBox(
       key.preventDefault();
       if (finish(key.key === 'Enter')) {
         view.focus();
+      }
+    } else if (key.key === 'Tab') {
+      key.preventDefault();
+      if (finish(true)) {
+        tab(row, key.shiftKey ? -1 : 1, wrote);
       }
     }
   });

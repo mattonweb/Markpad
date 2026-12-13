@@ -423,6 +423,18 @@ body {
   border-top: 1px solid var(--borderColor-default, #d1d9e0);
 }
 
+/* Each type shows its icon, the one the block draws beside a name, in the item's color. */
+.cm-lp-widget .markpad-property-menu-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+  background-color: currentColor;
+  -webkit-mask: var(--markpad-property-icon) center / contain no-repeat;
+  mask: var(--markpad-property-icon) center / contain no-repeat;
+}
+
 /* The submenu opens beside its item, at the same height. */
 .cm-lp-widget .markpad-property-menu .markpad-property-submenu {
   left: calc(100% - 4px);

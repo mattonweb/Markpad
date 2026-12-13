@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-12: properties, after step D.** Tab moves between the block's boxes; dates show in the system's format
+  (`src/web/render/src/dates.ts`, in the render package's `draw`); no edit writes a property's lines or a whole list
+  again, so comments stay; the type menu has icons. `docs/SDD.md` section 12.30 records how.
 - **2026-12-12: editing properties, step D of four, the last.** The icon's menu in Live Preview has Property type,
   which rewrites the value so the file says the new type and offers only types the value can hold
   (`propertyTypes.ts`, with the menu in `propertyMenu.ts`). `docs/SDD.md` section 12.30 records how.

@@ -40,9 +40,10 @@
 
 /*
   Front matter properties, drawn as Obsidian draws them: a heading, then one row per property with no grid, the
-  name muted beside an icon for its type, a list's items as pills, and true or false as a checkbox. The icons are
-  drawn for Markpad and used as masks, so they take the name's color in light and dark alike. GitHub's print sheet
-  defines none of its color variables, so each falls back to its light value there.
+  name muted beside an icon for its type, a list's items as pills, and true or false as a checkbox. Each icon is set
+  on whatever names its type, the row or Live Preview's type menu. The icons are drawn for Markpad and used as
+  masks, so they take the name's color in light and dark alike. GitHub's print sheet defines none of its color
+  variables, so each falls back to its light value there.
 */
 .markdown-body details.markdown-properties {
   --markpad-property-muted: var(--fgColor-muted, #59636e);
@@ -98,14 +99,14 @@
   mask: var(--markpad-property-icon) center / contain no-repeat;
 }
 
-.markdown-body .markdown-properties tr[data-property-kind='text'] {
+.markdown-body .markdown-properties [data-property-kind='text'] {
   --markpad-property-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' \
     fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'>\
     <path d='M2.5 4h11M2.5 8h11M2.5 12h7'/>\
     </svg>");
 }
 
-.markdown-body .markdown-properties tr[data-property-kind='list'] {
+.markdown-body .markdown-properties [data-property-kind='list'] {
   --markpad-property-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' \
     fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'>\
     <path d='M6 4h7.5M6 8h7.5M6 12h7.5'/>\
@@ -115,14 +116,14 @@
     </svg>");
 }
 
-.markdown-body .markdown-properties tr[data-property-kind='number'] {
+.markdown-body .markdown-properties [data-property-kind='number'] {
   --markpad-property-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' \
     fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'>\
     <path d='M6.5 2.5 5 13.5M11 2.5 9.5 13.5M3 5.75h10.5M2.5 10.25H13'/>\
     </svg>");
 }
 
-.markdown-body .markdown-properties tr[data-property-kind='checkbox'] {
+.markdown-body .markdown-properties [data-property-kind='checkbox'] {
   --markpad-property-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' \
     fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'>\
     <rect x='2.5' y='2.5' width='11' height='11' rx='2'/>\
@@ -130,7 +131,7 @@
     </svg>");
 }
 
-.markdown-body .markdown-properties tr[data-property-kind='date'] {
+.markdown-body .markdown-properties [data-property-kind='date'] {
   --markpad-property-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' \
     fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'>\
     <rect x='2.5' y='3.5' width='11' height='10' rx='1.5'/>\
@@ -138,7 +139,7 @@
     </svg>");
 }
 
-.markdown-body .markdown-properties tr[data-property-kind='datetime'] {
+.markdown-body .markdown-properties [data-property-kind='datetime'] {
   --markpad-property-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' \
     fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'>\
     <circle cx='8' cy='8' r='5.75'/>\

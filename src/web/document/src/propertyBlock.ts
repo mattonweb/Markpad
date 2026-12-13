@@ -109,6 +109,21 @@ export function nameOf(row: HTMLElement): string {
 }
 
 /**
+ * Gets a single value as its cell shows it: the value as written, which a date drawn as a field keeps in
+ * `data-value`, and empty for none.
+ * @param cell The value's cell.
+ * @returns The value.
+ */
+export function shownOf(cell: Element): string {
+  const value = cell.querySelector<HTMLElement>('.markdown-properties-value');
+  if (cell.querySelector('.markdown-properties-empty') !== null || value === null) {
+    return '';
+  }
+
+  return value.dataset['value'] ?? value.textContent ?? '';
+}
+
+/**
  * Gets an element's own text, without the text of the controls in it, such as a pill's x.
  * @param element The element.
  * @returns The text of its text nodes.

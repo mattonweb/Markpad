@@ -112,10 +112,33 @@ describe('a list in brackets', () => {
     expect(applied(state, removeItemChange(state, block, list, 1))).toBe('tags: [vegetables, 12]');
   });
 
-  it('is written on one line again when an item is removed from several lines', () => {
-    const { state, block, at } = note('rows = [\n  "carrots",\n  "beets",\n]', 'toml');
-    const list = brackets(at('[\n  "carrots",\n  "beets",\n]'), [at('"carrots"'), at('"beets"')]);
-    expect(applied(state, removeItemChange(state, block, list, 0))).toBe('rows = ["beets"]');
+  it('loses the last item with the comma before it, and keeps comments after the brackets', () => {
+    const { state, block, at } = note('tags: [vegetables, herbs] # beds');
+    const list = brackets(at('[vegetables, herbs]'), [at('vegetables'), at('herbs')]);
+    expect(applied(state, removeItemChange(state, block, list, 1))).toBe('tags: [vegetables] # beds');
+  });
+
+  it('loses an item on a line of its own with its line and comment, keeping the other lines as written', () => {
+    const { state, block, at } = note('rows = [\n  "carrots", # early\n  "beets", # late\n]', 'toml');
+    const list = brackets(at('[\n  "carrots", # early\n  "beets", # late\n]'), [at('"carrots"'), at('"beets"')]);
+    expect([
+      applied(state, removeItemChange(state, block, list, 0)),
+      applied(state, removeItemChange(state, block, list, 1)),
+    ]).toEqual(['rows = [\n  "beets", # late\n]', 'rows = [\n  "carrots", # early\n]']);
+  });
+
+  it('takes a new item on a line of its own after the last, as the list writes its lines', () => {
+    const trailing = note('rows = [\n  "carrots", # early\n]', 'toml');
+    const bare = note('rows = [\n  "carrots" # early\n]', 'toml');
+    const added = (made: typeof trailing): string =>
+      applied(
+        made.state,
+        addItemChange(made.state, made.block, brackets(made.at('['), [made.at('"carrots"')]), 'beets'),
+      );
+    expect([added(trailing), added(bare)]).toEqual([
+      'rows = [\n  "carrots", # early\n  "beets",\n]',
+      'rows = [\n  "carrots", # early\n  "beets"\n]',
+    ]);
   });
 
   it('takes a new YAML item quoted when it holds a comma, as a TOML string, and into an empty list', () => {

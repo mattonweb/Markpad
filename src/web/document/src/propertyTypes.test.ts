@@ -1,66 +1,86 @@
-import { type ChangeSpec, EditorState } from '@codemirror/state';
+import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import type { PropertiesBlock } from './propertyBlock';
+import type { ListPlace } from './propertyEdits';
 import { type TypedProperty, typeChange } from './propertyTypes';
 import { contentHash, type PropertyFormat, type PropertyKind } from './propertyValues';
 
 /** A range, as offsets from the block's start. */
 type Range = readonly [number, number];
 
+/** A note with one property in its front matter, before another that every change must keep. */
+interface Note {
+  readonly state: EditorState;
+  readonly block: PropertiesBlock;
+  readonly at: (text: string, from?: number) => Range;
+  readonly name: Range;
+}
+
 /**
- * Makes a state holding a note with one property in its front matter, and the property as its row shows it.
- * @param line The property's lines, without the last newline.
- * @param kind Its type now.
- * @param shown Its value as the row shows it, or its items for a list.
+ * Makes a state holding a note whose front matter starts with some lines.
+ * @param lines The property's lines, without the last newline.
  * @param format The front matter's language.
- * @param value Its value as written, when it is a single value; found in the line after the name.
- * @returns The state, the block and the property.
+ * @returns The note.
  */
-function note(
-  line: string,
-  kind: PropertyKind,
-  shown: string | readonly string[] | undefined,
-  format: PropertyFormat = 'yaml',
-  value?: string,
-): { state: EditorState; block: PropertiesBlock; property: TypedProperty } {
+function note(lines: string, format: PropertyFormat = 'yaml'): Note {
   const fence = format === 'toml' ? '+++' : '---';
-  const frontMatter = `${line}\nnote: kept`;
+  const frontMatter = `${lines}\nnote: kept`;
   const doc = `${fence}\n${frontMatter}\n${fence}\n# Seed list\n`;
-  const nameEnd = 4 + line.search(/[:= ]/);
-  const valueAt = value === undefined ? -1 : doc.indexOf(value, nameEnd + 1);
-  const valueRange: Range | undefined =
-    value === undefined ? undefined : value === '' ? [nameEnd + 1, nameEnd + 1] : [valueAt, valueAt + value.length];
-  const property: TypedProperty = {
-    kind,
-    name: [4, nameEnd],
-    entry: [4, 5 + line.length],
-    value: valueRange,
-    text: typeof shown === 'string' ? shown : '',
-    items: typeof shown === 'string' ? undefined : shown,
+  const at = (text: string, from = 0): Range => {
+    const index = doc.indexOf(text, from);
+    expect(index).toBeGreaterThanOrEqual(0);
+    return [index, index + text.length];
   };
-  const block: PropertiesBlock = {
-    start: 0,
-    format,
-    content: [4, 4 + frontMatter.length],
-    hash: contentHash(frontMatter),
+  const content = [4, 4 + frontMatter.length] as const;
+  const block: PropertiesBlock = { start: 0, format, content, hash: contentHash(frontMatter) };
+  return { state: EditorState.create({ doc }), block, at, name: [4, 4 + lines.search(/[:= ]/)] };
+}
+
+/**
+ * Describes a single value.
+ * @param made The note.
+ * @param kind Its type now.
+ * @param written The value as written, found after the name; empty for a YAML property with no value.
+ * @param shown The value as the row shows it.
+ * @returns The property.
+ */
+function single(made: Note, kind: PropertyKind, written: string, shown = written): TypedProperty {
+  const value: Range = written === '' ? [made.name[1] + 1, made.name[1] + 1] : made.at(written, made.name[1]);
+  return { kind, name: made.name, value, text: shown, items: undefined, list: undefined };
+}
+
+/**
+ * Describes a list.
+ * @param made The note.
+ * @param style How the list is written.
+ * @param items Each item as written, and as the row shows it.
+ * @returns The property.
+ */
+function list(made: Note, style: ListPlace['style'], items: readonly (readonly [string, string])[]): TypedProperty {
+  const values = items.map(([written]) => made.at(written, made.name[1]));
+  const place: ListPlace = {
+    style,
+    range: style === 'brackets' ? [made.at('[')[0], made.at(']')[1]] : undefined,
+    insertAt: undefined,
+    prefix: '  - ',
+    items: values.map((value) => {
+      const line = made.state.doc.lineAt(value[0]);
+      return { value, entry: style === 'lines' ? ([line.from, line.to + 1] as const) : undefined };
+    }),
   };
-  return { state: EditorState.create({ doc }), block, property };
+  const shown = items.map(([, text]) => text);
+  return { kind: 'list', name: made.name, value: undefined, text: '', items: shown, list: place };
 }
 
 /**
  * Changes a property's type and gives the property's lines after it.
  * @param made The note.
- * @param made.state The state.
- * @param made.block The block.
- * @param made.property The property.
+ * @param property The property.
  * @param kind The type to change it to.
- * @returns The property's lines, or `undefined` when the change is not offered.
+ * @returns The lines, or `undefined` when the change is not offered.
  */
-function changed(
-  made: { state: EditorState; block: PropertiesBlock; property: TypedProperty },
-  kind: PropertyKind,
-): string | undefined {
-  const change: ChangeSpec | undefined = typeChange(made.state, made.block, made.property, kind);
+function changed(made: Note, property: TypedProperty, kind: PropertyKind): string | undefined {
+  const change = typeChange(made.state, made.block, property, kind);
   if (change === undefined) {
     return undefined;
   }
@@ -69,85 +89,122 @@ function changed(
   return text.slice(4, text.indexOf('\nnote: kept'));
 }
 
-describe('typeChange to and from text', () => {
-  it('quotes a number, a checkbox or a date in YAML so it reads back as text', () => {
+/**
+ * Changes a single value's type.
+ * @param lines The property's lines.
+ * @param kind Its type now.
+ * @param written The value as written.
+ * @param shown The value as the row shows it.
+ * @param to The type to change it to.
+ * @param format The front matter's language.
+ * @returns The lines after the change, or `undefined` when it is not offered.
+ */
+function singleTo(
+  lines: string,
+  kind: PropertyKind,
+  written: string,
+  shown: string,
+  to: PropertyKind,
+  format: PropertyFormat = 'yaml',
+): string | undefined {
+  const made = note(lines, format);
+  return changed(made, single(made, kind, written, shown), to);
+}
+
+describe('typeChange between single values', () => {
+  it('quotes a number, a checkbox or a date in YAML so it reads back as text, keeping a comment', () => {
     expect([
-      changed(note('count: 12', 'number', '12', 'yaml', '12'), 'text'),
-      changed(note('draft: true', 'checkbox', 'true', 'yaml', 'true'), 'text'),
-      changed(note('sown: 2026-03-14', 'date', '2026-03-14', 'yaml', '2026-03-14'), 'text'),
-    ]).toEqual(['count: "12"', 'draft: "true"', 'sown: "2026-03-14"']);
+      singleTo('count: 12 # rows', 'number', '12', '12', 'text'),
+      singleTo('draft: true', 'checkbox', 'true', 'true', 'text'),
+      singleTo('sown: 2026-03-14', 'date', '2026-03-14', '2026-03-14', 'text'),
+    ]).toEqual(['count: "12" # rows', 'draft: "true"', 'sown: "2026-03-14"']);
   });
 
   it('writes a TOML value as a string', () => {
-    expect(changed(note('count = 12', 'number', '12', 'toml', '12'), 'text')).toBe('count = "12"');
+    expect(singleTo('count = 12', 'number', '12', '12', 'text', 'toml')).toBe('count = "12"');
   });
 
   it('unquotes text that is a number, a date or true', () => {
     expect([
-      changed(note('count: "12"', 'text', '12', 'yaml', '"12"'), 'number'),
-      changed(note('sown = "2026-03-14"', 'text', '2026-03-14', 'toml', '"2026-03-14"'), 'date'),
-      changed(note('draft: "True"', 'text', 'True', 'yaml', '"True"'), 'checkbox'),
+      singleTo('count: "12"', 'text', '"12"', '12', 'number'),
+      singleTo('sown = "2026-03-14"', 'text', '"2026-03-14"', '2026-03-14', 'date', 'toml'),
+      singleTo('draft: "True"', 'text', '"True"', 'True', 'checkbox'),
     ]).toEqual(['count: 12', 'sown = 2026-03-14', 'draft: true']);
   });
 
   it('writes a date and time from text, with seconds in TOML', () => {
-    const shown = '2026-03-14T09:30';
-    expect(changed(note(`at = "${shown}"`, 'text', shown, 'toml', `"${shown}"`), 'datetime')).toBe(
-      'at = 2026-03-14T09:30:00',
-    );
+    expect(singleTo('at = "2026-03-14T09:30"', 'text', '"2026-03-14T09:30"', '2026-03-14T09:30', 'datetime', 'toml'))
+      .toBe('at = 2026-03-14T09:30:00');
   });
 
   it('does not offer a type the text cannot hold', () => {
-    const text = note('count: lots', 'text', 'lots', 'yaml', 'lots');
-    expect([changed(text, 'number'), changed(text, 'date'), changed(text, 'datetime'), changed(text, 'checkbox')])
+    const made = note('count: lots');
+    const property = single(made, 'text', 'lots');
+    expect(['number', 'date', 'datetime', 'checkbox'].map((kind) => changed(made, property, kind as PropertyKind)))
       .toEqual([undefined, undefined, undefined, undefined]);
   });
 
   it('makes an empty value an unticked checkbox, but no number or date', () => {
-    const empty = note('summary:', 'text', '', 'yaml', '');
-    expect([changed(empty, 'checkbox'), changed(empty, 'number'), changed(empty, 'date')]).toEqual([
-      'summary: false',
-      undefined,
-      undefined,
-    ]);
+    const made = note('summary:');
+    const property = single(made, 'text', '');
+    expect([changed(made, property, 'checkbox'), changed(made, property, 'number'), changed(made, property, 'date')])
+      .toEqual(['summary: false', undefined, undefined]);
   });
 });
 
-describe('typeChange to and from a list', () => {
-  it('makes a value a one-item list, dashed in YAML and in brackets in TOML', () => {
+describe('typeChange to a list', () => {
+  it('makes a value a one-item list in its place, dashed in YAML and in brackets in TOML, keeping a comment', () => {
     expect([
-      changed(note('crop: carrots', 'text', 'carrots', 'yaml', 'carrots'), 'list'),
-      changed(note('count: 12', 'number', '12', 'yaml', '12'), 'list'),
-      changed(note('crop = "carrots"', 'text', 'carrots', 'toml', '"carrots"'), 'list'),
-    ]).toEqual(['crop:\n  - carrots', 'count:\n  - "12"', 'crop = ["carrots"]']);
+      singleTo('crop: carrots # first', 'text', 'carrots', 'carrots', 'list'),
+      singleTo('count: 12', 'number', '12', '12', 'list'),
+      singleTo('crop = "carrots" # first', 'text', '"carrots"', 'carrots', 'list', 'toml'),
+    ]).toEqual(['crop:\n  - carrots # first', 'count:\n  - "12"', 'crop = ["carrots"] # first']);
   });
 
   it('makes an empty value an empty list', () => {
-    expect(changed(note('crops:', 'text', '', 'yaml', ''), 'list')).toBe('crops: []');
+    expect(singleTo('crops:', 'text', '', '', 'list')).toBe('crops: []');
+  });
+});
+
+describe('typeChange from a list', () => {
+  it('puts a dashed list\'s one item after the colon, with the comment on its line', () => {
+    const made = note('crops: # sown in March\n  - carrots # early');
+    const plain = note('crops:\n  - carrots # early');
+    expect([
+      changed(made, list(made, 'lines', [['carrots', 'carrots']]), 'text'),
+      changed(plain, list(plain, 'lines', [['carrots', 'carrots']]), 'text'),
+    ]).toEqual(['crops: carrots # sown in March', 'crops: carrots # early']);
   });
 
-  it('makes a one-item list its value, as the type writes it', () => {
-    expect([
-      changed(note('crops:\n  - carrots', 'list', ['carrots']), 'text'),
-      changed(note('counts = ["12"]', 'list', ['12'], 'toml'), 'number'),
-      changed(note('crops: []', 'list', []), 'text'),
-      changed(note('crops = []', 'list', [], 'toml'), 'text'),
-    ]).toEqual(['crops: carrots', 'counts = 12', 'crops:', 'crops = ""']);
+  it('puts a one-item list in brackets in its place, keeping a comment inside the brackets', () => {
+    const toml = note('counts = [\n  "12", # rows\n] # beds', 'toml');
+    expect(changed(toml, list(toml, 'brackets', [['"12"', '12']]), 'number')).toBe('counts = 12 # rows # beds');
+  });
+
+  it('makes an empty list an empty YAML value, or an empty TOML string', () => {
+    const yaml = note('crops: []');
+    const toml = note('crops = []', 'toml');
+    expect([changed(yaml, list(yaml, 'brackets', []), 'text'), changed(toml, list(toml, 'brackets', []), 'text')])
+      .toEqual(['crops:', 'crops = ""']);
   });
 
   it('does not offer a single value for a list of two, or one with an item only its source can show', () => {
+    const two = note('crops: [carrots, beets]');
+    const nested = note('crops: [[a]]');
+    const unreadable: TypedProperty = { ...list(nested, 'brackets', []), items: undefined };
     expect([
-      changed(note('crops: [carrots, beets]', 'list', ['carrots', 'beets']), 'text'),
-      changed(note('crops: [[a]]', 'list', undefined), 'text'),
+      changed(two, list(two, 'brackets', [['carrots', 'carrots'], ['beets', 'beets']]), 'text'),
+      changed(nested, unreadable, 'text'),
     ]).toEqual([undefined, undefined]);
   });
 });
 
 describe('typeChange when nothing changes', () => {
   it('offers neither the type a property has nor a change to a block that is out of date', () => {
-    const made = note('count: 12', 'number', '12', 'yaml', '12');
+    const made = note('count: 12');
+    const property = single(made, 'number', '12');
     const later = made.state.update({ changes: { from: 0, insert: 'x' } }).state;
-    expect([changed(made, 'number'), typeChange(later, made.block, made.property, 'text')]).toEqual([
+    expect([changed(made, property, 'number'), typeChange(later, made.block, property, 'text')]).toEqual([
       undefined,
       undefined,
     ]);

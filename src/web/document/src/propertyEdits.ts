@@ -79,7 +79,7 @@ export function valueChange(
 }
 
 /**
- * Tells whether a list can be written again whole: it is in brackets and each of its items is one value.
+ * Tells whether a list in brackets can be edited item by item: each of its items is one value.
  * @param list The list.
  * @returns Whether it can.
  */
@@ -88,8 +88,9 @@ export function isRewritable(list: ListPlace): boolean {
 }
 
 /**
- * Gets the change that removes one item from a list: its line, or the item from the brackets with the list written
- * again. Comments and line breaks inside brackets are not kept.
+ * Gets the change that removes one item from a list: in a list of lines its line; in brackets the item with the
+ * comma that parts it from the next, or from the one before when it is the last, or its whole line, with a comment on
+ * it, when it has a line of its own. Everything else in the brackets stays as written.
  * @param state The editor state.
  * @param block The block.
  * @param list The list.
@@ -111,12 +112,29 @@ export function removeItemChange(
     return item.entry === undefined ? undefined : deletion(block, item.entry);
   }
 
-  const kept = itemTexts(state, block, list)?.filter((_, position) => position !== index);
-  return kept === undefined ? undefined : bracketsChange(block, list, kept);
+  const values = valuesOf(block, list);
+  const value = values?.[index];
+  if (values === undefined || value === undefined) {
+    return undefined;
+  }
+
+  const own = ownLines(state, value);
+  const next = values[index + 1];
+  const previous = values[index - 1];
+  if (own !== undefined) {
+    return { from: own[0], to: own[1], insert: '' };
+  }
+
+  if (next !== undefined) {
+    return { from: value[0], to: next[0], insert: '' };
+  }
+
+  return { from: previous?.[1] ?? value[0], to: value[1], insert: '' };
 }
 
 /**
- * Gets the change that adds an item at the end of a list, written so it reads back as text.
+ * Gets the change that adds an item at the end of a list, written so it reads back as text: in brackets after the
+ * last item, on a line of its own like it when it has one.
  * @param state The editor state.
  * @param block The block.
  * @param list The list.
@@ -140,9 +158,14 @@ export function addItemChange(
     return at === undefined ? undefined : { from: block.start + at, insert: `${list.prefix}${yamlText(trimmed)}\n` };
   }
 
-  const items = itemTexts(state, block, list);
+  const values = valuesOf(block, list);
   const added = block.format === 'toml' ? tomlString(trimmed) : yamlFlowText(trimmed);
-  return items === undefined ? undefined : bracketsChange(block, list, [...items, added]);
+  if (values === undefined || list.range === undefined) {
+    return undefined;
+  }
+
+  const last = values[values.length - 1];
+  return last === undefined ? { from: block.start + list.range[0] + 1, insert: added } : appended(state, last, added);
 }
 
 /**
@@ -222,37 +245,61 @@ export function propertyKey(name: string, format: PropertyFormat): string {
 }
 
 /**
- * Reads each item of a list in brackets as it is written.
- * @param state The editor state.
+ * Gets where each item of a list in brackets is written, in the editor's text.
  * @param block The block.
  * @param list The list.
- * @returns The items' texts, or `undefined` when the list cannot be written again whole.
+ * @returns The items' ranges, or `undefined` when an item is only its source.
  */
-function itemTexts(state: EditorState, block: PropertiesBlock, list: ListPlace): string[] | undefined {
+function valuesOf(block: PropertiesBlock, list: ListPlace): Range[] | undefined {
   if (!isRewritable(list)) {
     return undefined;
   }
 
   return list.items.map((item) => {
     const value = item.value ?? [0, 0];
-    return state.sliceDoc(block.start + value[0], block.start + value[1]);
+    return [block.start + value[0], block.start + value[1]] as const;
   });
 }
 
 /**
- * Gets the change that writes a list in brackets again with the given items.
- * @param block The block.
- * @param list The list, in brackets.
- * @param items The items' texts, as written.
- * @returns The change.
+ * Gets an item's own lines in brackets written one item a line: from the start of its line to the end of its last,
+ * when nothing comes before it on its line and only a comma and a comment come after it.
+ * @param state The editor state.
+ * @param value The item's range in the editor's text.
+ * @returns The lines with their newline, or `undefined` when the item shares a line.
  */
-function bracketsChange(block: PropertiesBlock, list: ListPlace, items: readonly string[]): ChangeSpec | undefined {
-  const range = list.range;
-  if (range === undefined) {
+function ownLines(state: EditorState, value: Range): Range | undefined {
+  const first = state.doc.lineAt(value[0]);
+  const last = state.doc.lineAt(value[1]);
+  const before = state.sliceDoc(first.from, value[0]);
+  const after = state.sliceDoc(value[1], last.to);
+  if (/\S/.test(before) || !/^\s*,?\s*(?:#.*)?$/.test(after)) {
     return undefined;
   }
 
-  return { from: block.start + range[0], to: block.start + range[1], insert: `[${items.join(', ')}]` };
+  return [first.from, Math.min(last.to + 1, state.doc.length)];
+}
+
+/**
+ * Gets the change that adds an item after the last in brackets: after a comma on the same line, or on a line of its
+ * own with the last item's indent when that has one, with a comma after the last item if it has none and after the
+ * new one if the last had one.
+ * @param state The editor state.
+ * @param last The last item's range in the editor's text.
+ * @param added The new item, as written.
+ * @returns The change.
+ */
+function appended(state: EditorState, last: Range, added: string): ChangeSpec {
+  const own = ownLines(state, last);
+  if (own === undefined) {
+    return { from: last[1], insert: `, ${added}` };
+  }
+
+  const line = state.doc.lineAt(last[0]);
+  const indent = state.sliceDoc(line.from, last[0]);
+  const comma = /^\s*,/.test(state.sliceDoc(last[1], state.doc.lineAt(last[1]).to));
+  const item = { from: own[1], insert: `${indent}${added}${comma ? ',' : ''}\n` };
+  return comma ? item : [{ from: last[1], insert: ',' }, item];
 }
 
 /**

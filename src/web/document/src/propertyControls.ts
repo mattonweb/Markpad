@@ -5,9 +5,9 @@
 // The heading and a row the host did not place still show the source when clicked.
 import type { ChangeSpec } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { blockOf, editableClass, nameOf, offsetOf, openAfterRedraw, rangeOf } from './propertyBlock';
+import { blockOf, editableClass, nameOf, offsetOf, openAfterRedraw, rangeOf, shownOf } from './propertyBlock';
 import { addPropertyChange, removePropertyChange, renameChange } from './propertyEdits';
-import { itemTextsOf } from './propertyLists';
+import { itemTextsOf, listOf } from './propertyLists';
 import { type MenuEntry, menuClass, menuOf } from './propertyMenu';
 import { propertyKinds, type TypedProperty, typeChange } from './propertyTypes';
 import type { PropertyKind } from './propertyValues';
@@ -122,7 +122,7 @@ function typeEntries(view: EditorView, element: HTMLElement, section: HTMLElemen
       }
     };
     const own = kind === property?.kind;
-    return { label: kindLabels[kind], act: write, checked: own, disabled: change === undefined && !own };
+    return { label: kindLabels[kind], act: write, checked: own, disabled: change === undefined && !own, icon: kind };
   });
 }
 
@@ -133,19 +133,18 @@ function typeEntries(view: EditorView, element: HTMLElement, section: HTMLElemen
  */
 function typedPropertyOf(row: HTMLElement): TypedProperty | undefined {
   const name = rangeOf(row.dataset['nameRange']);
-  const entry = rangeOf(row.dataset['entryRange']);
   const kind = row.dataset['propertyKind'] ?? 'text';
-  if (name === undefined || entry === undefined || !propertyKinds.includes(kind as PropertyKind)) {
+  if (name === undefined || !propertyKinds.includes(kind as PropertyKind)) {
     return undefined;
   }
 
   return {
     kind: kind as PropertyKind,
     name,
-    entry,
     value: rangeOf(row.dataset['valueRange']),
     text: shownText(row),
     items: itemTextsOf(row),
+    list: listOf(row),
   };
 }
 
@@ -157,11 +156,11 @@ function typedPropertyOf(row: HTMLElement): TypedProperty | undefined {
 function shownText(row: HTMLElement): string {
   const cell = row.querySelector('td');
   const box = cell?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? null;
-  if (box !== null) {
-    return String(box.checked);
+  if (cell === null) {
+    return '';
   }
 
-  return cell?.querySelector('.markdown-properties-empty') === null ? (cell.textContent ?? '') : '';
+  return box === null ? shownOf(cell) : String(box.checked);
 }
 
 /**

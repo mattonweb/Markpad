@@ -2121,8 +2121,8 @@ and drops the edit while a newer map is on its way.
   hash of the front matter's text, which C# and the page compute the same way. Before each edit the page hashes
   the text at the range, measured from where the block is now; if it differs, as it does for the 80 ms after an edit
   or after typing in the source, the edit is dropped and the cell shows the old value.
-- **Not built:** list items, Add property, Remove and Rename (step C) and the type menu (step D). Tab does not move
-  from one value's box to the next.
+- **Not built:** list items, Add property, Remove and Rename (step C) and the type menu (step D). Tab between
+  boxes came later; see "After step D" below.
 - **Tested:** Vitest for the writer (plain and quoted YAML, TOML strings, numbers, dates and times, toggling,
   the hash against FNV-1a's known value) and for the change against an editor state (a value written in place, an
   empty value filled and a value emptied, an out-of-date block); a unit test pins the host's hash to the same value.
@@ -2145,7 +2145,8 @@ and drops the edit while a newer map is on its way.
   after the pills: Enter adds the item and opens the box again once the block is redrawn, so items can be typed one
   after another; Backspace in the empty box removes the last item; leaving the box with text adds it; Escape drops
   it. A new item in a list of lines goes on a line after the last, with the list's own prefix; in brackets the list
-  is written again. A list written again in brackets goes on one line and drops comments inside it. YAML items are
+  is written again. A list written again in brackets goes on one line and drops comments inside it (no longer so;
+  see "After step D" below). YAML items are
   written as values are (section "Step B"), and in brackets also quoted when they hold a comma, a bracket or a brace;
   TOML items are strings.
 - **Names.** A click on a name opens a box in its place; Enter or leaving it writes the new name, Escape puts it back,
@@ -2196,9 +2197,10 @@ and drops the edit while a newer map is on its way.
     writes it, and an empty list becomes an empty YAML value or a TOML `""`.
 
   A change between single values writes the value's range alone, as the value box does. A change to or from a list
-  writes the property's lines again, keeping the name as written, so a comment on those lines is dropped.
+  writes the property's lines again, keeping the name as written, so a comment on those lines is dropped (no longer
+  so; see "After step D" below).
 - **Not built:** Obsidian's types for a whole vault (`.obsidian/types.json`), so a type the value cannot show, such as
-  a number with no value, cannot be set; the types have no icons in the menu.
+  a number with no value, cannot be set. The menu's icons came later; see "After step D" below.
 - **Tested:** Vitest for each change (to and from text in YAML and TOML, unquoting, seconds added in TOML, types a
   value cannot hold, an empty value, to and from a list, a list of two, an item only its source can show, the
   property's own type, and an out-of-date block).
@@ -2207,6 +2209,45 @@ and drops the edit while a newer map is on its way.
   `false`, `draft: true` became `"true"`; a list of two and a nested mapping offered no type but their own. In TOML
   `count = 12` became `"12"`, a date in quotes became a date, the keyboard opened the submenu and made `count` a list
   (`["12"]`), choosing the own type closed the menu, and Ctrl+Z took the last change out. No page errors.
+
+**After step D: Tab, dates, comments and icons (2026-12-12).** Matt asked for the gaps left after step D to be
+closed before a release.
+
+- **Tab.** In a value's box, Tab and Shift+Tab write the value, as Enter does, and open the next or the previous
+  row's box; in a list's add box they add what is typed first. Tab reaches each single value but a checkbox, and each
+  list that takes items, whose add box opens; past the last or the first, focus goes back to the editor. When the box
+  wrote an edit, the next box opens once the new map has redrawn the block, as Enter's reopening does. A value that
+  is not one of its type keeps the box open, as Enter does.
+- **Dates.** The render package's `draw` now writes each date, and each date and time with no zone, with the
+  browser's date formatter (`dates.ts`), with the year in full and the hour as the locale writes it: `3/14/2026` and
+  `3/14/2026, 9:30 AM` in English (United States), `14/03/2026, 09:30` in English (United Kingdom). WebView2 takes its
+  locale from Windows' display language, so a regional format set apart from the language in Windows' settings is
+  not followed; Avalonia's WebView does not expose WebView2's script locale. The value as written stays in
+  `data-value` and in the tooltip, and Live Preview's boxes and type changes read it there. Read mode, Live Preview
+  and printing draw dates this way; exported HTML, which runs no `draw`, keeps them as written. A first try drew each
+  date as a read-only date field, which showed `03/14/2026` and made its row taller, and was dropped.
+- **Comments kept.** No edit writes a property's lines or a whole list again any more:
+  - removing an item in brackets takes the item and the comma that parts it from the next, or from the one before
+    when it is the last; an item on a line of its own goes with its line and a comment on it;
+  - adding an item in brackets puts it after the last, after a comma, or on a line of its own with the last item's
+    indent when that has one, adding a comma after the last item if it has none;
+  - a value made a list is written in the value's place, in brackets, or dashed on the next line in YAML, so a
+    comment after it follows the item;
+  - a list made a single value puts the value in the brackets' place, with any comments inside the brackets after
+    it; a dashed list's one item goes after the colon, and its line goes, with its comment moved after the value when
+    the key's line has none.
+- **Icons.** Each type in the menu shows the icon the block draws beside a name. `render.css` now sets each icon on
+  whatever carries `data-property-kind`, the row or the menu's item, rather than on rows alone.
+- **Tested:** Vitest for the date formatter in three locales and the values it leaves alone, and for each change
+  that keeps comments (an inline item removed last, items on lines of their own removed and added with and without a
+  trailing comma, a type change with a comment after the value, inside brackets and on a dashed item).
+- **Tried in the app** with the debug build isolated, on an invented note, with real mouse and key events through
+  CDP: dates showed `3/14/2026` and `3/14/2026, 9:30 AM`, matching Windows' `M/d/yyyy` and `h:mm tt` there, and the
+  date's box still opened on `2026-03-14`; Tab went from title to the date, the date and time, and the number, whose
+  new value was written as `count: 15 # rows`, then to the tags' add box after the redraw, and Shift+Tab went back;
+  removing `beets` and adding `leeks` in a list on several lines kept `# early`; removing `herbs` kept `# beds`; and
+  a dashed list with comments became `crops: carrots # sown in March`. The menu showed each type's icon. No page
+  errors.
 
 ## 13. Dependencies
 

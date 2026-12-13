@@ -26,6 +26,9 @@ export interface MenuEntry {
 
   /** Whether it deletes something, which draws it in red after a line. */
   readonly danger?: boolean;
+
+  /** The property type whose icon it shows before its label, as `data-property-kind` names one. */
+  readonly icon?: string;
 }
 
 /**
@@ -111,6 +114,14 @@ function itemOf(level: HTMLElement, entry: MenuEntry, choose: (act: () => void) 
   const item = document.createElement('button');
   item.type = 'button';
   item.textContent = entry.label;
+  if (entry.icon !== undefined) {
+    const icon = document.createElement('span');
+    icon.className = 'markpad-property-menu-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    item.dataset['propertyKind'] = entry.icon;
+    item.prepend(icon);
+  }
+
   item.disabled = entry.disabled === true;
   item.setAttribute('role', entry.checked === undefined ? 'menuitem' : 'menuitemradio');
   if (entry.checked !== undefined) {
