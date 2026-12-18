@@ -9,6 +9,7 @@ using System.Text.Json;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
+using Markpad.Adapter.Spelling.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
@@ -34,6 +35,7 @@ internal static class HostMessageWriter
             writer.WriteString("type", "preferences");
             writer.WriteBoolean("lineNumbers", settings.LineNumbers);
             writer.WriteBoolean("wordWrap", settings.WordWrap);
+            writer.WriteBoolean("spellCheck", settings.CheckSpelling && OperatingSystem.IsWindows());
             writer.WriteString("fontFamily", settings.EditorFontFamily.Value);
             writer.WriteNumber("fontSize", settings.EditorFontSize.Pixels);
         });
@@ -174,6 +176,53 @@ internal static class HostMessageWriter
             writer.WriteString("title", preview?.Title ?? string.Empty);
             writer.WriteString("anchor", preview?.Anchor?.Value ?? string.Empty);
             writer.WriteString("body", preview?.Body.Value ?? string.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Writes the answer to a request for a word's spelling advice: whether it is misspelled, and the words suggested
+    /// instead, best first (PRD EDIT-15).
+    /// </summary>
+    /// <param name="request">The request answered.</param>
+    /// <param name="advice">The advice.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string Spelling(SpellingRequest request, SpellingAdvice advice)
+    {
+        ArgumentNullException.ThrowIfNull(advice);
+        return Script(writer =>
+        {
+            writer.WriteString("type", "spelling");
+            writer.WriteNumber("request", request.Value);
+            writer.WriteBoolean("misspelled", advice.Misspelled);
+            writer.WriteStartArray("suggestions");
+            foreach (SpelledWord suggestion in advice.Suggestions)
+            {
+                writer.WriteStringValue(suggestion.Value);
+            }
+
+            writer.WriteEndArray();
+        });
+    }
+
+    /// <summary>
+    /// Writes the answer to a request to check the words in view: those that are misspelled, which the page underlines.
+    /// </summary>
+    /// <param name="request">The request answered.</param>
+    /// <param name="misspelled">The misspelled words.</param>
+    /// <returns>The script that delivers the message.</returns>
+    public static string MisspelledWords(SpellingRequest request, ImmutableArray<SpelledWord> misspelled)
+    {
+        return Script(writer =>
+        {
+            writer.WriteString("type", "misspelledWords");
+            writer.WriteNumber("request", request.Value);
+            writer.WriteStartArray("words");
+            foreach (SpelledWord word in misspelled)
+            {
+                writer.WriteStringValue(word.Value);
+            }
+
+            writer.WriteEndArray();
         });
     }
 

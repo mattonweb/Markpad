@@ -245,6 +245,19 @@ body {
   text-decoration: underline;
 }
 
+/* A word the spell checker calls misspelled (PRD EDIT-15). */
+.cm-misspelled {
+  text-decoration: underline wavy #d1242f;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .cm-misspelled {
+    text-decoration-color: #ff8182;
+  }
+}
+
 /* A wikilink whose note does not exist yet reads as faded, as in Obsidian (PRD OBS-1). */
 .cm-lp-unresolved {
   color: var(--fgColor-accent, #0969da);

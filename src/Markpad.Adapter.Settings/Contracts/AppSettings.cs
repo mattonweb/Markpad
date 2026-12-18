@@ -21,6 +21,7 @@ public sealed record AppSettings
         EditorFontSize = EditorFontSize.Default,
         LineNumbers = true,
         WordWrap = true,
+        CheckSpelling = true,
         PreviewSizeThreshold = PreviewSizeThreshold.Default,
         CheckForUpdates = true,
         PdfPaper = PdfPaper.Automatic,
@@ -76,6 +77,12 @@ public sealed record AppSettings
     /// Gets a value indicating whether the editor wraps long lines (PRD EDIT-3).
     /// </summary>
     required public bool WordWrap { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether Live Preview and Source modes underline misspelled words and the right-click
+    /// menu suggests others (PRD EDIT-15).
+    /// </summary>
+    required public bool CheckSpelling { get; init; }
 
     /// <summary>
     /// Gets the longest text Live Preview shows (PRD QUAL-2).

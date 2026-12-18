@@ -349,6 +349,7 @@ public sealed class SettingsStoreTests
             EditorFontSize = settings.EditorFontSize,
             LineNumbers = settings.LineNumbers,
             WordWrap = settings.WordWrap,
+            CheckSpelling = settings.CheckSpelling,
             PreviewSizeThreshold = settings.PreviewSizeThreshold,
             CheckForUpdates = settings.CheckForUpdates,
             PdfPaper = settings.PdfPaper,

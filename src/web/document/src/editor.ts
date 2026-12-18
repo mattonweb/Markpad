@@ -78,7 +78,7 @@ export class EditorTabs {
   private settleTimer: number | undefined;
   private reportedBlock: string | undefined;
   private readonly markdownTools = [
-    formatBindings(() => this.forShown((tabId) => this.host.sendPickImage(tabId))),
+    formatBindings(() => this.forShown((tabId) => this.host.sendPickImage(tabId)), () => this.host),
     imageInput(
       (image) => this.forShown((tabId) => this.host.sendImage(tabId, image)),
       (files) => this.current !== undefined && this.host.sendFiles(this.current, files),

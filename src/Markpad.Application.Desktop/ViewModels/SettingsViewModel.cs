@@ -33,6 +33,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         this.AllowRemoteImages = settings.AllowRemoteImages;
         this.LineNumbers = settings.LineNumbers;
         this.WordWrap = settings.WordWrap;
+        this.CheckSpelling = settings.CheckSpelling;
         this.FontFamily = settings.EditorFontFamily.Value;
         this.FontSize = settings.EditorFontSize.Pixels;
         this.AttachmentFolder = settings.AttachmentFolder.Value.Replace('\\', '/');
@@ -86,6 +87,17 @@ internal sealed partial class SettingsViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial bool WordWrap { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the editor checks spelling.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CheckSpelling { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether Markpad can check spelling here: on Windows, whose spell checker it uses.
+    /// </summary>
+    public bool SpellingAvailable { get; } = OperatingSystem.IsWindows();
 
     /// <summary>
     /// Gets or sets the editor's font list, or an empty string for its own font.
@@ -185,6 +197,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
             EditorFontSize = new EditorFontSize(WholeSize(this.FontSize)),
             LineNumbers = this.LineNumbers,
             WordWrap = this.WordWrap,
+            CheckSpelling = this.CheckSpelling,
             PreviewSizeThreshold = this._original.PreviewSizeThreshold,
             CheckForUpdates = this.CheckForUpdates,
             PdfPaper = Enum.IsDefined(paper) ? paper : this._original.PdfPaper,

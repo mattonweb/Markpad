@@ -5,6 +5,7 @@ using System.Collections.Immutable;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Spelling.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Orchestrator.Workspace.Contracts;
 
@@ -71,6 +72,22 @@ internal interface IDocumentPage
     /// <param name="preview">The preview, or <see langword="null"/> when the link has none.</param>
     /// <returns>A task that completes when the page has it.</returns>
     Task ShowLinkPreviewAsync(PreviewRequest request, LinkPreview? preview);
+
+    /// <summary>
+    /// Answers the page's request for a word's spelling advice.
+    /// </summary>
+    /// <param name="request">The request answered.</param>
+    /// <param name="advice">The advice.</param>
+    /// <returns>A task that completes when the page has it.</returns>
+    Task ShowSpellingAsync(SpellingRequest request, SpellingAdvice advice);
+
+    /// <summary>
+    /// Answers the page's request to check the words in view.
+    /// </summary>
+    /// <param name="request">The request answered.</param>
+    /// <param name="misspelled">The words that are misspelled.</param>
+    /// <returns>A task that completes when the page has it.</returns>
+    Task ShowMisspelledAsync(SpellingRequest request, ImmutableArray<SpelledWord> misspelled);
 
     /// <summary>
     /// Hands the page a tab's whole text, for a tab it does not hold yet or one whose text the host replaced.

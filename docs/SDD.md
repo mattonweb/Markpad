@@ -66,8 +66,9 @@ by the milestone that first needs it (section 12), never ahead of it.
 | `Markpad.Adapter.Markdown` | Adapter | Markdown to HTML and to Live Preview maps: the Markdig pipeline, Obsidian extensions, sanitizing, link and image resolution, reading the images a rendered document references, outline extraction, and the render assets (stylesheets and drawing scripts). |
 | `Markpad.Adapter.Documents` | Adapter | Text files on disk: the size limit and text check, reading with encoding and line-ending detection, applying text changes while keeping each line's ending, atomic saving, watching for external changes, writing attachments, and the session store. |
 | `Markpad.Adapter.Settings` | Adapter | `settings.json` with per-key validation, plus app state such as recent files and window positions. |
-| `Markpad.Adapter.Shell` | Adapter | Windows shell integration: per-user handler registration, the default-apps page, restart registration, and the named pipe that forwards a file path to the running instance. The only project with Windows-only code. |
+| `Markpad.Adapter.Shell` | Adapter | Windows shell integration: per-user handler registration, the default-apps page, restart registration, and the named pipe that forwards a file path to the running instance. Windows-only, as is the checker in `Markpad.Adapter.Spelling`. |
 | `Markpad.Adapter.Updates` | Adapter | Updates through Velopack: checking the repository's GitHub releases, downloading a newer one, and having it installed when Markpad quits. |
+| `Markpad.Adapter.Spelling` | Adapter | Windows' spell checker, through COM: whether words are misspelled, the words to write instead, and adding a word to the user's dictionary. Added for spell checking (section 12.31). |
 | `Markpad.Adapter.Logging` | Adapter | The log: a `Microsoft.Extensions.Logging` provider that writes rolling files in `Logs`, kept to a fixed size, with the home folder written as `~`. Added after milestone 9 (section 12.12). |
 | `Markpad.Orchestrator.Workspace` | Orchestrator | The open tabs and their document sessions across adapters: open, the edited text and its version, modified state, save (and recent files), external-change decisions, writing and restoring the session, pasted and dropped images, closing a tab. |
 | `Markpad.Orchestrator.Export` | Orchestrator | Export to HTML, as one file or a file beside a folder, with images embedded or copied, written atomically. References no UI assembly. |
@@ -82,6 +83,7 @@ Application.Desktop
   ├──> Adapter.Settings          (settings window)
   ├──> Adapter.Shell             (startup, registration commands)
   ├──> Adapter.Updates           (update checks, installing at quit)
+  ├──> Adapter.Spelling          (spell checking, Windows only)
   └──> Adapter.Logging           (registered first; every class logs through ILogger<T>)
 ```
 
@@ -2248,6 +2250,56 @@ closed before a release.
   removing `beets` and adding `leeks` in a list on several lines kept `# early`; removing `herbs` kept `# beds`; and
   a dashed list with comments became `crops: carrots # sown in March`. The menu showed each type's icon. No page
   errors.
+
+### 12.31 Spell checking in Live Preview and Source
+
+Matt asked for spell checking on 2026-12-18: misspelled words underlined in red, with suggestions in Markpad's own
+right-click menu, which he chose over WebView2's own menu. Section 5 of the PRD had left spell check out of phase 1;
+it is now PRD EDIT-15.
+
+- **What WebView2 offers, and why it is not used.** A trial in the debug build turned on the browser's checking by
+  setting `spellcheck` on CodeMirror's editing element. WebView2 underlines with Windows' spell checker, but only
+  the words typed after the page loads: a document opened with mistakes shows none until each line is edited. Its
+  right-click data (`ContextMenuRequested`) gave the suggestions as items with blank labels and no Add to
+  dictionary, so Markpad's menu could not show them. The browser's checking stays off, as CodeMirror sets it.
+- **`Markpad.Adapter.Spelling`**, a new adapter, checks words with the same checker, through COM:
+  `ISpellCheckerFactory`, then `ISpellChecker.Check` to tell whether a word has an error, `Suggest` for the words to
+  write instead, and `Add`, which puts a word in the user's dictionary for the language, shared with every program
+  that uses Windows' checker. `Suggest` alone does not tell a correct word from a misspelled one: it answered
+  `garden` as it answered `recieve`. Only `WindowsSpelling`, its COM interfaces and `AddSpellingAdapter` are
+  Windows-only; the contracts (`ISpelling`, `SpelledWord`, `SpellingAdvice`, `LanguageTag`) are plain data, so the
+  Application's bridge types compile for Linux too. The language is Windows' display language
+  (`CultureInfo.CurrentUICulture`), which WebView2 also uses. When Windows has no checker for it, every word is
+  correct and nothing is underlined.
+- **Underlines are Markpad's own.** A view plugin in `spelling.ts` collects the words in view that it has not asked
+  about, 300 ms after typing or scrolling stops, and sends them in one `checkWords` message; the host answers with
+  the misspelled ones (`misspelledWords`), which the page keeps for every tab and underlines with a red wavy line
+  (`.cm-misspelled`). The word being typed at the cursor is not underlined until the cursor leaves it.
+- **Which words.** `spellingWords.ts` splits words as a browser does: letters, with apostrophes inside them; a word
+  beside a digit or an underscore is left out. Nothing that is not prose is checked: code and code blocks, URLs and
+  autolinks, HTML, link labels, front matter at the top between `---` or `+++` lines, wikilinks and embeds, math,
+  tags, block identifiers and bare web addresses.
+- **The menu.** A right-click on a word that spelling covers asks the host (`checkWord`) whether it is misspelled
+  and what to write instead; the answer comes at once, and the menu opens after it, or after a second without one.
+  For a misspelled word, up to five suggestions and Add to dictionary head the menu. Choosing a suggestion replaces
+  the word, if it is still there, and leaves the cursor after it.
+- **The setting.** `checkSpelling` in `settings.json`, on by default, with "Check spelling, in Live Preview and
+  Source" in the settings window. The preferences message carries it as `spellCheck`, false on Linux, where the
+  settings window hides the box. Plain text, YAML and TOML are never checked: a plain-text tab is as often a log or a
+  data file as prose.
+- **Left out:** Linux (WebKitGTK has no checker Markpad reaches), choosing a language other than Windows' display
+  language, Ignore once, and checking Read mode, which is a view.
+- **Tested:** unit tests for the contracts' values, the three spelling messages each way, and `SpellingAdviser`;
+  integration tests against Windows' own checker (`recieve` misspelled with `receive` suggested, `garden` correct,
+  and no checker for an unknown language); Vitest for the words covered and left out, the ranges not checked,
+  the request numbering and its time limit, and the setting in each mode. Add is not run by the tests, since it
+  changes the dictionary of the account that runs them.
+- **Tried in the app** with the debug build isolated, on an invented note: `sentense` and `mispeled` were underlined
+  as the note opened, while the misspelled words in inline code, a code block, a URL, a wikilink, a tag and front
+  matter were not; a right-click with the real mouse on `sentense` put `sentence` and Add to dictionary at the top
+  of the menu, and choosing it replaced the word; on `mispeled` it offered `misspelled` and `misplead`, and after
+  choosing, typing went after the word; words typed then were underlined once the cursor left them. Add to dictionary
+  was not tried, as it would change Matt's own dictionary.
 
 ## 13. Dependencies
 

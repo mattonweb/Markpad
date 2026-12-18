@@ -1,23 +1,30 @@
-// The user's editor settings that the editor applies itself: line numbers and wrapping. Each sits in a compartment
-// of every tab's state, so a change reaches every tab without rebuilding it. The font comes through the style sheet.
+// The user's editor settings that the editor applies itself: line numbers, wrapping and spell checking. Each sits
+// in a compartment of every tab's state, so a change reaches every tab without rebuilding it. The font comes through
+// the style sheet.
 import { Compartment, type Extension, type StateEffect } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
 import type { TabMode } from './bridge';
+import { spellChecking } from './spelling';
 
 /** The user's editor settings that the editor itself applies. */
 export interface EditorPreferences {
   readonly lineNumbers: boolean;
   readonly wordWrap: boolean;
+  readonly spellCheck: boolean;
 }
 
-/** The settings until the host sends its own: both on, as Markpad's defaults are. */
-export const defaultPreferences: EditorPreferences = { lineNumbers: true, wordWrap: true };
+/** The settings until the host sends its own: line numbers and wrapping on, as Markpad's defaults are, and spelling
+ * off until the host says its checker is there. */
+export const defaultPreferences: EditorPreferences = { lineNumbers: true, wordWrap: true, spellCheck: false };
 
 /** Line numbers, when the settings show them. Live Preview's style sheet hides them (PRD LIVE-6). */
 const gutter = new Compartment();
 
 /** Wrapping long lines, when the settings wrap them. Live Preview always wraps, as the rendered view does. */
 const wrapping = new Compartment();
+
+/** Spell checking, in Live Preview and Source when the settings check spelling (PRD EDIT-15). */
+const spelling = new Compartment();
 
 /**
  * Gets the line numbers, when the settings show them.
@@ -39,13 +46,27 @@ function wrappingFor(preferences: EditorPreferences, mode: TabMode): Extension {
 }
 
 /**
+ * Gets spell checking for a mode: in Live Preview and Source, which hold prose, when the settings check spelling.
+ * @param preferences The settings.
+ * @param mode The tab's mode.
+ * @returns The extension, or nothing.
+ */
+function spellingFor(preferences: EditorPreferences, mode: TabMode): Extension {
+  return preferences.spellCheck && (mode === 'livePreview' || mode === 'source') ? spellChecking() : [];
+}
+
+/**
  * Gets the extensions a new tab's state starts with.
  * @param preferences The settings.
  * @param mode The tab's mode.
  * @returns The compartments, filled.
  */
 export function preferenceExtensions(preferences: EditorPreferences, mode: TabMode): Extension[] {
-  return [gutter.of(gutterFor(preferences)), wrapping.of(wrappingFor(preferences, mode))];
+  return [
+    gutter.of(gutterFor(preferences)),
+    wrapping.of(wrappingFor(preferences, mode)),
+    spelling.of(spellingFor(preferences, mode)),
+  ];
 }
 
 /**
@@ -55,5 +76,9 @@ export function preferenceExtensions(preferences: EditorPreferences, mode: TabMo
  * @returns The effects.
  */
 export function preferenceEffects(preferences: EditorPreferences, mode: TabMode): StateEffect<unknown>[] {
-  return [gutter.reconfigure(gutterFor(preferences)), wrapping.reconfigure(wrappingFor(preferences, mode))];
+  return [
+    gutter.reconfigure(gutterFor(preferences)),
+    wrapping.reconfigure(wrappingFor(preferences, mode)),
+    spelling.reconfigure(spellingFor(preferences, mode)),
+  ];
 }

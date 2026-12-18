@@ -16,6 +16,9 @@ using Markpad.Adapter.Settings.Contracts;
 using Markpad.Adapter.Shell;
 using Markpad.Adapter.Shell.Configuration;
 using Markpad.Adapter.Shell.Contracts;
+using Markpad.Adapter.Spelling;
+using Markpad.Adapter.Spelling.Configuration;
+using Markpad.Adapter.Spelling.Contracts;
 using Markpad.Adapter.Updates;
 using Markpad.Adapter.Updates.Configuration;
 using Markpad.Application.Desktop.Pages;
@@ -67,6 +70,7 @@ internal static class Composition
                 InstanceName = new InstanceName(InstanceName),
                 Executable = new ExecutablePath(program),
             });
+            services.AddSpellingAdapter(new SpellingOptions { Language = SpellingLanguage() });
         }
 
         services.AddSingleton<DocumentRenderer>();
@@ -126,6 +130,17 @@ internal static class Composition
         services.AddSettingsAdapter(CreateSettingsOptions());
         using ServiceProvider provider = services.BuildServiceProvider();
         return provider.GetRequiredService<ISettingsStore>().Load().Settings.RestoreSession;
+    }
+
+    /// <summary>
+    /// Gets the language words are checked in: Windows' display language, which WebView2 underlines words in too, or
+    /// US English when the system names none.
+    /// </summary>
+    /// <returns>The language.</returns>
+    private static LanguageTag SpellingLanguage()
+    {
+        string name = CultureInfo.CurrentUICulture.Name;
+        return new LanguageTag(name.Length == 0 ? "en-US" : name);
     }
 
     /// <summary>

@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
+using Markpad.Adapter.Spelling.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.ViewModels;
@@ -218,6 +219,18 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     public async Task ShowLinkPreviewAsync(PreviewRequest request, LinkPreview? preview)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.LinkPreview(request, preview)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task ShowSpellingAsync(SpellingRequest request, SpellingAdvice advice)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.Spelling(request, advice)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task ShowMisspelledAsync(SpellingRequest request, ImmutableArray<SpelledWord> misspelled)
+    {
+        await this.RunWhenReadyAsync(HostMessageWriter.MisspelledWords(request, misspelled)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>

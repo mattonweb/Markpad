@@ -38,6 +38,28 @@ export interface PreviewLinkMessage {
   readonly request: number;
 }
 
+/** The user right-clicked a word the editor checks: asks whether it is misspelled (PRD EDIT-15). */
+export interface CheckWordMessage {
+  readonly type: 'checkWord';
+  readonly word: string;
+  /** The request's number, which the answer carries. */
+  readonly request: number;
+}
+
+/** Asks which of the words in view are misspelled, each sent once, so the editor can underline them. */
+export interface CheckWordsMessage {
+  readonly type: 'checkWords';
+  readonly words: readonly string[];
+  /** The request's number, which the answer carries. */
+  readonly request: number;
+}
+
+/** The user chose Add to dictionary for a misspelled word in the right-click menu. */
+export interface AddWordMessage {
+  readonly type: 'addWord';
+  readonly word: string;
+}
+
 /** The source offsets of the first and last blocks in view, after the view settles. */
 export interface VisibleRangeMessage {
   readonly type: 'visibleRange';
@@ -182,6 +204,9 @@ export type PageMessage =
   | ReadyMessage
   | LinkActivatedMessage
   | PreviewLinkMessage
+  | CheckWordMessage
+  | CheckWordsMessage
+  | AddWordMessage
   | VisibleRangeMessage
   | ShortcutMessage
   | ChangesMessage
@@ -216,6 +241,21 @@ export interface LinkPreviewMessage {
   readonly title: string;
   readonly anchor: string;
   readonly body: string;
+}
+
+/** The answer to `checkWord`: whether the word is misspelled, and the words to write instead, best first. */
+export interface SpellingMessage {
+  readonly type: 'spelling';
+  readonly request: number;
+  readonly misspelled: boolean;
+  readonly suggestions: readonly string[];
+}
+
+/** The answer to `checkWords`: the words that are misspelled. */
+export interface MisspelledWordsMessage {
+  readonly type: 'misspelledWords';
+  readonly request: number;
+  readonly words: readonly string[];
 }
 
 /**
@@ -341,6 +381,9 @@ export interface PreferencesMessage {
   readonly lineNumbers: boolean;
   readonly wordWrap: boolean;
 
+  /** Whether Live Preview and Source check spelling: the setting, and false where Windows' checker is missing. */
+  readonly spellCheck: boolean;
+
   /** A CSS font list for Source and plain text, or an empty string for the page's own. */
   readonly fontFamily: string;
 
@@ -388,6 +431,8 @@ export type HostMessage =
   | ZoomMessage
   | RenderedMessage
   | LinkPreviewMessage
+  | SpellingMessage
+  | MisspelledWordsMessage
   | CtrlMessage
   | RevealMessage
   | LoadMessage

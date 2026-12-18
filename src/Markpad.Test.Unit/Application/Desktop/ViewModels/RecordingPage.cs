@@ -6,6 +6,7 @@ using System.Collections.Immutable;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Spelling.Contracts;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Orchestrator.Workspace.Contracts;
@@ -53,6 +54,16 @@ internal sealed class RecordingPage : IDocumentPage
     /// Gets the answers to requests for link previews, in order.
     /// </summary>
     public List<(PreviewRequest Request, LinkPreview? Preview)> Previews { get; } = [];
+
+    /// <summary>
+    /// Gets the answers to requests for spelling advice, in order.
+    /// </summary>
+    public List<(SpellingRequest Request, SpellingAdvice Advice)> Spellings { get; } = [];
+
+    /// <summary>
+    /// Gets the answers to requests to check the words in view, in order.
+    /// </summary>
+    public List<(SpellingRequest Request, ImmutableArray<SpelledWord> Misspelled)> Misspellings { get; } = [];
 
     /// <summary>
     /// Gets the syntax problems sent, with their tabs and versions, in order.
@@ -106,6 +117,20 @@ internal sealed class RecordingPage : IDocumentPage
     public Task ShowLinkPreviewAsync(PreviewRequest request, LinkPreview? preview)
     {
         this.Previews.Add((request, preview));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task ShowSpellingAsync(SpellingRequest request, SpellingAdvice advice)
+    {
+        this.Spellings.Add((request, advice));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task ShowMisspelledAsync(SpellingRequest request, ImmutableArray<SpelledWord> misspelled)
+    {
+        this.Misspellings.Add((request, misspelled));
         return Task.CompletedTask;
     }
 

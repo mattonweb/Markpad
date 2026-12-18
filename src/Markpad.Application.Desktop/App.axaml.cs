@@ -13,6 +13,7 @@ using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
 using Markpad.Adapter.Shell.Contracts;
+using Markpad.Adapter.Spelling.Contracts;
 using Markpad.Adapter.Updates.Contracts;
 using Markpad.Application.Desktop.Pages;
 using Markpad.Application.Desktop.Services;
@@ -280,6 +281,7 @@ internal sealed partial class App : Avalonia.Application
                 services.GetRequiredService<IOpenDialog>(),
                 services.GetRequiredService<ISaveDialog>());
             JoinWindows(services, started, window, viewModel);
+            _ = new SpellingAdviser(window.Page, services.GetRequiredService<ISpelling>());
         }
 
         KeepUpdated(services.GetRequiredService<IAppUpdates>(), viewModel.Menu.Updates, desktop);

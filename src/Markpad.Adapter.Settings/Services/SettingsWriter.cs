@@ -68,6 +68,7 @@ internal static class SettingsWriter
             static size => size.Pixels);
         Put(file, SettingKeys.LineNumbers, settings.LineNumbers, fallback.LineNumbers, Flag);
         Put(file, SettingKeys.WordWrap, settings.WordWrap, fallback.WordWrap, Flag);
+        Put(file, SettingKeys.CheckSpelling, settings.CheckSpelling, fallback.CheckSpelling, Flag);
         Put(
             file,
             SettingKeys.PreviewSizeThreshold,

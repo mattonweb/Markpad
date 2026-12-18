@@ -5,6 +5,8 @@ import { EditorView, keymap } from '@codemirror/view';
 import { format, type FormatCommand, type TableSize } from './formatting';
 import { markerInput } from './markers';
 import { type MenuItem, openMenu } from './menu';
+import { spellChecked, spellingItems, type SpellingHost, spellingSource } from './spelling';
+import { wordToCheck } from './spellingWords';
 import { inTable, tableCommand, type TableCommand } from './tables';
 
 /**
@@ -170,20 +172,43 @@ function placeCursor(event: MouseEvent, view: EditorView): void {
 }
 
 /**
+ * Opens the right-click menu. On a misspelled word, when the editor checks spelling, the host's suggestions and Add to
+ * dictionary head it (PRD EDIT-15); the menu waits for the host's answer, which comes at once.
+ * @param event The right-click.
+ * @param view The editor.
+ * @param items The menu's own items.
+ * @param spelling Answers for the word and adds it to the dictionary.
+ */
+function openEditorMenu(event: MouseEvent, view: EditorView, items: MenuItem[], spelling: SpellingHost): void {
+  const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
+  const target = position !== null && view.state.facet(spellChecked) ? wordToCheck(view.state, position) : undefined;
+  if (target === undefined) {
+    openMenu(event, items);
+    return;
+  }
+
+  void spelling.adviseSpelling(target.word).then((answer) => {
+    openMenu(event, [...spellingItems(view, target, answer, spelling), ...items]);
+  });
+}
+
+/**
  * Gets the formatting and table shortcuts, the right-click menu and the markers that wrap a selection, in Live
  * Preview and Source modes (PRD LIVE-7, EDIT-12).
  * The shortcuts come before CodeMirror's own keys, whose Ctrl+I would otherwise select the enclosing syntax and whose
  * Tab would indent.
  * @param pickImage Asks the host for an image to insert, for the menu's Image item.
+ * @param spelling Gets what checks words, answers for a misspelled one and adds it to the dictionary.
  * @returns The extension.
  */
-export function formatBindings(pickImage: () => void): Extension {
+export function formatBindings(pickImage: () => void, spelling: () => SpellingHost): Extension {
   const formatMenu = EditorView.domEventHandlers({
     contextmenu: (event, view) => {
+      event.preventDefault();
       placeCursor(event, view);
-      openMenu(event, menuItems(view, pickImage));
+      openEditorMenu(event, view, menuItems(view, pickImage), spelling());
       return true;
     },
   });
-  return [Prec.high(formatKeymap), Prec.high(tableKeymap), formatMenu, markerInput()];
+  return [Prec.high(formatKeymap), Prec.high(tableKeymap), formatMenu, markerInput(), spellingSource.of(spelling)];
 }

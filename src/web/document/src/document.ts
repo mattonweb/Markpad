@@ -28,6 +28,7 @@ import { type DiagramFormat, showDiagram } from './diagramFiles';
 import { reportErrors } from './errors';
 import { copyDocument, copySelections } from './richtext';
 import { sendShortcuts } from './shortcuts';
+import { HostRequests, type SpellingAnswer } from './spelling';
 import { Viewer } from './viewer';
 import './document.css';
 
@@ -96,6 +97,18 @@ function sendFiles(tabId: TabId, files: readonly File[]): boolean {
 const viewer = new Viewer();
 const headings = new TabHeadings();
 const emoji = new EmojiShortcodes();
+/** The page's requests for spelling advice on a right-clicked word, which the host answers at once. */
+const advice = new HostRequests<string, SpellingAnswer>(
+  (request, word) => send({ type: 'checkWord', request, word }),
+  1000,
+);
+
+/** The page's requests to check the words in view, which the host may take longer over for many words. */
+const checks = new HostRequests<readonly string[], readonly string[]>(
+  (request, words) => send({ type: 'checkWords', request, words }),
+  10_000,
+);
+
 const editors = new EditorTabs(editorElement, {
   sendChanges: (tabId, baseVersion, version, changes) =>
     send({ type: 'changes', tabId, baseVersion, version, changes }),
@@ -108,6 +121,9 @@ const editors = new EditorTabs(editorElement, {
   sendBlock: (tabId, heading, formats) => send({ type: 'block', tabId, heading, formats }),
   sendStatus: (tabId, status) => send({ type: 'selection', tabId, ...status }),
   sendPaste: (tabId, html, text) => send({ type: 'paste', tabId, html, text }),
+  checkWords: (words) => checks.ask(words),
+  adviseSpelling: (word) => advice.ask(word),
+  addWord: (word) => send({ type: 'addWord', word }),
   headingsOf: (tabId) => headings.of(tabId),
   emojiOptions: () => emoji.all(),
   languageOptions: () =>
@@ -145,6 +161,12 @@ function receive(message: HostMessage): void {
       break;
     case 'zoom':
       document.documentElement.style.setProperty('--markpad-zoom', String(message.percent / 100));
+      break;
+    case 'spelling':
+      advice.answer(message.request, message);
+      break;
+    case 'misspelledWords':
+      checks.answer(message.request, message.words);
       break;
     case 'linkPreview':
     case 'ctrl':
@@ -240,7 +262,7 @@ function prefer(message: PreferencesMessage): void {
   }
 
   style.setProperty('--editor-font-size', `${message.fontSize}px`);
-  editors.prefer({ lineNumbers: message.lineNumbers, wordWrap: message.wordWrap });
+  editors.prefer({ lineNumbers: message.lineNumbers, wordWrap: message.wordWrap, spellCheck: message.spellCheck });
 }
 
 /**

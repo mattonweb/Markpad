@@ -5,10 +5,11 @@ import type { ActiveFormat } from './formatting';
 import type { Heading } from './headings';
 import type { PageImage } from './images';
 import type { PreviewHost } from './preview';
+import type { SpellingHost } from './spelling';
 import type { TextStatus } from './status';
 
 /** What the editor tells the host, and what Live Preview asks of the page. */
-export interface EditorHost extends PreviewHost {
+export interface EditorHost extends PreviewHost, SpellingHost {
   /** Sends one batch of edits, made against `baseVersion`. */
   sendChanges(tabId: TabId, baseVersion: number, version: number, changes: WireChange[]): void;
 

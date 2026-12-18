@@ -63,6 +63,11 @@
       "type": "boolean",
       "default": true
     },
+    "checkSpelling": {
+      "description": "Underline misspelled words in Live Preview and Source modes, and suggest others in the right-click menu. Windows only, in Windows' display language.",
+      "type": "boolean",
+      "default": true
+    },
     "previewSizeThreshold": {
       "description": "The longest Markdown text, in characters, that Live Preview shows. A longer one shows as Source.",
       "type": "integer",

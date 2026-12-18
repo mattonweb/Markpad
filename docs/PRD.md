@@ -107,8 +107,8 @@ These settle disagreements about scope. A feature request that conflicts with on
 - **Split views.** A tab shows one view of its document: Source mode shows the source alone, never with a rendered
   view beside it, and the window never splits into panes (Matt, 2026-12-09).
 - **Paid features and licensing.** A paid edition may come later; nothing in phase 1 depends on it.
-- **Vim key bindings, spell check, localization.** English only in phase 1, with user-facing strings kept in
-  resources so translation is possible later.
+- **Vim key bindings, localization.** English only in phase 1, with user-facing strings kept in resources so
+  translation is possible later. (Spell check was here until 2026-12-18, when Matt asked for it: EDIT-15.)
 
 ## 6. Requirements
 
@@ -226,6 +226,7 @@ Source.
 | EDIT-12 | Should | Typing `*`, `_`, `` ` ``, `~` or `=` while text is selected wraps the selection in that character and keeps it selected, so typing it twice gives `**bold**`, `~~struck~~` or `==highlighted==`. Inside code, or with nothing selected, the character is typed as usual. Live Preview and Source modes. |
 | EDIT-13 | Should | Typing a colon and two characters of an emoji shortcode, as `:seed`, lists the shortcodes that match with their emoji, in Live Preview and Source mode; choosing one writes the whole shortcode, as `:seedling:`. The list is the renderer's own, so every suggestion renders as its emoji. A colon after a word or a digit, as in `10:30`, and a colon in code suggest nothing. |
 | EDIT-14 | Should | Typing a language after the fence that opens a code block, as ```` ```py ````, lists the languages whose names start with it, each with its own name, in Live Preview and Source mode; choosing one writes it. The list is the languages Read mode highlights or draws, aliases included. A closing fence, and a fence with nothing typed after it, list nothing, so Enter after ```` ``` ```` starts the block's first line. |
+| EDIT-15 | Should | Spell checking in Live Preview and Source mode, on Windows, in Windows' display language: misspelled words in prose are underlined in red as a document opens and as it is edited, but never code, addresses, front matter or Obsidian's syntax. A right-click on a misspelled word puts up to five suggestions and Add to dictionary at the top of the right-click menu. A setting turns it off. Added 2026-12-18. |
 
 ### 6.6 Plain text
 

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
+using Markpad.Adapter.Spelling.Contracts;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
@@ -119,6 +120,16 @@ internal static class PageMessageReader
                     Address = new LinkAddress(ReadString(message, "href")),
                     Request = new PreviewRequest(message.GetProperty("request").GetInt32()),
                 },
+            "checkWord" =>
+                new SpellingRequested
+                {
+                    Word = new SpelledWord(ReadString(message, "word")),
+                    Request = new SpellingRequest(message.GetProperty("request").GetInt32()),
+                },
+            "checkWords" =>
+                ReadWordsCheck(message),
+            "addWord" =>
+                new DictionaryAddRequested { Word = new SpelledWord(ReadString(message, "word")) },
             "visibleRange" =>
                 new VisibleRange
                 {
@@ -379,6 +390,22 @@ internal static class PageMessageReader
         return message.TryGetProperty("preview", out JsonElement preview)
             ? new PreviewRequest(preview.GetInt32())
             : null;
+    }
+
+    /// <summary>
+    /// Reads a request to check the words in view, which holds at most <see cref="WordsCheckRequested.MostWords"/>.
+    /// </summary>
+    /// <param name="message">The message's root object.</param>
+    /// <returns>The request.</returns>
+    private static WordsCheckRequested ReadWordsCheck(JsonElement message)
+    {
+        JsonElement words = message.GetProperty("words");
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(words.GetArrayLength(), WordsCheckRequested.MostWords);
+        return new WordsCheckRequested
+        {
+            Words = [.. words.EnumerateArray().Select(word => new SpelledWord(word.GetString() ?? string.Empty))],
+            Request = new SpellingRequest(message.GetProperty("request").GetInt32()),
+        };
     }
 
     /// <summary>

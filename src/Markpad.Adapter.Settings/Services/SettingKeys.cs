@@ -63,6 +63,11 @@ internal static class SettingKeys
     public const string WordWrap = "wordWrap";
 
     /// <summary>
+    /// Whether the editor checks spelling.
+    /// </summary>
+    public const string CheckSpelling = "checkSpelling";
+
+    /// <summary>
     /// The longest text Live Preview shows.
     /// </summary>
     public const string PreviewSizeThreshold = "previewSizeThreshold";
@@ -97,6 +102,7 @@ internal static class SettingKeys
         EditorFontSize,
         LineNumbers,
         WordWrap,
+        CheckSpelling,
         PreviewSizeThreshold,
         CheckForUpdates,
         PdfPaper,

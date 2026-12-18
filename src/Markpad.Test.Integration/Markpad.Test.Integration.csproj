@@ -17,6 +17,7 @@
     <ProjectReference Include="..\Markpad.Adapter.Documents\Markpad.Adapter.Documents.csproj" />
     <ProjectReference Include="..\Markpad.Adapter.Logging\Markpad.Adapter.Logging.csproj" />
     <ProjectReference Include="..\Markpad.Adapter.Shell\Markpad.Adapter.Shell.csproj" />
+    <ProjectReference Include="..\Markpad.Adapter.Spelling\Markpad.Adapter.Spelling.csproj" />
   </ItemGroup>
 
 </Project>

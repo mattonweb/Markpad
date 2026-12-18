@@ -64,6 +64,8 @@
     </Grid>
     <CheckBox IsChecked="{Binding LineNumbers}" Content="Show line numbers" />
     <CheckBox IsChecked="{Binding WordWrap}" Content="Wrap long lines" />
+    <CheckBox IsChecked="{Binding CheckSpelling}" IsVisible="{Binding SpellingAvailable}"
+              Content="Check spelling, in Live Preview and Source" />
 
     <TextBlock Classes="heading" Text="Images" />
     <CheckBox IsChecked="{Binding AllowRemoteImages}" Content="Load images from the web" />

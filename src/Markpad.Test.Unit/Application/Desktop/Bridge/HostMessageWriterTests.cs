@@ -58,6 +58,7 @@ public sealed class HostMessageWriterTests
             EditorFontSize = new EditorFontSize(16),
             LineNumbers = false,
             WordWrap = false,
+            CheckSpelling = false,
             PreviewSizeThreshold = defaults.PreviewSizeThreshold,
             CheckForUpdates = defaults.CheckForUpdates,
             PdfPaper = defaults.PdfPaper,
@@ -80,6 +81,10 @@ public sealed class HostMessageWriterTests
             "false",
             ReadMember(script, "wordWrap"),
             "Wrapping should be off.");
+        Assert.AreEqual(
+            "false",
+            ReadMember(script, "spellCheck"),
+            "Spell checking should be off.");
         Assert.AreEqual(
             "'Cascadia Code', monospace",
             ReadMember(script, "fontFamily"),

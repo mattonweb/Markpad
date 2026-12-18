@@ -2,6 +2,11 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-18: spell checking (PRD EDIT-15).** `Markpad.Adapter.Spelling` exists, Windows-only in its checker,
+  which it reaches through COM: Live Preview and Source underline misspelled prose with Markpad's own marks
+  (`spelling.ts`, `spellingWords.ts`), and a right-click on one puts suggestions and Add to dictionary at the top of
+  the menu. WebView2's own checking stays off. `checkSpelling` in `settings.json` turns it off. No package was
+  added. `docs/SDD.md` section 12.31 records how.
 - **2026-12-12: properties, after step D.** Tab moves between the block's boxes; dates show in the system's format
   (`src/web/render/src/dates.ts`, in the render package's `draw`); no edit writes a property's lines or a whole list
   again, so comments stay; the type menu has icons. `docs/SDD.md` section 12.30 records how.
@@ -160,10 +165,10 @@ tree, decline it and say why.
 | YamlDotNet | 18.1.0 | `Markpad.Adapter.Markdown` |
 | Tomlyn | 2.11.2 | `Markpad.Adapter.Markdown` (TOML front matter) |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | Every adapter and orchestrator |
-| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Every adapter but `Markpad.Adapter.Shell` |
+| TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Every adapter but `Markpad.Adapter.Shell` and `Markpad.Adapter.Spelling` |
 | TestableIO.System.IO.Abstractions.TestingHelpers | 23.1.0 | `Markpad.Test.Unit` |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | `Markpad.Application.Desktop`, both test projects |
-| Microsoft.Extensions.Logging | 10.0.15, kept on `.DependencyInjection`'s line | `Markpad.Adapter.Logging`, and every adapter that logs: Documents, Settings, Shell, Updates |
+| Microsoft.Extensions.Logging | 10.0.15, kept on `.DependencyInjection`'s line | `Markpad.Adapter.Logging`, and every adapter that logs: Documents, Settings, Shell, Spelling, Updates |
 | Microsoft.Extensions.TimeProvider.Testing | 10.11.1 | `Markpad.Test.Unit` (`FakeTimeProvider`) |
 | MSTest | 4.5.3 | Both test projects |
 | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent | 12.2.1 | `Markpad.Application.Desktop` |
@@ -214,6 +219,8 @@ src/
                                     state.json (the recent files and the outline's layout)
   Markpad.Adapter.Shell/            Windows only: per-user registration, restart registration, and the
                                     single-instance mutex and pipe
+  Markpad.Adapter.Spelling/         Windows' spell checker through COM: misspelled words, suggestions, Add to
+                                    dictionary (Windows only in its checker)
   Markpad.Adapter.Updates/          update checks against the GitHub releases, through Velopack, and installing at quit
   Markpad.Test.Unit/                unit tests; Fixtures/ holds invented sample documents and golden HTML
   Markpad.Test.Integration/         tests in a real temporary folder: atomic save, junctions, the watcher, the store;
