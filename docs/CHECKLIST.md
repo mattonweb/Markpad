@@ -10,7 +10,7 @@ clean machine, and record the result at the end.
   no earlier Markpad, and no other Markdown editor set as the default. A virtual machine restored to a fresh snapshot
   is enough. Note the processor, memory and disk for the timings.
 - **The installer**: `MarkpadApp-win-Setup.exe` from the newest release on the repository's GitHub Releases page,
-  which the release workflow published (README, "Releases"). For the update checks, an earlier release's installer
+  which the release workflow published (CONTRIBUTING.md, "Releases"). For the update checks, an earlier release's installer
   too.
 - **Sample files**, invented and with nothing private in them, in an ordinary folder:
   - `sample.md`, about 100 KB, with headings, a table, a callout, math, highlighted code, a Mermaid diagram, task

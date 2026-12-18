@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download Markpad — free Markdown editor for Windows</title>
+  <meta name="description" content="Download Markpad, a free Markdown editor for Windows 11. One installer, no administrator rights, and updates that install themselves. A portable zip and a Linux AppImage are also available.">
+  <link rel="canonical" href="https://mattonweb.github.io/Markpad/download/">
+  <link rel="icon" href="../images/markpad.svg" type="image/svg+xml">
+  <link rel="icon" href="../images/markpad.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Markpad">
+  <meta property="og:title" content="Download Markpad">
+  <meta property="og:description" content="A free Markdown editor for Windows 11. One installer, no administrator rights, and updates that install themselves.">
+  <meta property="og:url" content="https://mattonweb.github.io/Markpad/download/">
+  <meta property="og:image" content="https://mattonweb.github.io/Markpad/images/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="../"><img src="../images/markpad.svg" alt="" width="32" height="32">Markpad</a>
+    <nav>
+      <a href="../#features">Features</a>
+      <a href="./" aria-current="page">Download</a>
+      <a href="https://github.com/mattonweb/Markpad">Source code</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Download Markpad</h1>
+    <p class="lead">The newest version, <span id="version">straight from its release on GitHub</span>.</p>
+
+    <section class="download">
+      <h2>Windows 11</h2>
+      <p><a class="button" href="https://github.com/mattonweb/Markpad/releases/latest/download/MarkpadApp-win-Setup.exe">Download the installer</a></p>
+      <p>Open <code>MarkpadApp-win-Setup.exe</code> once it has downloaded. Markpad installs for you only, with no
+        administrator rights, adds itself to the Start menu and to Open with for Markdown files, and starts. From
+        then on it updates itself.</p>
+
+      <h3>If Windows warns you</h3>
+      <p>Markpad's installer is not signed with a certificate yet, so Windows does not know who made it and may warn
+        you before it runs:</p>
+      <ol>
+        <li>Your browser may say the file is not commonly downloaded. Choose <strong>Keep</strong>.</li>
+        <li>Windows may show <strong>Windows protected your PC</strong>. Choose <strong>More info</strong>, then
+          <strong>Run anyway</strong>.</li>
+      </ol>
+      <p>If Smart App Control is turned on, Windows blocks the installer and offers no way past. Markpad cannot be
+        installed on that computer until its releases are signed. Updates never show these warnings, because Markpad
+        downloads them itself.</p>
+    </section>
+
+    <section class="download">
+      <h2>Other ways</h2>
+      <ul>
+        <li><a href="https://github.com/mattonweb/Markpad/releases/latest/download/MarkpadApp-win-Portable.zip">Portable zip for Windows</a>:
+          unzip it anywhere and run <code>Markpad.exe</code>. Nothing is installed.</li>
+        <li><a href="https://github.com/mattonweb/Markpad/releases/latest/download/MarkpadApp.AppImage">AppImage for Linux</a>:
+          make it executable with <code>chmod +x MarkpadApp.AppImage</code> and run it. It needs WebKitGTK 4.1
+          (<code>libwebkit2gtk-4.1-0</code> on Ubuntu and Debian). The Linux build is new, and reports are
+          welcome.</li>
+        <li><a href="https://github.com/mattonweb/Markpad/releases">Every release</a>, on GitHub.</li>
+      </ul>
+    </section>
+
+    <section class="download">
+      <h2>Removing Markpad</h2>
+      <p>Uninstall it from <strong>Settings › Apps › Installed apps</strong>. Your tabs and settings stay, in case
+        you install it again.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Markpad is free software under the MIT license.
+      <a href="https://github.com/mattonweb/Markpad">Source code</a> ·
+      <a href="https://github.com/mattonweb/Markpad/issues">Report a problem</a></p>
+  </footer>
+
+  <script>
+    // Shows the newest release's version and date. Without an answer from GitHub the page still works: every link
+    // above leads to the newest release by itself.
+    fetch('https://api.github.com/repos/mattonweb/Markpad/releases/latest')
+      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+      .then((release) => {
+        const date = new Date(release.published_at).toLocaleDateString(undefined, { dateStyle: 'long' });
+        document.getElementById('version').textContent = `${release.tag_name}, released ${date}`;
+      })
+      .catch(() => undefined);
+  </script>
+</body>
+</html>

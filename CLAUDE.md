@@ -2,6 +2,12 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-18: a website, and the README for users.** `site/` is the website at
+  <https://mattonweb.github.io/Markpad/>, plain HTML and CSS with a home page and a download page, published by
+  `.github/workflows/pages.yml`. The README is now for people who use Markpad, with an Install section; how it is
+  built, tested and released moved to `CONTRIBUTING.md`. Both link to the installer as
+  `releases/latest/download/MarkpadApp-win-Setup.exe`, so keep Velopack's file names. `docs/SDD.md` section 12.32
+  records how.
 - **2026-12-18: spell checking (PRD EDIT-15).** `Markpad.Adapter.Spelling` exists, Windows-only in its checker,
   which it reaches through COM: Live Preview and Source underline misspelled prose with Markpad's own marks
   (`spelling.ts`, `spellingWords.ts`), and a right-click on one puts suggestions and Add to dictionary at the top of
@@ -178,6 +184,7 @@ tree, decline it and say why.
 | Velopack | 1.2.161 | `Markpad.Application.Desktop` (the installer's hooks), `Markpad.Adapter.Updates` |
 | vpk (local .NET tool) | 1.2.161 | `dotnet-tools.json`, run by `.github/workflows/release.yml` (build only) |
 | GitHub Actions: checkout, setup-dotnet, setup-node, upload-artifact, download-artifact | v7.0.1, v6.1.0, v7.2.0, v7.0.2, v8.0.2, each pinned to its commit | `.github/workflows` |
+| GitHub Actions: configure-pages, upload-pages-artifact, deploy-pages | v6.0.0, v5.0.1, v5.0.1, each pinned to its commit | `.github/workflows/pages.yml` |
 | github-markdown-css, highlight.js, katex, mermaid | 5.9.0, 11.12.0, 0.19.1, 12.4.1 | `src/web/render` |
 | morphdom | 2.7.8 | `src/web/document` |
 | codemirror, @codemirror/state, view, language, lang-markdown, commands, search, autocomplete | 6.0.2, 6.7.6, 6.44.3, 6.13.1, 6.5.3, 6.11.2, 6.7.3, 6.20.4 | `src/web/document` |
@@ -194,9 +201,14 @@ dotnet-tools.json                   local .NET tools: vpk, which packs the relea
 .github/workflows/
   build.yml                         builds and tests every push to main, on Windows
   release.yml                       run by hand: versions, packs Windows and Linux, tags, publishes the Windows release
+  pages.yml                         publishes site/ to GitHub Pages when it changes on main
 .github/ISSUE_TEMPLATE/
   bug.yml                           the bug form Report a problem… opens, with the version and system filled in
+README.md                           for people who use Markpad: what it does, Install, updates, settings, problems
+CONTRIBUTING.md                     how Markpad is built, tested and released
+site/                               the website, plain HTML and CSS; its screenshots are of an invented note
 docs/
+  BACKLOG.md                        work agreed on but not started; an item leaves it when done
   PRD.md                            phase 1 product requirements
   SDD.md                            phase 1 software design, with the milestones
   CHECKLIST.md                      the manual checklist for a clean machine

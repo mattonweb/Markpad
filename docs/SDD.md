@@ -111,7 +111,7 @@ into the two projects that serve it.
 - `src/web/WebBuild.targets`, imported by each embedding project, runs `npm ci` when `package-lock.json` is newer
   than the installed packages and `npm run build` when the package's sources are newer than its bundle, so
   `dotnet build` builds everything. It embeds the bundle under a manifest prefix (`Markpad/Render/`,
-  `Markpad/Document/`) that the project's code reads by. Building needs Node; `README.md` says so.
+  `Markpad/Document/`) that the project's code reads by. Building needs Node; `CONTRIBUTING.md` says so.
 - `render.js` is the only file the page loads up front. Vite splits KaTeX, highlight.js and Mermaid into chunks that
   load the first time a document needs them, and writes KaTeX's fonts as files, because the page's
   Content-Security-Policy refuses `data:` fonts. A library-mode build would have inlined them into a 1.5 MB stylesheet.
@@ -2300,6 +2300,35 @@ it is now PRD EDIT-15.
   of the menu, and choosing it replaced the word; on `mispeled` it offered `misspelled` and `misplead`, and after
   choosing, typing went after the word; words typed then were underlined once the cursor left them. Add to dictionary
   was not tried, as it would change Matt's own dictionary.
+
+### 12.32 The website, and the README for users
+
+Matt asked on 2026-12-18 for a page he can share on social media and link to from elsewhere, with a Download
+section, in the manner of Notepad++'s site, and for the README to speak to people who use Markpad rather than to
+those who build it. Velopack stays: its updates are the reason to install. The Microsoft Store and winget were
+considered and left out, since the people Markpad is for find software through a search engine.
+
+- **`site/`** holds the website, published to <https://mattonweb.github.io/Markpad/> by `.github/workflows/pages.yml`
+  on each push to `main` that changes it. It is two pages of plain HTML and one style sheet, with no build step and
+  no tracking: a home page with screenshots and what Markpad does, and `download/`, which links the installer, the
+  portable zip and the AppImage, and says what Windows shows while the installer is unsigned. The download page asks
+  GitHub's API for the newest release's version and date; without an answer it still works. Both pages follow the
+  reader's light or dark setting.
+- **Links that never go stale.** Every download link is `releases/latest/download/<file>`, which GitHub sends to the
+  newest release, so neither the site nor the README changes when a version is released. They depend on Velopack's
+  file names, `MarkpadApp-win-Setup.exe`, `MarkpadApp-win-Portable.zip` and `MarkpadApp.AppImage`.
+- **For search and sharing:** each page has a title and description, a canonical address, Open Graph tags with a
+  1200 by 630 preview, and the home page describes Markpad as a `SoftwareApplication` for search engines;
+  `robots.txt` and `sitemap.xml` list the pages.
+- **Screenshots** are of an invented note, taken from the debug build isolated as usual, with the window's own
+  frame, in light colors.
+- **`README.md`** now opens with what Markpad does, a screenshot and the download link, then Install, updates,
+  unsaved text, settings and reporting a problem. **`CONTRIBUTING.md`** has the repository's map, what Markpad is
+  built with, building and testing, releases and the website.
+- **Left out for now:** a page per release, as Notepad++ has, and a change log. Signing, which would end the
+  warnings, is waiting on an application to SignPath, which `docs/BACKLOG.md` holds.
+- **Setting up:** GitHub Pages has to be set to deploy from GitHub Actions in the repository's Settings › Pages
+  before the workflow can publish.
 
 ## 13. Dependencies
 
