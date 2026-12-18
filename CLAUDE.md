@@ -2,6 +2,8 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-18: a lighter icon.** The #'s strokes are half as thick and the # smaller, so the blue band is shorter.
+  `BuildIcon.cs` now waits for Edge to write each picture. `docs/SDD.md` section 12.33 records how.
 - **2026-12-18: a website, and the README for users.** `site/` is the website at
   <https://mattonweb.github.io/Markpad/>, plain HTML and CSS with a home page and a download page, published by
   `.github/workflows/pages.yml`. The README is now for people who use Markpad, with an Install section; how it is

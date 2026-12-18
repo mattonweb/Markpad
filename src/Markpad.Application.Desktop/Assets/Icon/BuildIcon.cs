@@ -48,7 +48,7 @@ namespace Markpad.Icon
 
             await File.WriteAllBytesAsync(Path.Combine(folder, "markpad.ico"), IconFile(pictures));
             await File.WriteAllBytesAsync(Path.Combine(folder, "markpad.png"), pictures[^1]);
-            Directory.Delete(profile, recursive: true);
+            await DeleteWhenFreeAsync(profile);
             Console.WriteLine($"Wrote markpad.ico ({Frames.Length} sizes) and markpad.png in {folder}");
         }
 
@@ -93,7 +93,51 @@ namespace Markpad.Icon
                 ?? throw new InvalidOperationException("Edge did not start");
             await edgeProcess.StandardError.ReadToEndAsync();
             await edgeProcess.WaitForExitAsync();
-            return await File.ReadAllBytesAsync(picture);
+            return await ReadWhenWrittenAsync(picture);
+        }
+
+        // Deletes Edge's temporary profile once the headless browser has let go of it, which can be a few seconds after
+        // the last screenshot; a profile still held after that is left in the temporary folder.
+        private static async Task DeleteWhenFreeAsync(string profile)
+        {
+            for (int tries = 0; tries < 50; tries++)
+            {
+                try
+                {
+                    Directory.Delete(profile, recursive: true);
+                    return;
+                }
+                catch (IOException)
+                {
+                    await Task.Delay(200);
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    await Task.Delay(200);
+                }
+            }
+
+            Console.WriteLine($"Left Edge's profile in {profile}");
+        }
+
+        // Edge's launcher can exit before the headless browser it started has written the screenshot, so this waits up
+        // to 30 seconds for the file to appear and stop growing.
+        private static async Task<byte[]> ReadWhenWrittenAsync(string picture)
+        {
+            long last = -1;
+            for (int tries = 0; tries < 300; tries++)
+            {
+                long length = File.Exists(picture) ? new FileInfo(picture).Length : 0;
+                if (length > 0 && length == last)
+                {
+                    return await File.ReadAllBytesAsync(picture);
+                }
+
+                last = length;
+                await Task.Delay(100);
+            }
+
+            throw new TimeoutException("Edge wrote no screenshot at " + picture);
         }
 
         // Headless Edge can lay a page out wider than the window it was asked for (about 490 pixels at 256), and an

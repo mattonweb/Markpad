@@ -2330,6 +2330,21 @@ considered and left out, since the people Markpad is for find software through a
 - **Setting up:** GitHub Pages has to be set to deploy from GitHub Actions in the repository's Settings › Pages
   before the workflow can publish.
 
+### 12.33 A lighter icon
+
+Matt asked on 2026-12-18 for the icon's # to be less bold and a little smaller, so the blue band could be shorter;
+he chose this version from a comparison with the old one at every size.
+
+- **The large drawing** (`markpad.svg`, 32 pixels and up): the #'s strokes are 8 units instead of 16, one pixel at
+  32 pixels, and the # is 64 units square instead of 80. The band is 96 units tall instead of 112, keeping its
+  center and a 16-unit margin above and below the #.
+- **The small drawings:** the 24-pixel band is 8 pixels tall instead of 10, around the same 6-pixel #, whose
+  strokes were already one pixel. The 16-pixel drawing is unchanged: its # is the smallest that still reads as one.
+- **`BuildIcon.cs`** read each screenshot as soon as Edge's launcher exited, but Edge now writes it a moment later,
+  so the tool failed with no picture. It now waits for each file to appear and stop growing, and deletes Edge's
+  temporary profile once Edge lets go of it.
+- The website's `site/images/markpad.svg` and `markpad.png` are copies of the new icon.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
