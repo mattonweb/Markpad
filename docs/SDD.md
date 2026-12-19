@@ -2374,6 +2374,24 @@ the tab rather than a setting: the encoding and line endings belong to each file
   took the dot away. Choosing Western European (Windows) then Save wrote é as the one byte 0xE9, with no mark. The
   refused save was tried only in the unit tests, since typing a character Windows-1252 lacks needs the keyboard.
 
+### 12.35 The settings window in tabs
+
+Matt found on 2026-12-18 that the settings window had grown too tall: it sized itself to its content and could not
+be resized, so on a short screen its last settings and its buttons fell below the screen's edge. He asked for a
+scroll bar or tabs.
+
+- **Three tabs down the left**, as Obsidian's and Windows' settings are: General (theme, how Markdown opens, what a
+  new tab holds, keeping tabs, updates), Editor (the font, line numbers, wrapping, spelling) and Files (images, and
+  the PDF's paper and margins). Each holds about five settings, so none scrolls on an ordinary screen.
+- **One fixed size**, 640 by 440, which fits a 768-pixel-high screen, so the window does not change height as the
+  tabs change. Each tab is in a scroll viewer, for a screen shorter still.
+- **The buttons and a setting's problem stay below the tabs**, so Save, Cancel and Edit settings.json are always in
+  view, and a value Markpad cannot use is explained whichever tab it is on. PDF paper and margins, which shared a row
+  to save height, have a row each again.
+- No setting, binding or view model changed.
+- **Tried in the app:** in the debug build, each tab showed all its settings with room to spare, and a pasted-images
+  folder of `a<b` showed its problem above the buttons and disabled Save.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is
