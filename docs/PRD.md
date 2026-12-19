@@ -308,7 +308,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 | UI-2 | Must | Settings live in one JSON file in the user's application-data folder, with a JSON schema. A settings window covers the common options; the file covers the rest. |
 | UI-3 | Must | An invalid value in the settings file falls back to its default for that key only, and Markpad reports which keys it ignored. A settings file that is not valid JSON is kept untouched, and Markpad runs with defaults until it is fixed. |
 | UI-4 | Should | Editor font family and size. |
-| UI-5 | Could | A user stylesheet applied to the rendered view. |
+| UI-5 | Dropped | A user stylesheet applied to the rendered view was dropped (Matt, 2026-12-19): Read mode keeps Markpad's own styles. |
 
 ### 6.12 Quality
 
