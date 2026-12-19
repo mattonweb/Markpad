@@ -119,8 +119,8 @@ internal interface IWindowServices
     Task CopyRichTextAsync(string html, string text);
 
     /// <summary>
-    /// Closes the window as its Close button does, which quits Markpad: unsaved tabs are kept or asked about, and the
-    /// user can stay.
+    /// Quits Markpad as closing its last window does, whatever windows are open: unsaved tabs are kept or asked about,
+    /// and the user can stay.
     /// </summary>
-    void Close();
+    void Quit();
 }

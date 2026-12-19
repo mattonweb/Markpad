@@ -2,6 +2,11 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-19: a second window, by dragging a tab out (PRD TAB-4).** `Views/WindowSet.cs` opens and closes the
+  windows, and each window sees the shared workspace through `Services/WindowWorkspace.cs`, which hands its tab order
+  to the set. A tab dragged out opens a window; dropped on another window's tab strip, it moves there. Closing one of
+  several windows closes its tabs; the next start shows every kept tab in one window. `IWindowServices.Close` is now
+  `Quit`. `docs/SDD.md` section 12.37 records how.
 - **2026-12-18: pictures with several sizes.** `<picture>`, `<source>`, `srcset`, `sizes` and `media` pass the
   sanitizer, which checks each `srcset` candidate on its own, and `ImageAddressRewriter` resolves each candidate as it
   does `src`, dropping one that is missing or blocked. `docs/SDD.md` section 12.36 records how.

@@ -80,6 +80,12 @@ internal sealed partial class TabStripViewModel : ObservableObject
         this.SelectedTab?.Snapshot.Path is { } path ? new DocumentLocation(path.Value) : null;
 
     /// <summary>
+    /// Gets or sets what shows a tab that another window holds: it selects the tab there and brings that window to the
+    /// front, and tells whether it did. <see langword="null"/> while there is one window.
+    /// </summary>
+    public Func<TabId, bool>? ShowElsewhere { get; set; }
+
+    /// <summary>
     /// Gets the tab identifiers in tab-strip order, for the session store.
     /// </summary>
     public ImmutableArray<TabId> Order => this.Tabs.Select(tab => tab.Id).ToImmutableArray();
@@ -113,13 +119,20 @@ internal sealed partial class TabStripViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Adds a tab at the end of the strip if it is not there yet, and selects it.
+    /// Adds a tab at the end of the strip if it is not there yet, and selects it. A tab another window holds, as when
+    /// a file open there is opened again, is selected there instead.
     /// </summary>
     /// <param name="tab">The workspace's snapshot of the tab.</param>
     public void Select(TabSnapshot tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
-        this.SelectedTab = this.Find(tab.Id) ?? this.Add(tab);
+        TabViewModel? item = this.Find(tab.Id);
+        if (item is null && this.ShowElsewhere?.Invoke(tab.Id) == true)
+        {
+            return;
+        }
+
+        this.SelectedTab = item ?? this.Add(tab);
     }
 
     /// <summary>

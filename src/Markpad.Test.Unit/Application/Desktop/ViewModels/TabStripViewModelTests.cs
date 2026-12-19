@@ -139,6 +139,56 @@ public sealed class TabStripViewModelTests
             "Nothing moved, so nothing should be reported.");
     }
 
+    /// <summary>
+    /// Unit test to verify that selecting a tab another window holds, as when its file is opened again, leaves this
+    /// strip alone and lets that window show it (PRD TAB-4).
+    /// </summary>
+    [TestMethod]
+    public void Select_TabHeldElsewhere_LeavesStripAlone()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+        TabSnapshot tab = Saved(@"C:\garden\plan.md");
+        TabId? shown = null;
+        strip.ShowElsewhere = id =>
+        {
+            shown = id;
+            return true;
+        };
+
+        // Act (When)
+        strip.Select(tab);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            tab.Id,
+            shown,
+            "The window that holds the tab should show it.");
+        Assert.IsEmpty(
+            strip.Tabs,
+            "This strip should not add a tab another window holds.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a tab no window holds is added and selected, as with one window.
+    /// </summary>
+    [TestMethod]
+    public void Select_TabHeldNowhere_AddsAndSelectsIt()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel { ShowElsewhere = _ => false };
+        TabSnapshot tab = Saved(@"C:\garden\plan.md");
+
+        // Act (When)
+        strip.Select(tab);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            tab.Id,
+            strip.SelectedTab?.Id,
+            "The tab should be added and selected.");
+    }
+
     #endregion
 
     #region Private Methods

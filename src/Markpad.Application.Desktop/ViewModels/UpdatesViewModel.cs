@@ -116,14 +116,14 @@ internal sealed partial class UpdatesViewModel
     }
 
     /// <summary>
-    /// Quits Markpad as its Close button does, keeping or asking about unsaved tabs, and has it start again once the
-    /// update is installed.
+    /// Quits Markpad as closing its last window does, keeping or asking about unsaved tabs, and has it start again once
+    /// the update is installed.
     /// </summary>
     [RelayCommand]
     private void Restart()
     {
         this.RestartsAfterQuit = true;
-        this._window.Close();
+        this._window.Quit();
     }
 
     #endregion Private Methods

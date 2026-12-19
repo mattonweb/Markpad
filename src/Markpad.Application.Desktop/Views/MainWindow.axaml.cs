@@ -75,7 +75,9 @@ internal sealed partial class MainWindow : Window, IWindowServices
     {
         this.InitializeComponent();
         this._pickers = new FilePickers(this);
-        TabDragging.Attach(this.Tabs);
+        TabDragging.Attach(
+            this.Tabs,
+            (tab, point) => this.TabDropped?.Invoke(this, new TabDrop { Tab = tab, Point = point }));
         this.Tabs.AddHandler(PointerReleasedEvent, this.OnTabReleased, RoutingStrategies.Bubble, true);
         this.AddHandler(KeyDownEvent, this.OnCtrlKey, RoutingStrategies.Tunnel, true);
         this.AddHandler(KeyUpEvent, this.OnCtrlKey, RoutingStrategies.Tunnel, true);
@@ -95,9 +97,25 @@ internal sealed partial class MainWindow : Window, IWindowServices
     /// </summary>
     public event EventHandler? OutlineLayoutChanged;
 
+    /// <summary>
+    /// Occurs when a drag of one of the window's tabs ends, wherever it ends (PRD TAB-4).
+    /// </summary>
+    public event EventHandler<TabDrop>? TabDropped;
+
+    /// <summary>
+    /// Occurs when something in the window, such as Restart to update, asks Markpad to quit.
+    /// </summary>
+    public event EventHandler? QuitRequested;
+
     #endregion Events
 
     #region Properties
+
+    /// <summary>
+    /// Gets or sets what closing the window does, given why it closes: quit Markpad, or close only this window's tabs
+    /// when other windows stay. It completes with whether the window may close. <see langword="null"/> quits.
+    /// </summary>
+    public Func<WindowCloseReason, Task<bool>>? CloseHandler { get; set; }
 
     /// <summary>
     /// Gets whether the outline is shown, and how wide it is or comes back.
@@ -240,6 +258,26 @@ internal sealed partial class MainWindow : Window, IWindowServices
         }
     }
 
+    /// <inheritdoc/>
+    public void Quit()
+    {
+        this.QuitRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Closes the window without asking anything, once Markpad has quit or the window holds no tab.
+    /// </summary>
+    public void CloseNow()
+    {
+        if (this.PlatformImpl is null)
+        {
+            return;
+        }
+
+        this._quit = Task.FromResult(true);
+        this.Close();
+    }
+
     #endregion Public Methods
 
     #region Protected Methods
@@ -257,7 +295,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
         e.Cancel = true;
         if (this._quit is null)
         {
-            this._quit = viewModel.QuitAsync();
+            this._quit = this.CloseHandler is { } close ? close(e.CloseReason) : viewModel.QuitAsync();
             _ = this.CloseAfterQuitAsync(this._quit);
         }
     }

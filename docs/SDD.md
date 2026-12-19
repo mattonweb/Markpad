@@ -2425,6 +2425,71 @@ so a `<picture>` was removed with the `<img>` inside it, and `srcset` was stripp
   800-pixel size a `2x` candidate chose, and the 400-pixel `<img>` of a `<picture>` whose one source was missing.
   A narrow window, where the `media` query would choose the `<img>`, and export from the menu were not tried.
 
+### 12.37 A second window, by dragging a tab out (PRD TAB-4)
+
+Matt asked on 2026-12-19 for TAB-4, the last Could item: dragging a tab out of the window opens it in a second
+window. Until now everything assumed one window: `App` builds one `MainWindow`, and its view model shows every tab the
+workspace holds.
+
+**Matt's decisions (2026-12-19):**
+
+- **The next start shows every tab in one window.** Coming back after a restart as several windows would be odd, so
+  the session file does not change: it keeps one tab order, the windows' tabs one after another, and one selected tab.
+- **Closing one of several windows closes its tabs**, asking about unsaved changes as closing each tab would, and the
+  other windows carry on. Closing the last window quits as today, keeping its tabs when tabs are kept.
+- **A tab dragged onto another window's tab strip moves there**, and a window left with no tabs closes. No menu item
+  moves a tab.
+- **Files from Explorer, Open with or a second start open in the window used last**, which comes to the front. A file
+  already open in any window has its tab selected there, and that window comes to the front.
+
+**The plan.** The workspace stays the one owner of every tab's text, and stays unchanged: a window is a view of some
+of its tabs. Each window keeps its own page, so its own WebView, and its own view model.
+
+- **Step A: windows as a set, and dragging a tab out.** A `WindowSet` in the Application opens windows and knows
+  which was used last. It takes over from `App` what happens once per run (the settings' changes, the instance
+  channel, the restart registration, the update checks) and hands each window what is its own (the page, the outline,
+  the zoom). Each window reports its tab order to the set, which gives the workspace every window's tabs in a row and
+  the last-used window's selection. A workspace notice goes to the window holding its tab. A tab released outside
+  every Markpad window opens a new window where it was released: its text is flushed from its page, it leaves its
+  window, and the new window shows it; the only tab of a window is not dragged out. Its undo history stays behind.
+  Closing a window that is not the last closes its tabs.
+- **Step B: dragging a tab into another window.** A tab released over another window's tab strip moves into it at
+  that place, and a window left empty closes.
+
+**What was built (both steps, 2026-12-19).**
+
+- `Views/WindowSet.cs` opens the windows and decides what a drop and a close mean; `Views/OpenWindows.cs` keeps them
+  in the order they were last used, and the quit under way; `Views/WindowBuilder.cs` builds a window and its view
+  model, which `App` did; `App` now opens only the first window and does what happens once per run.
+- `Services/WindowWorkspace.cs` is each window's view of the workspace: everything passes through but `Arrange`,
+  which the window set answers with every window's tabs, the window used last at the end, and that window's selected
+  tab. The workspace itself did not change.
+- `TabDragging` reports where each drag ends in screen pixels. Released over another window's tab strip, or the
+  strip's height above or below it, the tab moves there; released outside its own window, it opens in a new window
+  the size of its own, with its outline and zoom, placed so the tab is under the pointer. The only tab of a window is
+  not dragged out.
+- `MainWindowViewModel` has `ReleaseAsync`, which flushes the tab's last edits and makes the page forget it, and
+  `Adopt`, which shows it in the other window; its disk-change notices moved to `ViewModels/DiskNotices.cs` to keep
+  it under the ceiling. `TabStripViewModel.ShowElsewhere` selects a tab another window holds, as when its file is
+  opened again from Explorer or a link, rather than showing it twice.
+- Closing a window passes the reason to the window set: when Markpad shuts down, or the window is the last, every
+  window quits as one; otherwise the window's tabs close as Close all closes them, asking about unsaved changes.
+  Restart to update now asks to quit (`IWindowServices.Quit`, which was `Close`) rather than closing its window.
+
+**Not built, or not the same as one window.**
+
+- A moved tab's undo history stays behind: the new window's editor starts it again.
+- Untitled tabs are numbered in each window, so two windows can each show an Untitled tab.
+- Update checks run in the first window only: after it closes, the update notice waits for the next start.
+- On Linux a second window makes a second GTK thread for its page, which has not been tried.
+
+**Tried in the app:** in the debug build with three invented notes, a tab dragged out over another program opened in
+a new window that showed it in Live Preview; dragged back between two tabs of the first window, it went there,
+selected, and the emptied window closed. With two windows, closing the first closed its tabs and left the second;
+closing the second quit, and the next start showed only its tab. Not tried: a file already open in one window opened
+again from another, quitting with two windows open (Restart to update, or Windows shutting down), and a window with
+unsaved tabs closed.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

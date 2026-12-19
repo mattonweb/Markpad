@@ -333,7 +333,7 @@ public sealed class LinkFollowerTests
         public Task CopyRichTextAsync(string html, string text) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public void Close() => throw new NotSupportedException();
+        public void Quit() => throw new NotSupportedException();
     }
 
     #endregion

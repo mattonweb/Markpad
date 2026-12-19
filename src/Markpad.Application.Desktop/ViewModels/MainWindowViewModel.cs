@@ -3,7 +3,6 @@ namespace Markpad.Application.Desktop.ViewModels;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
@@ -12,8 +11,8 @@ using Markpad.Application.Desktop.Services;
 using Markpad.Orchestrator.Workspace.Contracts;
 
 /// <summary>
-/// The main window's state: the tab strip, the selected tab's outline, the notice bar, and the commands. The
-/// workspace holds every tab's text; this routes page messages to it and decides nothing about a document.
+/// A window's state: its tab strip, the selected tab's outline, the notice bar, and the commands. The workspace holds
+/// every tab's text, whichever window shows it; this routes page messages to it and decides nothing about a document.
 /// </summary>
 internal sealed class MainWindowViewModel : ObservableObject
 {
@@ -105,7 +104,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             this._workspace.Arrange(this.TabStrip.Order, this.TabStrip.SelectedTab?.Id);
         this.TabStrip.PropertyChanged += (_, e) => this.OnTabStripChanged(e.PropertyName);
         page.MessageReceived += this.OnPageMessage;
-        this._workspace.Noticed += this.OnWorkspaceNotice;
+        _ = new DiskNotices(workspace, this.Commands, bars);
     }
 
     #endregion Constructors
@@ -244,6 +243,35 @@ internal sealed class MainWindowViewModel : ObservableObject
         {
             _ = this.ShowAsync(tab);
         }
+    }
+
+    /// <summary>
+    /// Shows a tab another window let go, at a place in the strip, selected (PRD TAB-4).
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="place">Its place in the strip.</param>
+    public void Adopt(TabSnapshot tab, int place)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        TabViewModel item = this.TabStrip.Find(tab.Id) ?? this.TabStrip.Add(tab);
+        this.TabStrip.Move(item, place);
+        this.TabStrip.SelectedTab = item;
+        this._started = true;
+        this.OnPropertyChanged(nameof(this.ShowsStartScreen));
+    }
+
+    /// <summary>
+    /// Lets a tab go to another window, open: its last edits reach the workspace, and the page forgets it.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>The tab's snapshot, or <see langword="null"/> when it closed meanwhile.</returns>
+    public async Task<TabSnapshot?> ReleaseAsync(TabViewModel tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        await this._parts.Presenter.FlushAsync(tab.Id).ConfigureAwait(true);
+        await this._parts.Presenter.CloseAsync(tab.Id).ConfigureAwait(true);
+        this.TabStrip.Remove(tab);
+        return this.Find(tab.Id);
     }
 
     #endregion Public Methods
@@ -462,37 +490,6 @@ internal sealed class MainWindowViewModel : ObservableObject
         if (notice.Length > 0)
         {
             this.NoticeBar.Show(notice);
-        }
-    }
-
-    /// <summary>
-    /// Hands a change the workspace made to a tab's file to the user-interface thread.
-    /// </summary>
-    /// <param name="sender">The workspace.</param>
-    /// <param name="e">The change.</param>
-    private void OnWorkspaceNotice(object? sender, TabNoticeEventArgs e)
-    {
-        Dispatcher.UIThread.Post(() => _ = this.ApplyNoticeAsync(e));
-    }
-
-    /// <summary>
-    /// Shows a change the workspace made to a tab after its file changed on disk: the new text after a silent reload,
-    /// or the bar (PRD SAVE-5).
-    /// </summary>
-    /// <param name="e">The change.</param>
-    /// <returns>A task that completes when the window shows it.</returns>
-    private async Task ApplyNoticeAsync(TabNoticeEventArgs e)
-    {
-        if (e.Kind == NoticeKind.Reloaded)
-        {
-            await this.Commands.ShowReplacedAsync(e.Tab).ConfigureAwait(true);
-            return;
-        }
-
-        TabViewModel? item = this.TabStrip.Update(e.Tab);
-        if (item is not null && item == this.TabStrip.SelectedTab)
-        {
-            this.NoticeBar.ShowDisk(e.Tab);
         }
     }
 

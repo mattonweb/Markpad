@@ -111,10 +111,10 @@ public sealed class UpdatesViewModelTests
     }
 
     /// <summary>
-    /// Unit test to verify that Restart to update closes the window and has Markpad start again after installing.
+    /// Unit test to verify that Restart to update quits Markpad and has it start again after installing.
     /// </summary>
     [TestMethod]
-    public void Restart_Chosen_ClosesWindowAndRestarts()
+    public void Restart_Chosen_QuitsAndRestarts()
     {
         // Arrange (Given)
         ClosingWindow window = new ClosingWindow();
@@ -129,8 +129,8 @@ public sealed class UpdatesViewModelTests
 
         // Assert (Then)
         Assert.IsTrue(
-            window.Closed,
-            "Restart to update should close the window as its Close button does.");
+            window.HasQuit,
+            "Restart to update should quit Markpad as closing its last window does.");
         Assert.IsTrue(
             viewModel.RestartsAfterQuit,
             "Markpad should start again once the update is installed.");
@@ -268,9 +268,9 @@ public sealed class UpdatesViewModelTests
     private sealed class ClosingWindow : IWindowServices
     {
         /// <summary>
-        /// Gets a value indicating whether the window was closed.
+        /// Gets a value indicating whether Markpad was told to quit.
         /// </summary>
-        public bool Closed { get; private set; }
+        public bool HasQuit { get; private set; }
 
         /// <inheritdoc/>
         public Task<DocumentLocation?> PickDocumentAsync() => throw new NotSupportedException();
@@ -319,9 +319,9 @@ public sealed class UpdatesViewModelTests
         public Task CopyRichTextAsync(string html, string text) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public void Close()
+        public void Quit()
         {
-            this.Closed = true;
+            this.HasQuit = true;
         }
     }
 
