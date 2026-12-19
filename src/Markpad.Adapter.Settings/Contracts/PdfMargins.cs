@@ -19,4 +19,9 @@ public enum PdfMargins
     /// 25 mm on every side, written <c>wide</c>.
     /// </summary>
     Wide,
+
+    /// <summary>
+    /// The margins the <c>pdfMarginSides</c> setting gives, side by side, written <c>custom</c>.
+    /// </summary>
+    Custom,
 }

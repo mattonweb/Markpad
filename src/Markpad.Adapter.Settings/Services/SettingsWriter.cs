@@ -83,6 +83,24 @@ internal static class SettingsWriter
             settings.PdfMargins,
             fallback.PdfMargins,
             Word(SettingChoices.PdfMarginChoices));
+        Put(
+            file,
+            SettingKeys.PdfPaperSize,
+            settings.PdfPaperSize,
+            fallback.PdfPaperSize,
+            static size => new JsonObject { ["width"] = size.Width, ["height"] = size.Height });
+        Put(
+            file,
+            SettingKeys.PdfMarginSides,
+            settings.PdfMarginSides,
+            fallback.PdfMarginSides,
+            static sides => new JsonObject
+            {
+                ["top"] = sides.Top,
+                ["right"] = sides.Right,
+                ["bottom"] = sides.Bottom,
+                ["left"] = sides.Left,
+            });
         return file.ToJsonString(Json);
     }
 

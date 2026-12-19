@@ -232,13 +232,15 @@ internal sealed class WebKitPage
         WebKitNative.WebkitPrintOperationSetPrintSettings(operation, settings);
         GtkNative.GObjectUnref(settings);
         IntPtr setup = GtkNative.GtkPageSetupNew();
-        IntPtr paper = GtkNative.GtkPaperSizeNew(page.PaperName);
+        IntPtr paper = page.PaperName is { } name
+            ? GtkNative.GtkPaperSizeNew(name)
+            : GtkNative.GtkPaperSizeNewCustom("custom", "Custom", page.Width, page.Height, GtkNative.Millimetres);
         GtkNative.GtkPageSetupSetPaperSizeAndDefaultMargins(setup, paper);
         GtkNative.GtkPaperSizeFree(paper);
-        GtkNative.GtkPageSetupSetTopMargin(setup, page.Margin, GtkNative.Millimetres);
-        GtkNative.GtkPageSetupSetBottomMargin(setup, page.Margin, GtkNative.Millimetres);
-        GtkNative.GtkPageSetupSetLeftMargin(setup, page.Margin, GtkNative.Millimetres);
-        GtkNative.GtkPageSetupSetRightMargin(setup, page.Margin, GtkNative.Millimetres);
+        GtkNative.GtkPageSetupSetTopMargin(setup, page.Margins.Top, GtkNative.Millimetres);
+        GtkNative.GtkPageSetupSetBottomMargin(setup, page.Margins.Bottom, GtkNative.Millimetres);
+        GtkNative.GtkPageSetupSetLeftMargin(setup, page.Margins.Left, GtkNative.Millimetres);
+        GtkNative.GtkPageSetupSetRightMargin(setup, page.Margins.Right, GtkNative.Millimetres);
         WebKitNative.WebkitPrintOperationSetPageSetup(operation, setup);
         GtkNative.GObjectUnref(setup);
         GtkNative.GSignalConnectData(operation, "failed", onFailed, HandlerData, IntPtr.Zero, 0);

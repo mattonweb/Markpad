@@ -63,6 +63,8 @@ public sealed class HostMessageWriterTests
             CheckForUpdates = defaults.CheckForUpdates,
             PdfPaper = defaults.PdfPaper,
             PdfMargins = defaults.PdfMargins,
+            PdfPaperSize = defaults.PdfPaperSize,
+            PdfMarginSides = defaults.PdfMarginSides,
         };
 
         // Act (When)

@@ -27,17 +27,20 @@ public sealed class PdfPageSetupTests
     [DataRow("Letter", true, "na_letter", 215.9, 279.4)]
     [DataRow("Legal", true, "na_legal", 215.9, 355.6)]
     [DataRow("A5", true, "iso_a5", 148, 210)]
+    [DataRow("A3", true, "iso_a3", 297, 420)]
+    [DataRow("B5", true, "iso_b5", 176, 250)]
+    [DataRow("Tabloid", true, "na_ledger", 279.4, 431.8)]
     public void Of_Paper_GivesItsNameAndSize(string paper, bool metric, string name, double width, double height)
     {
         // Arrange (Given)
-        PdfPaper chosen = System.Enum.Parse<PdfPaper>(paper);
+        AppSettings settings = Settings(System.Enum.Parse<PdfPaper>(paper), PdfMargins.Normal);
 
         // Act (When)
-        PdfPageSetup page = PdfPageSetup.Of(chosen, PdfMargins.Normal, metric);
+        PdfPageSetup page = PdfPageSetup.Of(settings, metric);
 
         // Assert (Then)
         Assert.AreEqual(
-            new PdfPageSetup { PaperName = name, Width = width, Height = height, Margin = 10 },
+            new PdfPageSetup { PaperName = name, Width = width, Height = height, Margins = PdfMarginSides.Even(10) },
             page,
             $"{paper} paper should be {name}, {width} by {height} mm.");
     }
@@ -54,14 +57,79 @@ public sealed class PdfPageSetupTests
     public void Of_Margins_GivesTheirWidth(string margins, double millimetres)
     {
         // Arrange (Given)
-        PdfMargins chosen = System.Enum.Parse<PdfMargins>(margins);
+        AppSettings settings = Settings(PdfPaper.A4, System.Enum.Parse<PdfMargins>(margins));
 
         // Act (When)
-        PdfPageSetup page = PdfPageSetup.Of(PdfPaper.A4, chosen, metricRegion: true);
+        PdfPageSetup page = PdfPageSetup.Of(settings, metricRegion: true);
 
         // Assert (Then)
-        Assert.AreEqual(millimetres, page.Margin, $"{margins} margins should be {millimetres} mm.");
+        Assert.AreEqual(PdfMarginSides.Even(millimetres), page.Margins, $"{margins} margins should be {millimetres}.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a custom paper takes its size from <c>pdfPaperSize</c>, with no PWG name, and custom
+    /// margins take each side from <c>pdfMarginSides</c>.
+    /// </summary>
+    [TestMethod]
+    public void Of_Custom_GivesTheSizeAndEachSide()
+    {
+        // Arrange (Given)
+        AppSettings settings = Settings(
+            PdfPaper.Custom,
+            PdfMargins.Custom,
+            new PdfPaperSize(100, 160),
+            new PdfMarginSides(20, 5, 15, 30));
+
+        // Act (When)
+        PdfPageSetup page = PdfPageSetup.Of(settings, metricRegion: true);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new PdfPageSetup { Width = 100, Height = 160, Margins = new PdfMarginSides(20, 5, 15, 30) },
+            page,
+            "A custom paper and margins should be the sizes the settings give.");
     }
 
     #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Makes the default settings with a paper and margins chosen.
+    /// </summary>
+    /// <param name="paper">The paper.</param>
+    /// <param name="margins">The margins.</param>
+    /// <param name="size">The custom paper's size, or <see langword="null"/> for the default.</param>
+    /// <param name="sides">The custom margins, or <see langword="null"/> for the default.</param>
+    /// <returns>The settings.</returns>
+    private static AppSettings Settings(
+        PdfPaper paper,
+        PdfMargins margins,
+        PdfPaperSize? size = null,
+        PdfMarginSides? sides = null)
+    {
+        AppSettings defaults = AppSettings.Default;
+        return new AppSettings
+        {
+            OpenMode = defaults.OpenMode,
+            NewTabMode = defaults.NewTabMode,
+            RestoreSession = defaults.RestoreSession,
+            Theme = defaults.Theme,
+            AllowRemoteImages = defaults.AllowRemoteImages,
+            AttachmentFolder = defaults.AttachmentFolder,
+            EditorFontFamily = defaults.EditorFontFamily,
+            EditorFontSize = defaults.EditorFontSize,
+            LineNumbers = defaults.LineNumbers,
+            WordWrap = defaults.WordWrap,
+            CheckSpelling = defaults.CheckSpelling,
+            PreviewSizeThreshold = defaults.PreviewSizeThreshold,
+            CheckForUpdates = defaults.CheckForUpdates,
+            PdfPaper = paper,
+            PdfMargins = margins,
+            PdfPaperSize = size ?? defaults.PdfPaperSize,
+            PdfMarginSides = sides ?? defaults.PdfMarginSides,
+        };
+    }
+
+    #endregion Private Methods
 }

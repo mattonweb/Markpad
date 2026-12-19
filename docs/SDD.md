@@ -1789,8 +1789,8 @@ dialog at each export, with a common set of choices. No project or package was a
   pixels high; on two rows its title bar went above the screen. The automatic paper reads "A4 or Letter", with a
   tooltip that says which.
 - **Printing is unchanged:** the print dialog has its own paper and margins.
-- **Not built yet:** custom margins, and other papers. The Linux PDF was not tried; it builds and its calls follow
-  GTK's documentation.
+- **Not built yet:** custom margins, and other papers (built on 2026-12-19, section 12.39). The Linux PDF was not
+  tried; it builds and its calls follow GTK's documentation.
 - **Tried in the app:** with Legal and Wide chosen in the settings window, which saved `"pdfPaper": "legal"` and
   `"pdfMargins": "wide"`, Export as PDF wrote a 612 by 1008 point PDF (US Legal), its text starting 69.7 points from
   the left edge, where 25 mm is 70.9. Matt's own `settings.json` was copied before the check and put back after it,
@@ -2524,6 +2524,35 @@ a preview. Both are built as Obsidian's page preview has them. No project or pac
   its `[[Seed list]]` showed both popups; the pointer back on the Beds popup closed only Seed list's, and its
   `[east bed](#east-bed)` opened a second Beds popup. A click on `[[Seed list]]` in that one opened `Seed list.md`.
   In Read mode a plain hover over the same-note link and over a footnote reference showed their previews.
+
+### 12.39 More PDF papers, a custom paper and custom margins
+
+Section 12.21 left custom margins and other papers unbuilt. Matt chose on 2026-12-19 a margin for each side, A3, B5,
+Tabloid, and a paper of any size. No project or package was added.
+
+- **More papers:** `pdfPaper` takes `a3` (297 by 420 mm), `b5` (ISO B5, 176 by 250 mm) and `tabloid` (11 by 17
+  inches, GTK's `na_ledger`), and `custom`, which is the size in `pdfPaperSize`.
+- **Custom margins:** `pdfMargins` takes `custom`, which is the margins in `pdfMarginSides`.
+- **Two new settings**, objects of millimetres, used only when their choice is `custom`:
+  - `pdfPaperSize`: `{ "width": 210, "height": 297 }` by default, each side from 50 to 1200 mm;
+  - `pdfMarginSides`: `{ "top": 10, "right": 10, "bottom": 10, "left": 10 }` by default, each from 0 to 50 mm,
+    which leaves the smallest paper 20 mm to print on, so no check across settings is needed.
+  An object that misses a number, holds another key, or is out of range falls back to its default and is reported,
+  as any other setting is (`SettingsParser.Measures`). Decimals are allowed. Both are data types in the settings'
+  contracts, `PdfPaperSize` and `PdfMarginSides`.
+- **`PdfPageSetup`** now takes the settings and carries a margin for each side. A custom paper has no PWG name:
+  WebView2 takes its size as any other, and GTK makes it with `gtk_paper_size_new_custom`.
+- **The settings window** lists the new papers, and Custom size and Custom margins show number boxes under their
+  list: width by height, and Top, Bottom, Left and Right in two rows. The Files tab still fits without scrolling. A
+  box left empty stops Save and says why; a number out of range is pulled into range by the box itself when it loses
+  focus.
+- **Printing is unchanged:** the print dialog has its own paper and margins.
+- **Tested:** unit tests cover each paper's name and size, the custom paper and margins, both objects read and
+  saved, bad objects reported, and the window's boxes built and refused.
+- **Tried in the app** in the debug build, with `settings.json` holding a custom paper of 120 by 180 mm and
+  margins of 20, 8, 15 and 30 mm: no setting was reported; the Files tab showed both, with each box filled; Export
+  as PDF wrote a 120 by 179.9 mm page whose text began 29.9 mm from the left and whose footer ended about 8 mm
+  from the right. The Linux PDF was not tried.
 
 ## 13. Dependencies
 

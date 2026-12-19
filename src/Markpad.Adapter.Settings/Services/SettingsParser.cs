@@ -71,6 +71,20 @@ internal static class SettingsParser
                 SettingChoices.PdfMarginChoices,
                 fallback.PdfMargins,
                 reasons),
+            PdfPaperSize = Measures(
+                file,
+                SettingKeys.PdfPaperSize,
+                ["width", "height"],
+                static sides => new PdfPaperSize(sides[0], sides[1]),
+                fallback.PdfPaperSize,
+                reasons),
+            PdfMarginSides = Measures(
+                file,
+                SettingKeys.PdfMarginSides,
+                ["top", "right", "bottom", "left"],
+                static sides => new PdfMarginSides(sides[0], sides[1], sides[2], sides[3]),
+                fallback.PdfMarginSides,
+                reasons),
         };
         return new SettingsLoad { Settings = settings, Issues = IssuesOf(file, reasons), Unreadable = false };
     }
@@ -235,6 +249,75 @@ internal static class SettingsParser
             reasons[key] = "is out of range: " + number.ToString(CultureInfo.InvariantCulture);
             return fallback;
         }
+    }
+
+    /// <summary>
+    /// Reads an object of named numbers, such as a paper's width and height, that a value type accepts. The object
+    /// must hold every name and nothing else.
+    /// </summary>
+    /// <typeparam name="TValue">The value type.</typeparam>
+    /// <param name="file">The file's object.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="names">The numbers' names, in the order <paramref name="create"/> takes them.</param>
+    /// <param name="create">
+    /// Makes the value; it throws <see cref="ArgumentOutOfRangeException"/> for a number out of range.
+    /// </param>
+    /// <param name="fallback">The default.</param>
+    /// <param name="reasons">Collects why a value was ignored.</param>
+    /// <returns>The value, or the default.</returns>
+    private static TValue Measures<TValue>(
+        JsonObject file,
+        string key,
+        string[] names,
+        Func<double[], TValue> create,
+        TValue fallback,
+        Dictionary<string, string> reasons)
+    {
+        if (!file.TryGetPropertyValue(key, out JsonNode? node))
+        {
+            return fallback;
+        }
+
+        double[]? numbers = node is JsonObject measures && measures.Count == names.Length
+            ? NumbersOf(measures, names)
+            : null;
+        if (numbers is null)
+        {
+            reasons[key] = "must be an object with the numbers " + string.Join(", ", names);
+            return fallback;
+        }
+
+        try
+        {
+            return create(numbers);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            reasons[key] = "is out of range";
+            return fallback;
+        }
+    }
+
+    /// <summary>
+    /// Reads the named numbers from an object.
+    /// </summary>
+    /// <param name="measures">The object.</param>
+    /// <param name="names">The names.</param>
+    /// <returns>The numbers in the names' order, or <see langword="null"/> when one is missing or not one.</returns>
+    private static double[]? NumbersOf(JsonObject measures, string[] names)
+    {
+        double[] numbers = new double[names.Length];
+        for (int index = 0; index < names.Length; index++)
+        {
+            if (measures[names[index]] is not JsonValue value || !value.TryGetValue(out double number))
+            {
+                return null;
+            }
+
+            numbers[index] = number;
+        }
+
+        return numbers;
     }
 
     #endregion

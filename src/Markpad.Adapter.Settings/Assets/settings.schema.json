@@ -81,14 +81,38 @@
       "default": true
     },
     "pdfPaper": {
-      "description": "The paper Export as PDF lays the document out on. Automatic is A4 where the region measures in metric and Letter elsewhere.",
-      "enum": ["automatic", "a4", "letter", "legal", "a5"],
+      "description": "The paper Export as PDF lays the document out on. Automatic is A4 where the region measures in metric and Letter elsewhere; custom is the size pdfPaperSize gives.",
+      "enum": ["automatic", "a4", "letter", "legal", "a5", "a3", "b5", "tabloid", "custom"],
       "default": "automatic"
     },
     "pdfMargins": {
-      "description": "The margins around each page Export as PDF writes: narrow is 6 mm, normal 10 mm and wide 25 mm.",
-      "enum": ["normal", "narrow", "wide"],
+      "description": "The margins around each page Export as PDF writes: narrow is 6 mm, normal 10 mm and wide 25 mm; custom is the margins pdfMarginSides gives.",
+      "enum": ["normal", "narrow", "wide", "custom"],
       "default": "normal"
+    },
+    "pdfPaperSize": {
+      "description": "The paper's width and height in millimetres, from 50 to 1200, when pdfPaper is custom.",
+      "type": "object",
+      "properties": {
+        "width": { "type": "number", "minimum": 50, "maximum": 1200 },
+        "height": { "type": "number", "minimum": 50, "maximum": 1200 }
+      },
+      "required": ["width", "height"],
+      "additionalProperties": false,
+      "default": { "width": 210, "height": 297 }
+    },
+    "pdfMarginSides": {
+      "description": "The margin on each side of the page in millimetres, from 0 to 50, when pdfMargins is custom.",
+      "type": "object",
+      "properties": {
+        "top": { "type": "number", "minimum": 0, "maximum": 50 },
+        "right": { "type": "number", "minimum": 0, "maximum": 50 },
+        "bottom": { "type": "number", "minimum": 0, "maximum": 50 },
+        "left": { "type": "number", "minimum": 0, "maximum": 50 }
+      },
+      "required": ["top", "right", "bottom", "left"],
+      "additionalProperties": false,
+      "default": { "top": 10, "right": 10, "bottom": 10, "left": 10 }
     }
   }
 }

@@ -29,4 +29,24 @@ public enum PdfPaper
     /// A5, 148 by 210 mm, written <c>a5</c>.
     /// </summary>
     A5,
+
+    /// <summary>
+    /// A3, 297 by 420 mm, written <c>a3</c>.
+    /// </summary>
+    A3,
+
+    /// <summary>
+    /// ISO B5, 176 by 250 mm, written <c>b5</c>.
+    /// </summary>
+    B5,
+
+    /// <summary>
+    /// US Tabloid, 11 by 17 inches, written <c>tabloid</c>.
+    /// </summary>
+    Tabloid,
+
+    /// <summary>
+    /// The size the <c>pdfPaperSize</c> setting gives, written <c>custom</c>.
+    /// </summary>
+    Custom,
 }

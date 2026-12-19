@@ -88,6 +88,61 @@ public sealed class SettingsViewModelTests
     }
 
     /// <summary>
+    /// Unit test to verify that a custom paper and custom margins build from their number boxes.
+    /// </summary>
+    [TestMethod]
+    public void Build_CustomPdf_GivesTheBoxes()
+    {
+        // Arrange (Given)
+        SettingsViewModel editor = new SettingsViewModel(AppSettings.Default)
+        {
+            PdfPaperIndex = (int)PdfPaper.Custom,
+            PdfMarginsIndex = (int)PdfMargins.Custom,
+            PaperWidth = 100,
+            PaperHeight = 150.5m,
+            MarginTop = 12,
+            MarginRight = 0,
+            MarginBottom = 18,
+            MarginLeft = 25,
+        };
+
+        // Act (When)
+        AppSettings? built = editor.Build();
+
+        // Assert (Then)
+        Assert.IsTrue(editor.IsCustomPaper && editor.IsCustomMargins, "The window should show the boxes.");
+        Assert.AreEqual(new PdfPaperSize(100, 150.5), built?.PdfPaperSize, "The size should be the boxes'.");
+        Assert.AreEqual(new PdfMarginSides(12, 0, 18, 25), built?.PdfMarginSides, "The margins should be the boxes'.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a custom paper or margin box that is empty or out of range cannot be saved, while the
+    /// same boxes are ignored when their choice is not custom.
+    /// </summary>
+    /// <param name="custom">Whether the paper and margins are custom.</param>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Build_CustomPdfOutOfRange_IsRefusedOnlyWhenCustom(bool custom)
+    {
+        // Arrange (Given)
+        SettingsViewModel editor = new SettingsViewModel(AppSettings.Default)
+        {
+            PdfPaperIndex = custom ? (int)PdfPaper.Custom : (int)PdfPaper.A4,
+            PaperWidth = 20,
+            MarginLeft = null,
+        };
+
+        // Act (When)
+        AppSettings? built = editor.Build();
+
+        // Assert (Then)
+        Assert.AreEqual(!custom, editor.CanSave, "Only a custom paper should be checked.");
+        Assert.AreEqual(!custom, built is not null, "The settings should be built only when they can be saved.");
+        Assert.AreEqual(custom, editor.Problem.Contains("width and height", System.StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// Unit test to verify that an images folder outside the document's folder cannot be saved, and the window says
     /// why.
     /// </summary>

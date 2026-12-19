@@ -260,6 +260,64 @@ public sealed class SettingsStoreTests
     }
 
     /// <summary>
+    /// Unit test to verify that a custom paper's size and custom margins are read from their objects, in millimetres,
+    /// and saved as the same objects.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task SaveAsync_CustomPdfSettings_RoundTripAsObjects()
+    {
+        // Arrange (Given)
+        this.WriteSettings(
+            "{ \"pdfPaper\": \"custom\", \"pdfMargins\": \"custom\", "
+            + "\"pdfPaperSize\": { \"width\": 120, \"height\": 180.5 }, "
+            + "\"pdfMarginSides\": { \"top\": 20, \"right\": 8, \"bottom\": 15, \"left\": 30 } }");
+        SettingsLoad load = this._store!.Load();
+
+        // Act (When)
+        await this._store.SaveAsync(Dark(load.Settings));
+        string text = await this._fileSystem!.File.ReadAllTextAsync(SettingsTestHost.SettingsPath);
+        JsonObject saved = JsonNode.Parse(text)?.AsObject() ?? [];
+
+        // Assert (Then)
+        Assert.IsEmpty(load.Issues, "Every custom value should be usable.");
+        Assert.AreEqual(new PdfPaperSize(120, 180.5), load.Settings.PdfPaperSize, "The size should be read.");
+        Assert.AreEqual(
+            new PdfMarginSides(20, 8, 15, 30),
+            load.Settings.PdfMarginSides,
+            "Each margin should be read by its side.");
+        Assert.AreEqual(180.5, (double?)saved["pdfPaperSize"]?["height"], "The size should be saved as an object.");
+        Assert.AreEqual(30, (double?)saved["pdfMarginSides"]?["left"], "The margins should be saved as an object.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a custom paper or margins object that is incomplete, holds another key, or is out of
+    /// range falls back to its default and is reported.
+    /// </summary>
+    /// <param name="key">The setting.</param>
+    /// <param name="value">Its value, as JSON.</param>
+    /// <param name="reason">What the report should say.</param>
+    [TestMethod]
+    [DataRow("pdfPaperSize", "{ \"width\": 120 }", "must be an object with the numbers width, height")]
+    [DataRow("pdfPaperSize", "{ \"width\": 120, \"height\": 30 }", "is out of range")]
+    [DataRow("pdfPaperSize", "\"a4\"", "must be an object")]
+    [DataRow("pdfMarginSides", "{ \"top\": 5, \"right\": 5, \"bottom\": 5, \"left\": 60 }", "is out of range")]
+    [DataRow("pdfMarginSides", "{ \"top\": 5, \"right\": 5, \"bottom\": 5, \"side\": 5 }", "must be an object")]
+    public void Load_BadCustomPdfValue_FallsBack(string key, string value, string reason)
+    {
+        // Arrange (Given)
+        this.WriteSettings("{ \"" + key + "\": " + value + " }");
+
+        // Act (When)
+        SettingsLoad load = this._store!.Load();
+
+        // Assert (Then)
+        Assert.AreEqual(AppSettings.Default, load.Settings, "The value should fall back to its default.");
+        Assert.HasCount(1, load.Issues, "The key should be reported.");
+        StringAssert.StartsWith(load.Issues[0].Reason, reason, "The report should say what is wrong.");
+    }
+
+    /// <summary>
     /// Unit test to verify that saved settings take effect at once: the store holds them and says they changed.
     /// </summary>
     /// <returns>A task that completes when the test has run.</returns>
@@ -354,6 +412,8 @@ public sealed class SettingsStoreTests
             CheckForUpdates = settings.CheckForUpdates,
             PdfPaper = settings.PdfPaper,
             PdfMargins = settings.PdfMargins,
+            PdfPaperSize = settings.PdfPaperSize,
+            PdfMarginSides = settings.PdfMarginSides,
         };
     }
 

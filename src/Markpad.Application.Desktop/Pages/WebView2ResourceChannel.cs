@@ -159,10 +159,10 @@ internal sealed class WebView2ResourceChannel
         settings.FooterUri = string.Empty;
         settings.PageWidth = page.Width / MillimetresPerInch;
         settings.PageHeight = page.Height / MillimetresPerInch;
-        settings.MarginTop = page.Margin / MillimetresPerInch;
-        settings.MarginBottom = settings.MarginTop;
-        settings.MarginLeft = settings.MarginTop;
-        settings.MarginRight = settings.MarginTop;
+        settings.MarginTop = page.Margins.Top / MillimetresPerInch;
+        settings.MarginRight = page.Margins.Right / MillimetresPerInch;
+        settings.MarginBottom = page.Margins.Bottom / MillimetresPerInch;
+        settings.MarginLeft = page.Margins.Left / MillimetresPerInch;
 
         try
         {

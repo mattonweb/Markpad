@@ -31,6 +31,16 @@
       <Setter Property="MinHeight" Value="36" />
       <Setter Property="Padding" Value="12,0" />
     </Style>
+    <!-- The PDF's custom paper and margins: millimetres typed in, so no spinner, and narrow enough for four. -->
+    <Style Selector="NumericUpDown.measure">
+      <Setter Property="Width" Value="76" />
+      <Setter Property="ShowButtonSpinner" Value="False" />
+      <Setter Property="FormatString" Value="0.#" />
+      <Setter Property="Increment" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.unit">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <Style Selector="ScrollViewer.page > StackPanel">
       <Setter Property="Margin" Value="20,4,24,12" />
       <Setter Property="Spacing" Value="10" />
@@ -128,7 +138,7 @@
             </Grid>
 
             <TextBlock Classes="heading" Text="Export as PDF" />
-            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
               <TextBlock Classes="label" Text="Paper" />
               <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding PdfPaperIndex}"
                         AutomationProperties.Name="PDF paper"
@@ -138,14 +148,44 @@
                 <ComboBoxItem Content="Letter" />
                 <ComboBoxItem Content="Legal" />
                 <ComboBoxItem Content="A5" />
+                <ComboBoxItem Content="A3" />
+                <ComboBoxItem Content="B5" />
+                <ComboBoxItem Content="Tabloid" />
+                <ComboBoxItem Content="Custom size" />
               </ComboBox>
-              <TextBlock Grid.Row="1" Classes="label" Text="Margins" />
-              <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
+              <!-- A custom paper's size, and below the custom margins, in millimetres; shown only when chosen. -->
+              <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                          IsVisible="{Binding IsCustomPaper}">
+                <NumericUpDown Classes="measure" Value="{Binding PaperWidth}" Minimum="50" Maximum="1200"
+                               AutomationProperties.Name="Paper width in millimetres" />
+                <TextBlock Classes="unit" Text="by" />
+                <NumericUpDown Classes="measure" Value="{Binding PaperHeight}" Minimum="50" Maximum="1200"
+                               AutomationProperties.Name="Paper height in millimetres" />
+                <TextBlock Classes="unit" Text="mm" />
+              </StackPanel>
+              <TextBlock Grid.Row="2" Classes="label" Text="Margins" />
+              <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"
                         SelectedIndex="{Binding PdfMarginsIndex}" AutomationProperties.Name="PDF margins">
                 <ComboBoxItem Content="Normal, 10 mm" />
                 <ComboBoxItem Content="Narrow, 6 mm" />
                 <ComboBoxItem Content="Wide, 25 mm" />
+                <ComboBoxItem Content="Custom" />
               </ComboBox>
+              <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto"
+                    RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding IsCustomMargins}">
+                <TextBlock Classes="unit" Text="Top" />
+                <NumericUpDown Grid.Column="1" Classes="measure" Value="{Binding MarginTop}" Minimum="0" Maximum="50"
+                               AutomationProperties.Name="Top margin in millimetres" />
+                <TextBlock Grid.Column="2" Classes="unit" Text="Bottom" />
+                <NumericUpDown Grid.Column="3" Classes="measure" Value="{Binding MarginBottom}" Minimum="0"
+                               Maximum="50" AutomationProperties.Name="Bottom margin in millimetres" />
+                <TextBlock Grid.Row="1" Classes="unit" Text="Left" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Classes="measure" Value="{Binding MarginLeft}"
+                               Minimum="0" Maximum="50" AutomationProperties.Name="Left margin in millimetres" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Classes="unit" Text="Right" />
+                <NumericUpDown Grid.Row="1" Grid.Column="3" Classes="measure" Value="{Binding MarginRight}"
+                               Minimum="0" Maximum="50" AutomationProperties.Name="Right margin in millimetres" />
+              </Grid>
             </Grid>
           </StackPanel>
         </ScrollViewer>

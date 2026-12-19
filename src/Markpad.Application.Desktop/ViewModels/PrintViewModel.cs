@@ -259,7 +259,7 @@ internal sealed partial class PrintViewModel : ObservableObject
         }
 
         AppSettings settings = this._parts.Settings.Current;
-        PdfPageSetup page = PdfPageSetup.Of(settings.PdfPaper, settings.PdfMargins, RegionInfo.CurrentRegion.IsMetric);
+        PdfPageSetup page = PdfPageSetup.Of(settings, RegionInfo.CurrentRegion.IsMetric);
         if (await this._page.PrintToPdfAsync(pdf, page).ConfigureAwait(true))
         {
             this._bars.Notice.ShowExported($"Exported {name}.", pdf);

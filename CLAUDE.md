@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-19: more PDF papers, a custom paper and custom margins.** `pdfPaper` adds A3, B5, Tabloid and
+  `custom` (`pdfPaperSize`), and `pdfMargins` adds `custom` (`pdfMarginSides`, one margin per side), both objects of
+  millimetres; the settings window shows their number boxes. `docs/SDD.md` section 12.39 records how.
 - **2026-12-19: link previews of headings in the same note, and previews inside previews.** `#heading` links
   preview the shown tab, and a link in a popup opens a popup of its own (`linkpreview.ts` keeps them as a stack;
   `previewLink` carries `preview`). `docs/SDD.md` section 12.38 records how.

@@ -26,6 +26,8 @@ public sealed record AppSettings
         CheckForUpdates = true,
         PdfPaper = PdfPaper.Automatic,
         PdfMargins = PdfMargins.Normal,
+        PdfPaperSize = PdfPaperSize.Default,
+        PdfMarginSides = PdfMarginSides.Default,
     };
 
     /// <summary>
@@ -104,4 +106,14 @@ public sealed record AppSettings
     /// Gets the margins around each page of a PDF export (PRD EXP-4).
     /// </summary>
     required public PdfMargins PdfMargins { get; init; }
+
+    /// <summary>
+    /// Gets the size of a custom paper, which a <see cref="PdfPaper"/> of <see cref="PdfPaper.Custom"/> uses.
+    /// </summary>
+    required public PdfPaperSize PdfPaperSize { get; init; }
+
+    /// <summary>
+    /// Gets the margin on each side, which <see cref="PdfMargins"/> of <see cref="PdfMargins.Custom"/> uses.
+    /// </summary>
+    required public PdfMarginSides PdfMarginSides { get; init; }
 }

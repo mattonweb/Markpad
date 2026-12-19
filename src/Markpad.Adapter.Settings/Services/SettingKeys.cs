@@ -88,6 +88,16 @@ internal static class SettingKeys
     public const string PdfMargins = "pdfMargins";
 
     /// <summary>
+    /// The size of a custom paper for PDF export.
+    /// </summary>
+    public const string PdfPaperSize = "pdfPaperSize";
+
+    /// <summary>
+    /// The margin on each side of a PDF's pages, when the margins are custom.
+    /// </summary>
+    public const string PdfMarginSides = "pdfMarginSides";
+
+    /// <summary>
     /// Every setting's key, in the order the schema lists them.
     /// </summary>
     public static readonly string[] Settings =
@@ -107,6 +117,8 @@ internal static class SettingKeys
         CheckForUpdates,
         PdfPaper,
         PdfMargins,
+        PdfPaperSize,
+        PdfMarginSides,
     ];
 
     /// <summary>

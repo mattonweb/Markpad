@@ -50,6 +50,10 @@ internal static class SettingChoices
         ["letter"] = PdfPaper.Letter,
         ["legal"] = PdfPaper.Legal,
         ["a5"] = PdfPaper.A5,
+        ["a3"] = PdfPaper.A3,
+        ["b5"] = PdfPaper.B5,
+        ["tabloid"] = PdfPaper.Tabloid,
+        ["custom"] = PdfPaper.Custom,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
@@ -60,6 +64,7 @@ internal static class SettingChoices
         ["normal"] = PdfMargins.Normal,
         ["narrow"] = PdfMargins.Narrow,
         ["wide"] = PdfMargins.Wide,
+        ["custom"] = PdfMargins.Custom,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>

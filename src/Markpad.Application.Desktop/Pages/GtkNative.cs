@@ -240,6 +240,28 @@ internal static class GtkNative
     public static extern IntPtr GtkPaperSizeNew(string name);
 
     /// <summary>
+    /// Makes a paper size from its dimensions, for a paper with no standard name.
+    /// </summary>
+    /// <param name="name">The paper's name, which GTK keys it by.</param>
+    /// <param name="displayName">The name a print dialog would show.</param>
+    /// <param name="width">The paper's width.</param>
+    /// <param name="height">The paper's height.</param>
+    /// <param name="unit">The dimensions' unit: <see cref="Millimetres"/>.</param>
+    /// <returns>The <c>GtkPaperSize</c>, which the caller frees.</returns>
+    [DllImport(
+        Gtk,
+        EntryPoint = "gtk_paper_size_new_custom",
+        CharSet = CharSet.Ansi,
+        BestFitMapping = false,
+        ThrowOnUnmappableChar = true)]
+    public static extern IntPtr GtkPaperSizeNewCustom(
+        string name,
+        string displayName,
+        double width,
+        double height,
+        int unit);
+
+    /// <summary>
     /// Sets a page setup's paper size, with that size's default margins.
     /// </summary>
     /// <param name="setup">The page setup.</param>

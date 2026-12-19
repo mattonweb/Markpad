@@ -40,6 +40,12 @@ internal sealed partial class SettingsViewModel : ObservableObject
         this.CheckForUpdates = settings.CheckForUpdates;
         this.PdfPaperIndex = (int)settings.PdfPaper;
         this.PdfMarginsIndex = (int)settings.PdfMargins;
+        this.PaperWidth = (decimal)settings.PdfPaperSize.Width;
+        this.PaperHeight = (decimal)settings.PdfPaperSize.Height;
+        this.MarginTop = (decimal)settings.PdfMarginSides.Top;
+        this.MarginRight = (decimal)settings.PdfMarginSides.Right;
+        this.MarginBottom = (decimal)settings.PdfMarginSides.Bottom;
+        this.MarginLeft = (decimal)settings.PdfMarginSides.Left;
     }
 
     #endregion Constructors
@@ -127,16 +133,71 @@ internal sealed partial class SettingsViewModel : ObservableObject
     public partial bool CheckForUpdates { get; set; }
 
     /// <summary>
-    /// Gets or sets the paper a PDF is laid out on, as its place in the list: automatic, A4, Letter, Legal, A5.
+    /// Gets or sets the paper a PDF is laid out on, as its place in the list: automatic, A4, Letter, Legal, A5, A3,
+    /// B5, Tabloid, custom.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomPaper), nameof(Problem), nameof(CanSave))]
     public partial int PdfPaperIndex { get; set; }
 
     /// <summary>
-    /// Gets or sets the margins around a PDF's pages, as their place in the list: normal, narrow, wide.
+    /// Gets or sets the margins around a PDF's pages, as their place in the list: normal, narrow, wide, custom.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomMargins), nameof(Problem), nameof(CanSave))]
     public partial int PdfMarginsIndex { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the PDF's paper is custom, so the window shows its width and height.
+    /// </summary>
+    public bool IsCustomPaper => this.PdfPaperIndex == (int)PdfPaper.Custom;
+
+    /// <summary>
+    /// Gets a value indicating whether the PDF's margins are custom, so the window shows each side's.
+    /// </summary>
+    public bool IsCustomMargins => this.PdfMarginsIndex == (int)PdfMargins.Custom;
+
+    /// <summary>
+    /// Gets or sets a custom paper's width in millimetres, as the number box holds it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial decimal? PaperWidth { get; set; }
+
+    /// <summary>
+    /// Gets or sets a custom paper's height in millimetres, as the number box holds it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial decimal? PaperHeight { get; set; }
+
+    /// <summary>
+    /// Gets or sets the custom top margin in millimetres, as the number box holds it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial decimal? MarginTop { get; set; }
+
+    /// <summary>
+    /// Gets or sets the custom right margin in millimetres, as the number box holds it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial decimal? MarginRight { get; set; }
+
+    /// <summary>
+    /// Gets or sets the custom bottom margin in millimetres, as the number box holds it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial decimal? MarginBottom { get; set; }
+
+    /// <summary>
+    /// Gets or sets the custom left margin in millimetres, as the number box holds it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problem), nameof(CanSave))]
+    public partial decimal? MarginLeft { get; set; }
 
     /// <summary>
     /// Gets what keeps the settings from being saved, or an empty string when they can be.
@@ -155,9 +216,20 @@ internal sealed partial class SettingsViewModel : ObservableObject
                 return $"The font size must be from {EditorFontSize.Smallest} to {EditorFontSize.Largest}.";
             }
 
-            return TryCreate(() => _ = new AttachmentFolderName(this.AttachmentFolder))
+            if (!TryCreate(() => _ = new AttachmentFolderName(this.AttachmentFolder)))
+            {
+                return "The images folder must be a folder inside the document's folder, such as assets.";
+            }
+
+            if (this.IsCustomPaper && !TryCreate(() => _ = this.PaperSize()))
+            {
+                return $"The paper's width and height must be from {PdfPaperSize.Smallest} to "
+                    + $"{PdfPaperSize.Largest} mm.";
+            }
+
+            return !this.IsCustomMargins || TryCreate(() => _ = this.MarginSides())
                 ? string.Empty
-                : "The images folder must be a folder inside the document's folder, such as assets.";
+                : $"Each margin must be from 0 to {PdfMarginSides.Widest} mm.";
         }
     }
 
@@ -202,6 +274,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
             CheckForUpdates = this.CheckForUpdates,
             PdfPaper = Enum.IsDefined(paper) ? paper : this._original.PdfPaper,
             PdfMargins = Enum.IsDefined(margins) ? margins : this._original.PdfMargins,
+            PdfPaperSize = this.IsCustomPaper ? this.PaperSize() : this._original.PdfPaperSize,
+            PdfMarginSides = this.IsCustomMargins ? this.MarginSides() : this._original.PdfMarginSides,
         };
     }
 
@@ -220,6 +294,16 @@ internal sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Gets a number box's millimetres; an empty box gives a value no measure accepts.
+    /// </summary>
+    /// <param name="box">The number box's value.</param>
+    /// <returns>The millimetres.</returns>
+    private static double Millimetres(decimal? box)
+    {
+        return box is { } value ? (double)value : double.NaN;
+    }
+
+    /// <summary>
     /// Gets whether a setting's value type accepts what the window holds.
     /// </summary>
     /// <param name="create">Makes the value; it throws <see cref="ArgumentException"/> for one it refuses.</param>
@@ -235,6 +319,30 @@ internal sealed partial class SettingsViewModel : ObservableObject
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Makes the custom paper's size from its number boxes.
+    /// </summary>
+    /// <returns>The size.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A box is empty or out of range.</exception>
+    private PdfPaperSize PaperSize()
+    {
+        return new PdfPaperSize(Millimetres(this.PaperWidth), Millimetres(this.PaperHeight));
+    }
+
+    /// <summary>
+    /// Makes the custom margins from their number boxes.
+    /// </summary>
+    /// <returns>The margins.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A box is empty or out of range.</exception>
+    private PdfMarginSides MarginSides()
+    {
+        return new PdfMarginSides(
+            Millimetres(this.MarginTop),
+            Millimetres(this.MarginRight),
+            Millimetres(this.MarginBottom),
+            Millimetres(this.MarginLeft));
     }
 
     #endregion Private Methods
