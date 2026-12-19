@@ -134,7 +134,9 @@ const editors = new EditorTabs(editorElement, {
 });
 
 const previews = new LinkPreviews(view, editorElement, {
-  request: (href, request) => shownTab !== undefined && send({ type: 'previewLink', tabId: shownTab, href, request }),
+  request: (href, request, preview) =>
+    shownTab !== undefined &&
+    send({ type: 'previewLink', tabId: shownTab, href, request, ...(preview === undefined ? {} : { preview }) }),
   draw: async (element) => (await renderReady).draw(element),
   follow: followLink,
 });

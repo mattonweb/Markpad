@@ -29,13 +29,15 @@ export interface LinkActivatedMessage {
   readonly preview?: number;
 }
 
-/** The pointer rests on a link: asks for a preview of the note it leads to (docs/SDD.md section 12.23). */
+/** The pointer rests on a link: asks for a preview of the note it leads to (docs/SDD.md sections 12.23, 12.38). */
 export interface PreviewLinkMessage {
   readonly type: 'previewLink';
   readonly tabId: TabId;
   readonly href: string;
   /** The request's number, which the answer carries. */
   readonly request: number;
+  /** For a link inside a preview, the request that preview answered, since the link leads from its note. */
+  readonly preview?: number;
 }
 
 /** The user right-clicked a word the editor checks: asks whether it is misspelled (PRD EDIT-15). */

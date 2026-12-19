@@ -119,6 +119,7 @@ internal static class PageMessageReader
                     Tab = ReadTab(message),
                     Address = new LinkAddress(ReadString(message, "href")),
                     Request = new PreviewRequest(message.GetProperty("request").GetInt32()),
+                    Preview = ReadPreview(message),
                 },
             "checkWord" =>
                 new SpellingRequested

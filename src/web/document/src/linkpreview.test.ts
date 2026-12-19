@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { mayPreview, placePopup } from './linkpreview';
 
 describe('mayPreview', () => {
-  it('asks about relative addresses only, never anchors or addresses with a scheme', () => {
-    expect(
-      ['Seed%20list.md', '../beds/east.md#sowing', '#sowing', 'https://example.org', 'mailto:a@example.org', ''].map(
-        mayPreview,
-      ),
-    ).toEqual([true, true, false, false, false, false]);
+  it('asks about relative addresses and anchors, never a bare # or addresses with a scheme', () => {
+    const addresses = ['Seed%20list.md', '../beds/east.md#sowing', '#sowing', '#', 'https://example.org', ''];
+    expect(addresses.map(mayPreview)).toEqual([true, true, true, false, false, false]);
+    expect(mayPreview('mailto:a@example.org')).toBe(false);
   });
 });
 

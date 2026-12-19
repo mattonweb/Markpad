@@ -4,7 +4,8 @@ using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 
 /// <summary>
-/// The pointer rests on a link: the page asks for a preview of the note it leads to (docs/SDD.md section 12.23).
+/// The pointer rests on a link: the page asks for a preview of the note it leads to (docs/SDD.md sections 12.23 and
+/// 12.38).
 /// </summary>
 internal sealed record LinkPreviewRequested : PageMessage
 {
@@ -22,4 +23,10 @@ internal sealed record LinkPreviewRequested : PageMessage
     /// Gets the request's number, which the answer carries.
     /// </summary>
     required public PreviewRequest Request { get; init; }
+
+    /// <summary>
+    /// Gets the request the preview the link is in answered, or <see langword="null"/> for a link in the document
+    /// itself: a link in a preview leads from the note the preview shows, and gets a preview of its own.
+    /// </summary>
+    public PreviewRequest? Preview { get; init; }
 }

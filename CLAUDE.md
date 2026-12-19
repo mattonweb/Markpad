@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-19: link previews of headings in the same note, and previews inside previews.** `#heading` links
+  preview the shown tab, and a link in a popup opens a popup of its own (`linkpreview.ts` keeps them as a stack;
+  `previewLink` carries `preview`). `docs/SDD.md` section 12.38 records how.
 - **2026-12-19: a second window, by dragging a tab out (PRD TAB-4).** `Views/WindowSet.cs` opens and closes the
   windows, and each window sees the shared workspace through `Services/WindowWorkspace.cs`, which hands its tab order
   to the set. A tab dragged out opens a window; dropped on another window's tab strip, it moves there. Closing one of

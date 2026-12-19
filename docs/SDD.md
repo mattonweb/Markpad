@@ -1866,7 +1866,8 @@ for them; they follow Obsidian's page preview. No project or package was added.
   own key; with the page focused it already worked, and a repeated Ctrl changes nothing. Tried in the app: after the
   block style list took the keyboard, Ctrl held over a still pointer on a link in Live Preview showed the preview, and
   with the page focused it still did, while a plain hover showed nothing.
-- **Not built yet:** a preview of a heading in the same document; and previews inside a preview.
+- **Not built yet:** a preview of a heading in the same document; and previews inside a preview. Both were built
+  on 2026-12-19, section 12.38.
 
 ### 12.24 Hidden folders in the save dialogs
 
@@ -2490,6 +2491,39 @@ closing the second quit, and the next start showed only its tab. A second start 
 selected it there and brought that window to the front, adding no tab where it started. Closing a window with an
 unsaved tab asked about it: Cancel kept the window and its text; Don't Save closed only that window and left the file
 as it was. Not tried: quitting with two windows open, which only Restart to update and Windows shutting down do.
+
+### 12.38 Previews of headings in the same note, and previews inside previews
+
+Section 12.23 left two parts of the link preview unbuilt: a link to a heading in the same note, and a link inside
+a preview. Both are built as Obsidian's page preview has them. No project or package was added.
+
+- **A heading in the same note:** a link such as `[first frost](#first-frost)` or `[[#Sowing]]` now gets a
+  preview, as a link to another note does: on a plain hover in Read mode, with Ctrl held in Live Preview and
+  Source. The page now asks about an anchor (`mayPreview` refuses only a bare `#` and an address with a scheme).
+  `LinkPreviewer` answers a `LinkKind.Anchor` link by rendering the shown tab's text as it stands, unsaved changes
+  and all, from the tab's location, named as the tab is, and scrolled to the heading or block. An untitled tab has
+  a preview too. A footnote reference, whose anchor is the footnote, shows the footnote.
+- **A place that is not there:** an anchor-only link whose heading or block the rendered note does not hold shows
+  nothing, rather than the note's top. A link to another note's missing heading still shows that note's top, as
+  before.
+- **Previews inside previews:** a link in a popup gets a popup of its own on a plain hover, in every mode, since a
+  popup is a view and nothing in it is being edited. `previewLink` now carries `preview`, the request the popup it
+  is in answered, as `linkActivated` does, and the host finds the link among that preview's links, so an anchor
+  alone leads into the note the popup shows. The host keeps the links of the 16 newest previews it answered, by
+  request, where it kept only the newest; a click in a nested popup is followed the same way.
+- **How the popups close:** the page keeps the popups as a stack, each over the one its link is in. The pointer
+  keeps open every popup up to the deepest one it is over, or whose link it is over; the ones above close after
+  the same 300 ms. A scroll or a click inside a popup closes only the popups above it, which were placed by links
+  that have moved. A key, a click outside them all, the window losing focus or another tab showing closes them all.
+  A popup's name, clicked, follows its link from the note that holds it.
+- **Tested:** unit tests cover a heading of the shown tab, one of a tab no longer shown, a link found in an older
+  preview's links, the bridge's new field, and which addresses the page asks about.
+- **Tried in the app** in the debug build on invented notes: in Live Preview, Ctrl over
+  `[first frost](#first-frost)` showed the note named Planting at its First frost heading, and `[[#Sowing]]` did the same at Sowing; a link to a
+  missing heading showed nothing, in the document and in a popup. Ctrl over `[[Beds]]` and then a plain hover over
+  its `[[Seed list]]` showed both popups; the pointer back on the Beds popup closed only Seed list's, and its
+  `[east bed](#east-bed)` opened a second Beds popup. A click on `[[Seed list]]` in that one opened `Seed list.md`.
+  In Read mode a plain hover over the same-note link and over a footnote reference showed their previews.
 
 ## 13. Dependencies
 

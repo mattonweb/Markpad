@@ -31,7 +31,17 @@ public sealed class LinkPreviewerTests
     private const string BedsPath = @"C:\garden\notes\Beds.md";
 
     /// <summary>
-    /// The shown tab's links: a note, a note's heading, a web page and a missing note.
+    /// The invented note the shown tab holds, with an unsaved change.
+    /// </summary>
+    private const string PlantingPath = @"C:\garden\notes\Planting.md";
+
+    /// <summary>
+    /// The shown tab, which a link to one of its own headings previews.
+    /// </summary>
+    private static readonly TabId ShownTab = new TabId(Guid.Parse("6f1c2b6e-5f3a-4b7e-9d2a-1c8e4f0a7b31"));
+
+    /// <summary>
+    /// The shown tab's links: a note, a note's heading, a web page, a missing note and one of its own headings.
     /// </summary>
     private static readonly DocumentLink[] Links =
     [
@@ -50,6 +60,7 @@ public sealed class LinkPreviewerTests
         },
         new DocumentLink { Address = new LinkAddress("https://example.org/"), Kind = LinkKind.Web },
         new DocumentLink { Address = new LinkAddress("Frost.md"), Kind = LinkKind.Unresolved },
+        new DocumentLink { Address = new LinkAddress("#first%20frost"), Kind = LinkKind.Anchor },
     ];
 
     #region Public Methods
@@ -166,8 +177,83 @@ public sealed class LinkPreviewerTests
     }
 
     /// <summary>
-    /// Unit test to verify that a link clicked in a preview other than the newest one shown is found among none, so
-    /// it is never followed from the wrong note.
+    /// Unit test to verify that a link to a heading of the shown tab gets the tab rendered as it stands, from its own
+    /// location, named as its tab is and scrolled to the heading.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task AnswerAsync_AnchorInShownTab_PreviewsTheTab()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        EchoRenderer renderer = new EchoRenderer();
+        LinkPreviewer previewer = Create(page, renderer);
+
+        // Act (When)
+        await previewer.AnswerAsync(Request("#first%20frost", 4));
+
+        // Assert (Then)
+        LinkPreview? preview = page.Previews[0].Preview;
+        Assert.AreEqual("Planting", preview?.Title, "The preview should name the shown tab.");
+        Assert.AreEqual("first frost", preview?.Anchor?.Value, "The preview should scroll to the heading.");
+        Assert.AreEqual("<p># Planting</p>", preview?.Body.Value, "The preview should hold the tab's text rendered.");
+        Assert.AreEqual(PlantingPath, renderer.Locations[0]?.Value, "The tab should render from its own folder.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a link to a heading of a tab no longer shown gets no preview.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task AnswerAsync_AnchorInOtherTab_AnswersNone()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        LinkPreviewer previewer = Create(page, new EchoRenderer());
+        LinkPreviewRequested request = new LinkPreviewRequested
+        {
+            Tab = new TabId(Guid.Parse("0b7d3e51-2a64-4c1f-8e93-5d2f6a8c4b17")),
+            Address = new LinkAddress("#first%20frost"),
+            Request = new PreviewRequest(4),
+        };
+
+        // Act (When)
+        await previewer.AnswerAsync(request);
+
+        // Assert (Then)
+        Assert.IsNull(page.Previews[0].Preview, "Only the shown tab's heading should have a preview.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a link in a preview gets a preview of its own, found among the links of the note the
+    /// preview shows, even after a later preview.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task AnswerAsync_LinkInPreview_PreviewsAsThatNoteResolvesIt()
+    {
+        // Arrange (Given)
+        DocumentLink seeds = new DocumentLink
+        {
+            Address = new LinkAddress("Seeds"),
+            Kind = LinkKind.Document,
+            Path = new FilePath(SeedsPath),
+        };
+        RecordingPage page = new RecordingPage();
+        LinkPreviewer previewer = Create(page, new EchoRenderer { Found = [seeds] });
+        await previewer.AnswerAsync(Request("Seed%20list.md", 7));
+        await previewer.AnswerAsync(Request("Seed%20list.md#beans", 8));
+
+        // Act (When)
+        await previewer.AnswerAsync(Request("Seeds", 9, 7));
+
+        // Assert (Then)
+        Assert.AreEqual("Seed list", page.Previews[2].Preview?.Title, "The link should be found in its preview.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a link clicked in a preview the host never answered with a note is found among none,
+    /// so it is never followed from the wrong note.
     /// </summary>
     /// <param name="number">The request the clicked preview answered.</param>
     /// <returns>A task that completes when the test has run.</returns>
@@ -202,7 +288,22 @@ public sealed class LinkPreviewerTests
     private static LinkPreviewer Create(RecordingPage page, EchoRenderer renderer)
     {
         DocumentRenderer documents = new DocumentRenderer(renderer, new DefaultSettings());
-        return new LinkPreviewer(page, () => Links, new SeedNotes(), documents);
+        TabStripViewModel tabs = new TabStripViewModel();
+        TabSnapshot planting = new TabSnapshot
+        {
+            Id = ShownTab,
+            Path = new DocumentPath(PlantingPath),
+            Text = new SessionText("# Planting"),
+            Version = new TextVersion(1),
+            Mode = TabMode.Read,
+            Cursor = new TextPosition(0),
+            ScrollTop = new TextPosition(0),
+            Modified = true,
+            ReadOnly = false,
+            Disk = DiskState.Current,
+        };
+        tabs.Select(planting);
+        return new LinkPreviewer(page, () => Links, tabs, new SeedNotes(), documents);
     }
 
     /// <summary>
@@ -210,14 +311,16 @@ public sealed class LinkPreviewerTests
     /// </summary>
     /// <param name="address">The link's address.</param>
     /// <param name="number">The request's number.</param>
+    /// <param name="preview">The request the preview the link is in answered, or <see langword="null"/>.</param>
     /// <returns>The request.</returns>
-    private static LinkPreviewRequested Request(string address, int number)
+    private static LinkPreviewRequested Request(string address, int number, int? preview = null)
     {
         return new LinkPreviewRequested
         {
-            Tab = new TabId(Guid.Parse("6f1c2b6e-5f3a-4b7e-9d2a-1c8e4f0a7b31")),
+            Tab = ShownTab,
             Address = new LinkAddress(address),
             Request = new PreviewRequest(number),
+            Preview = preview is { } within ? new PreviewRequest(within) : null,
         };
     }
 
@@ -231,7 +334,7 @@ public sealed class LinkPreviewerTests
     {
         return new LinkActivated
         {
-            Tab = new TabId(Guid.Parse("6f1c2b6e-5f3a-4b7e-9d2a-1c8e4f0a7b31")),
+            Tab = ShownTab,
             Address = new LinkAddress(address),
             Preview = preview is { } number ? new PreviewRequest(number) : null,
         };

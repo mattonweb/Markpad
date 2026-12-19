@@ -86,7 +86,7 @@ internal sealed class MainWindowViewModel : ObservableObject
                 presenter.PageModeOf),
             Saver = new TabSaver(workspace, window, documents.Settings),
             Links = new LinkFollower(window, this.OpenLinkedFileAsync, this.Reveal),
-            Previews = new LinkPreviewer(page, () => this._links, documents.Notes, documents.Renderer),
+            Previews = new LinkPreviewer(page, () => this._links, this.TabStrip, documents.Notes, documents.Renderer),
             Syntax = new SyntaxPresenter(this.TabStrip, page, documents.Syntax, this.StatusBar.ShowProblems),
             Exporter = documents.Exporter,
             Settings = documents.Settings,

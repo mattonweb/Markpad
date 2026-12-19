@@ -52,6 +52,26 @@ public sealed class LinkPreviewMessagesTests
     }
 
     /// <summary>
+    /// Unit test to verify that a request for a preview of a link inside a preview names the preview it is in.
+    /// </summary>
+    [TestMethod]
+    public void Read_PreviewLinkInPreview_ReadsThePreview()
+    {
+        // Arrange (Given)
+        string body =
+            "{\"type\":\"previewLink\",\"tabId\":\"" + TabHex + "\",\"href\":\"Beds.md\",\"request\":5,\"preview\":4}";
+
+        // Act (When)
+        PageMessage? message = PageMessageReader.Read(body);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            new PreviewRequest(4),
+            (message as LinkPreviewRequested)?.Preview,
+            "The request should name the preview the link is in.");
+    }
+
+    /// <summary>
     /// Unit test to verify that the answer carries the request's number, the note's name, the anchor and the HTML, and
     /// that no preview is written as an empty body.
     /// </summary>
