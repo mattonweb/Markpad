@@ -20,7 +20,7 @@ public sealed class MarkdownRendererTests
     /// <summary>
     /// Patterns that must not appear in any rendered body: elements that run code, submit data, restyle, redirect
     /// or embed markup; inputs other than task-list checkboxes; event-handler attributes; addresses that run script
-    /// or embed content; and inline styles.
+    /// or embed content, also as any candidate of a srcset; and inline styles.
     /// </summary>
     private static readonly string[] ActiveContentPatterns =
     [
@@ -29,6 +29,7 @@ public sealed class MarkdownRendererTests
         @"(?i)<\s*input(?![^>]*type=""checkbox"")",
         @"(?i)\son[a-z]+\s*=",
         @"(?i)(href|src|cite|action|formaction|xlink:href)\s*=\s*""\s*(javascript|vbscript|data):",
+        @"(?i)srcset\s*=\s*""[^""]*(javascript|vbscript|data):",
         @"(?i)\sstyle\s*=",
     ];
 

@@ -172,7 +172,7 @@ Images are a core feature, not a detail of rendering. Goal 4 depends on this sec
 
 | Id | Priority | Requirement |
 |---|---|---|
-| IMG-1 | Must | Every image reference resolves: Markdown `![alt](path)` and reference-style images, HTML `<img src>`, and Obsidian `![[file]]`. Paths may be relative to the document (including `..`), absolute Windows paths, or `file:///` URLs, and may contain spaces or percent-encoding. |
+| IMG-1 | Must | Every image reference resolves: Markdown `![alt](path)` and reference-style images, HTML `<img src>`, each address in a `srcset` of an `<img>` or of a `<picture>`'s `<source>`, and Obsidian `![[file]]`. Paths may be relative to the document (including `..`), absolute Windows paths, or `file:///` URLs, and may contain spaces or percent-encoding. |
 | IMG-2 | Must | In an Obsidian vault, a bare file name resolves the way Obsidian resolves it (OBS-2), so images in the vault's attachment folder display. |
 | IMG-3 | Must | PNG, JPEG, GIF (animated), WebP, SVG, AVIF, BMP and ICO display. An SVG displays as an image and never runs script. |
 | IMG-4 | Must | A missing or unreadable image shows a placeholder naming the path that failed. |

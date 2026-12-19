@@ -19,6 +19,7 @@ using Markpad.Adapter.Markdown.Contracts;
 /// Whatever is not listed here is removed: <c>script</c>, <c>style</c>, <c>iframe</c>, <c>object</c>, <c>embed</c>,
 /// <c>form</c> and <c>svg</c> elements, every <c>on*</c> and <c>style</c> attribute, and every link or image address
 /// whose scheme is not <c>http</c>, <c>https</c> or <c>mailto</c>, but for an image's <c>markpad:</c> address.
+/// Each address in a <c>srcset</c> is checked on its own, and one that fails is dropped from the list.
 /// Relative addresses and <c>#</c> links stay. Table alignment arrives as <c>align</c>, written by
 /// <see cref="TableAlignmentConverter"/>.
 /// </remarks>
@@ -40,8 +41,8 @@ internal sealed class HtmlBodySanitizer
     [
         "a", "abbr", "b", "bdi", "bdo", "blockquote", "br", "caption", "cite", "code", "dd", "del", "details", "dfn",
         "div", "dl", "dt", "em", "figcaption", "figure", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "input",
-        "ins", "kbd", "li", "mark", "ol", "p", "pre", "q", "rp", "rt", "ruby", "s", "samp", "small", "span", "strike",
-        "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "tt", "u", "ul",
+        "ins", "kbd", "li", "mark", "ol", "p", "picture", "pre", "q", "rp", "rt", "ruby", "s", "samp", "small", "source", "span",
+        "strike", "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "tt", "u", "ul",
         "var", "wbr",
     ];
 
@@ -51,7 +52,8 @@ internal sealed class HtmlBodySanitizer
     private static readonly string[] AllowedAttributes =
     [
         "abbr", "align", "alt", "checked", "cite", "class", "colspan", "dir", "disabled", "height", "href", "id",
-        "lang", "loading", "open", "reversed", "rowspan", "scope", "src", "start", "title", "type", "value", "width",
+        "lang", "loading", "media", "open", "reversed", "rowspan", "scope", "sizes", "src", "srcset", "start",
+        "title", "type", "value", "width",
     ];
 
     /// <summary>
@@ -63,6 +65,11 @@ internal sealed class HtmlBodySanitizer
     /// The attributes that hold addresses, checked against <see cref="AllowedSchemes"/>.
     /// </summary>
     private static readonly string[] UriAttributes = ["href", "src", "cite"];
+
+    /// <summary>
+    /// The attributes that hold a list of addresses, each checked against <see cref="AllowedSchemes"/> on its own.
+    /// </summary>
+    private static readonly string[] UriListAttributes = ["srcset"];
 
     /// <summary>
     /// The configured sanitizer. Sanitizing is thread-safe once its configuration is fixed, as it is here.
@@ -153,6 +160,7 @@ internal sealed class HtmlBodySanitizer
             AllowedAttributes = new HashSet<string>(AllowedAttributes, StringComparer.OrdinalIgnoreCase),
             AllowedSchemes = new HashSet<string>(AllowedSchemes, StringComparer.OrdinalIgnoreCase),
             UriAttributes = new HashSet<string>(UriAttributes, StringComparer.OrdinalIgnoreCase),
+            UriListAttributes = new HashSet<string>(UriListAttributes, StringComparer.OrdinalIgnoreCase),
             AllowedCssProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase),
             AllowedAtRules = new HashSet<CssRuleType>(),
             AllowDataAttributes = true,
@@ -180,13 +188,14 @@ internal sealed class HtmlBodySanitizer
     }
 
     /// <summary>
-    /// Keeps an image's <c>markpad:</c> address, which the scheme check would remove.
+    /// Keeps an image's <c>markpad:</c> address, which the scheme check would remove, in an <c>img</c>'s
+    /// <c>src</c> or <c>srcset</c> and in a <c>picture</c>'s <c>source</c>.
     /// </summary>
     /// <param name="sender">The sanitizer.</param>
     /// <param name="eventArguments">The address and the element that holds it.</param>
     private static void OnFilterUrl(object? sender, FilterUrlEventArgs eventArguments)
     {
-        bool isImage = eventArguments.Tag is IHtmlImageElement;
+        bool isImage = eventArguments.Tag is IHtmlImageElement or IHtmlSourceElement;
         if (isImage && eventArguments.OriginalUrl.StartsWith(ImageScheme, StringComparison.OrdinalIgnoreCase))
         {
             eventArguments.SanitizedUrl = eventArguments.OriginalUrl;

@@ -20,10 +20,11 @@ internal static class ImageLinks
     public static readonly Uri Base = new Uri("https://images.markpad.invalid/");
 
     /// <summary>
-    /// Finds an image address under <see cref="Base"/>: the token, a slash and the file's escaped name.
+    /// Finds an image address under <see cref="Base"/>: the token, a slash and the file's escaped name. The name stops
+    /// at a comma too, which escaping never leaves in it, so the comma after an address in a <c>srcset</c> stays.
     /// </summary>
     private static readonly Regex ImageAddress = new Regex(
-        Regex.Escape(Base.AbsoluteUri) + @"(?<token>[0-9a-f]{32})/[^""'\s>]*",
+        Regex.Escape(Base.AbsoluteUri) + @"(?<token>[0-9a-f]{32})/[^""'\s>,]*",
         RegexOptions.CultureInvariant,
         TimeSpan.FromSeconds(5));
 

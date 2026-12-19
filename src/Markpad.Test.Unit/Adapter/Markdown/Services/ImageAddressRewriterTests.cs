@@ -278,6 +278,114 @@ public sealed class ImageAddressRewriterTests
             "The image element should be gone.");
     }
 
+    /// <summary>
+    /// Unit test to verify that each address in a <c>picture</c>'s source set becomes a token address with its
+    /// descriptor, as the image's <c>src</c> does, and that the result names every one.
+    /// </summary>
+    [TestMethod]
+    public void Rewrite_PictureSourceSet_PointsEachAtTokenAddress()
+    {
+        // Arrange (Given)
+        string html = "<picture><source srcset=\"images/raised-bed.png 800w, " + PictureImagePath + " 1600w\">"
+            + "<img src=\"images/raised-bed.png\"></picture>";
+
+        // Act (When)
+        (string written, ImageResource[] images) = this.Rewrite(html, MarkdownAdapterTestHost.Options);
+
+        // Assert (Then)
+        string expected = $"srcset=\"https://resource.markpad/{images[0].Token?.Value}/raised-bed.png 800w, "
+            + $"https://resource.markpad/{images[1].Token?.Value}/bed.png 1600w\"";
+        Assert.HasCount(
+            3,
+            images,
+            "The result should name both candidates and the image.");
+        Assert.IsTrue(
+            Array.TrueForAll(images, static image => image.Status == ImageStatus.Found),
+            "Every address should be found.");
+        StringAssert.Contains(
+            written,
+            expected,
+            "Each candidate should become its token address and keep its descriptor.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a candidate whose file does not exist is dropped from the source set, with no
+    /// placeholder, while the image itself shows.
+    /// </summary>
+    [TestMethod]
+    public void Rewrite_SourceSetMissingFile_DropsCandidate()
+    {
+        // Arrange (Given)
+        string html = "<img src=\"images/raised-bed.png\" srcset=\"images/missing-bed.png 2x\">";
+
+        // Act (When)
+        (string written, ImageResource[] images) = this.Rewrite(html, MarkdownAdapterTestHost.Options);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            ImageStatus.Missing,
+            images[1].Status,
+            "The candidate should be missing.");
+        Assert.AreEqual(
+            $"<img src=\"https://resource.markpad/{images[0].Token?.Value}/raised-bed.png\" loading=\"lazy\">",
+            written,
+            "The source set should go, and the image should show.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a <c>picture</c>'s source with no candidate left is removed, so the browser falls
+    /// back to the image.
+    /// </summary>
+    [TestMethod]
+    public void Rewrite_SourceWithNoCandidateLeft_IsRemoved()
+    {
+        // Arrange (Given)
+        string html = "<picture><source srcset=\"https://example.com/bed.webp\"><img src=\"images/raised-bed.png\">"
+            + "</picture>";
+        RenderOptions options = new RenderOptions
+        {
+            AllowRemoteImages = false,
+            ImageBaseAddress = MarkdownAdapterTestHost.Options.ImageBaseAddress,
+        };
+
+        // Act (When)
+        (string written, ImageResource[] images) = this.Rewrite(html, options);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            ImageStatus.Blocked,
+            images[0].Status,
+            "The remote candidate should be blocked.");
+        Assert.DoesNotContain(
+            "<source",
+            written,
+            "The source should be gone.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an image with a source set and no <c>src</c> is not a missing image: its candidates
+    /// are rewritten and it is given no <c>src</c>.
+    /// </summary>
+    [TestMethod]
+    public void Rewrite_SourceSetWithoutSource_KeepsImage()
+    {
+        // Arrange (Given)
+        string html = "<img srcset=\"images/raised-bed.png 1x\">";
+
+        // Act (When)
+        (string written, ImageResource[] images) = this.Rewrite(html, MarkdownAdapterTestHost.Options);
+
+        // Assert (Then)
+        Assert.HasCount(
+            1,
+            images,
+            "The result should name the one candidate.");
+        Assert.AreEqual(
+            $"<img srcset=\"https://resource.markpad/{images[0].Token?.Value}/raised-bed.png 1x\">",
+            written,
+            "The image should keep its rewritten source set and no src.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods

@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-18: pictures with several sizes.** `<picture>`, `<source>`, `srcset`, `sizes` and `media` pass the
+  sanitizer, which checks each `srcset` candidate on its own, and `ImageAddressRewriter` resolves each candidate as it
+  does `src`, dropping one that is missing or blocked. `docs/SDD.md` section 12.36 records how.
 - **2026-12-18: the settings window in tabs.** `SettingsWindow.axaml` has General, Editor and Files tabs down the
   left and a fixed size that fits a 768-pixel-high screen. `docs/SDD.md` section 12.35 records how.
 - **2026-12-18: choosing the encoding and line endings (PRD EDIT-10).** The status bar's encoding and line endings

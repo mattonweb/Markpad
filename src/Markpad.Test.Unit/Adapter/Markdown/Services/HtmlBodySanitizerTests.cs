@@ -148,6 +148,47 @@ public sealed class HtmlBodySanitizerTests
     }
 
     /// <summary>
+    /// Unit test to verify that a <c>picture</c> keeps its sources and image, with the attributes that choose among
+    /// them, so a page written for several screen sizes shows its image.
+    /// </summary>
+    [TestMethod]
+    public void Sanitize_Picture_KeepsSourcesAndImage()
+    {
+        // Arrange (Given)
+        string html = "<picture><source srcset=\"bed-800.webp 800w, bed-1600.webp 1600w\" type=\"image/webp\" "
+            + "media=\"(min-width: 40em)\" sizes=\"100vw\"><img src=\"bed-800.jpg\" alt=\"Raised bed\"></picture>";
+
+        // Act (When)
+        HtmlFragment result = this._sanitizer!.Sanitize(html);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            html,
+            result.Value,
+            "The picture, its source and its image should stay as written.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that each address in a <c>srcset</c> is checked on its own: a script address after a safe
+    /// one is dropped, the safe one stays, and an image's <c>markpad:</c> address stays as it does in <c>src</c>.
+    /// </summary>
+    [TestMethod]
+    public void Sanitize_SourceSet_DropsOnlyUnsafeCandidates()
+    {
+        // Arrange (Given)
+        string html = "<img src=\"bed.png\" srcset=\"markpad://resource/0123/bed.png 1x, javascript:alert(1) 2x\">";
+
+        // Act (When)
+        HtmlFragment result = this._sanitizer!.Sanitize(html);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "<img src=\"bed.png\" srcset=\"markpad://resource/0123/bed.png 1x\">",
+            result.Value,
+            "The markpad candidate should stay; the javascript candidate should go.");
+    }
+
+    /// <summary>
     /// Unit test to verify that null HTML is refused.
     /// </summary>
     [TestMethod]

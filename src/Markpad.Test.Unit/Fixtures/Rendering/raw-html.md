@@ -11,3 +11,8 @@ Next line.
 <p align="center"><img src="images/plan.png" alt="Plan" width="300"></p>
 
 <div class="custom" data-note="kept">A div with a class and a data attribute.</div>
+
+<picture>
+  <source srcset="images/plan.png 2x" type="image/png" media="(min-width: 40em)">
+  <img src="images/plan.png" alt="Plan">
+</picture>

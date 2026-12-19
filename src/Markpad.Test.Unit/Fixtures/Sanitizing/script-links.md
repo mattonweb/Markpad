@@ -15,3 +15,7 @@
 [Data link](data:text/html;base64,PHNjcmlwdD5hbGVydCgnc2FtcGxlJyk8L3NjcmlwdD4=)
 
 <img src="data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=" alt="Data image">
+
+<img src="images/plan.png" srcset="images/plan.png 1x, javascript:alert('sample') 2x" alt="Script candidate">
+
+<picture><source srcset="data:image/svg+xml;base64,PHN2Zz48L3N2Zz4= 2x"><img src="images/plan.png" alt="Data source"></picture>

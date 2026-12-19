@@ -431,7 +431,9 @@ the images the renderer listed and nothing else (PRD IMG-7).
 
 In the HTML, a local image becomes `<img src="https://resource.markpad/<token>/<file name>" loading="lazy">`. A
 missing one becomes a placeholder element naming the path (PRD IMG-4). Remote images keep their address, subject to
-`allowRemoteImages`. `IImageReader.OpenAsync(ImageToken token, CancellationToken cancellationToken)` returns the
+`allowRemoteImages`. Each address in a `srcset` resolves the same way, but one that is missing or blocked is dropped
+from the list rather than shown as a placeholder (section 12.36).
+`IImageReader.OpenAsync(ImageToken token, CancellationToken cancellationToken)` returns the
 bytes for a token from the current or the previous render, and refuses every other token. Live Preview image widgets
 use the same addresses.
 
@@ -2391,6 +2393,37 @@ scroll bar or tabs.
 - No setting, binding or view model changed.
 - **Tried in the app:** in the debug build, each tab showed all its settings with room to spare, and a pasted-images
   folder of `a<b` showed its problem above the buttons and disabled Save.
+
+### 12.36 Pictures with several sizes
+
+Matt asked on 2026-12-18 whether Markpad shows a `<picture>` element with `srcset`: a flat-file CMS he is building
+keeps a post's images in a catalog away from its `.md` file, makes several sizes of each at upload, and writes the
+post's HTML with `<picture>` and `srcset`. It did not: `picture` and `source` were not on the sanitizer's allow list,
+so a `<picture>` was removed with the `<img>` inside it, and `srcset` was stripped from an `<img>`.
+
+- **The sanitizer allows `picture`, `source`, `srcset`, `sizes` and `media`.** `srcset` is a list attribute in
+  HtmlSanitizer 11 (`UriListAttributes`): each candidate is checked against the allowed schemes on its own, and one
+  that fails is dropped while the rest stay. An image's `markpad:` address is kept in a `srcset` and in a `source`, as
+  it is in `src`. A `source` outside a `picture` is harmless, since `video` and `audio` are still not allowed.
+- **`ImageAddressRewriter` resolves each `srcset` candidate as it does `src`**, on an `<img>` and on a `<source>`
+  inside a `<picture>`, parsing the list with AngleSharp's `SourceSet` so a comma inside an address does not split
+  it. A found file gets its token address, with its descriptor (`800w`, `2x`) kept, and every candidate is an
+  `ImageResource`, so the catalog lets the page read it (PRD IMG-7) and the export copies or embeds it.
+- **A candidate that is missing or blocked is dropped, with no placeholder**, because the image's own `src` still
+  shows. A `source` with no candidate left is removed, so the browser falls back to the `<img>`. An `<img>` with a
+  `srcset` and no `src` is not a missing image; it keeps having no `src`.
+- **Export:** `ImageLinks` stopped an image address at a comma too. An escaped file name never holds one, and without
+  this the comma after a candidate with no descriptor was swallowed with the address.
+- Markdig treats a `<picture>` on a line of its own as a raw HTML block, so a multi-line `<picture>` shows in Read
+  mode and as one block in Live Preview.
+- **Tests:** the sanitizer, the rewriter and `ImageLinks` have unit tests, and the exporter copies each size of a
+  `<picture>` in the folder form; `raw-html.md` has a `<picture>`, and its golden HTML and Live Preview map show
+  it; `script-links.md` has a `javascript:` and a `data:` candidate, and the hostile-content check now looks
+  inside `srcset`.
+- **Tried in the app:** in the debug build, an invented post whose images were in a catalog folder beside the posts
+  folder showed, in Live Preview and Read mode, the 1600-pixel size a wide window chose from a `<picture>`, the
+  800-pixel size a `2x` candidate chose, and the 400-pixel `<img>` of a `<picture>` whose one source was missing.
+  A narrow window, where the `media` query would choose the `<img>`, and export from the menu were not tried.
 
 ## 13. Dependencies
 

@@ -1,4 +1,5 @@
 [
   {"from":194,"to":266,"text":"<p align=\"center\"><img src=\"images/plan.png\" alt=\"Plan\" width=\"300\"></p>","widget":"Block","html":"<p align=\"center\"><img src=\"https://resource.markpad/2d84d4ae54be3239ad16159c7d5343ac/plan.png\" alt=\"Plan\" width=\"300\" loading=\"lazy\"></p>\n"},
-  {"from":268,"to":351,"text":"<div class=\"custom\" data-note=\"kept\">A div with a class and a data attribute.</div>","widget":"Block","html":"<div class=\"custom\" data-note=\"kept\">A div with a class and a data attribute.</div>\n"}
+  {"from":268,"to":351,"text":"<div class=\"custom\" data-note=\"kept\">A div with a class and a data attribute.</div>","widget":"Block","html":"<div class=\"custom\" data-note=\"kept\">A div with a class and a data attribute.</div>\n"},
+  {"from":353,"to":496,"text":"<picture>\n  <source srcset=\"images/plan.png 2x\" type=\"image/png\" media=\"(min-width: 40em)\">\n  <img src=\"images/plan.png\" alt=\"Plan\">\n</picture>","widget":"Block","html":"<picture>\n  <source srcset=\"https://resource.markpad/2d84d4ae54be3239ad16159c7d5343ac/plan.png 2x\" type=\"image/png\" media=\"(min-width: 40em)\">\n  <img src=\"https://resource.markpad/2d84d4ae54be3239ad16159c7d5343ac/plan.png\" alt=\"Plan\" loading=\"lazy\">\n</picture>\n"}
 ]

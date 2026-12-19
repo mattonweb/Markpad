@@ -143,6 +143,39 @@ public sealed class HtmlExporterTests
     }
 
     /// <summary>
+    /// Unit test to verify that the folder form copies each size a <c>picture</c>'s source set names, and points each
+    /// candidate at its copy with its descriptor and the comma between them kept.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task ExportAsync_FolderWithPictureSourceSet_CopiesEachSize()
+    {
+        // Arrange (Given)
+        const string Markdown = "<picture>\n"
+            + "  <source srcset=\"images/raised-bed.png 800w, ../shared/raised-bed.png 1600w\">\n"
+            + "  <img src=\"images/raised-bed.png\" alt=\"Raised bed\">\n"
+            + "</picture>\n";
+
+        // Act (When)
+        ExportOutcome outcome = await this.ExportAsync(Markdown, ExportForm.FileAndFolder);
+
+        // Assert (Then)
+        string html = this.ReadTarget();
+        Assert.AreEqual(
+            2,
+            outcome.ImagesIncluded,
+            "Both sizes should be included.");
+        StringAssert.Contains(
+            html,
+            "srcset=\"plan_files/images/raised-bed.png 800w, plan_files/images/raised-bed-2.png 1600w\"",
+            "The source set should point at each copy.");
+        StringAssert.Contains(
+            html,
+            "src=\"plan_files/images/raised-bed.png\"",
+            "The image should point at its copy.");
+    }
+
+    /// <summary>
     /// Unit test to verify that an image shown twice is copied once.
     /// </summary>
     /// <returns>A task that completes when the test has run.</returns>
