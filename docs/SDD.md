@@ -2486,9 +2486,10 @@ of its tabs. Each window keeps its own page, so its own WebView, and its own vie
 **Tried in the app:** in the debug build with three invented notes, a tab dragged out over another program opened in
 a new window that showed it in Live Preview; dragged back between two tabs of the first window, it went there,
 selected, and the emptied window closed. With two windows, closing the first closed its tabs and left the second;
-closing the second quit, and the next start showed only its tab. Not tried: a file already open in one window opened
-again from another, quitting with two windows open (Restart to update, or Windows shutting down), and a window with
-unsaved tabs closed.
+closing the second quit, and the next start showed only its tab. A second start naming a file open in the other window
+selected it there and brought that window to the front, adding no tab where it started. Closing a window with an
+unsaved tab asked about it: Cancel kept the window and its text; Don't Save closed only that window and left the file
+as it was. Not tried: quitting with two windows open, which only Restart to update and Windows shutting down do.
 
 ## 13. Dependencies
 
