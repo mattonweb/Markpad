@@ -297,7 +297,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 | EXP-3 | Must | HTML export needs no window and no browser control. It runs from the same renderer as the screen, in plain .NET code, so a command-line tool or another program can call it. |
 | EXP-4 | Must | Print, and export to PDF, from the rendered view. PDF needs a browser engine, so it is the one export that requires the app. |
 | EXP-5 | Should | Copy the rendered view, or a selection of it, as rich text for pasting into email or a word processor. |
-| EXP-6 | Could | `markpad export <file.md> <output.html>` from a command line. |
+| EXP-6 | Dropped | `markpad export <file.md> <output.html>` from a command line was dropped (Matt, 2026-12-19): export stays in the window. |
 | EXP-7 | Should | The notice that an HTML or PDF export finished offers Open, which opens the exported file in its default app. |
 
 ### 6.11 Appearance and settings
