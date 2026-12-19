@@ -4,8 +4,8 @@ using System;
 using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Application.Desktop.Bridge;
@@ -15,10 +15,21 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// The status bar under the page (PRD EDIT-9): the cursor's line and column, the words in the document and in the
 /// selection, as the page reports them, and the encoding and line endings a save writes, from the workspace. Read
 /// mode shows no cursor or selection, so it shows no line and column and only the document's word count. A YAML or
-/// TOML tab with syntax problems shows how many (PRD PLAIN-7).
+/// TOML tab with syntax problems shows how many (PRD PLAIN-7). The encoding and line endings are menus that change
+/// what the next save writes (PRD EDIT-10).
 /// </summary>
 internal sealed partial class StatusBarViewModel : ObservableObject
 {
+    /// <summary>
+    /// The tab strip, which shows a tab's new format and its modified dot.
+    /// </summary>
+    private readonly TabStripViewModel _tabs;
+
+    /// <summary>
+    /// Changes the format a tab's next save writes, in the workspace.
+    /// </summary>
+    private readonly Func<TabId, FormatChoice, TabSnapshot?> _changeFormat;
+
     /// <summary>
     /// The tab whose changes the bar follows: the selected one.
     /// </summary>
@@ -30,9 +41,13 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="StatusBarViewModel"/> class.
     /// </summary>
     /// <param name="tabs">The tab strip, whose selected tab the bar describes.</param>
-    public StatusBarViewModel(TabStripViewModel tabs)
+    /// <param name="changeFormat">Changes the format a tab's next save writes: the workspace's.</param>
+    public StatusBarViewModel(TabStripViewModel tabs, Func<TabId, FormatChoice, TabSnapshot?> changeFormat)
     {
         ArgumentNullException.ThrowIfNull(tabs);
+        ArgumentNullException.ThrowIfNull(changeFormat);
+        this._tabs = tabs;
+        this._changeFormat = changeFormat;
         tabs.SelectionChanged += (_, tab) => this.Follow(tab);
         this.Follow(tabs.SelectedTab);
     }
@@ -72,6 +87,32 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial string Problems { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets a value indicating whether the selected tab has line breaks whose endings the menu can change. A text
+    /// with none has nothing to change; its first new line gets CRLF.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CanChangeLineEndings { get; private set; }
+
+    /// <summary>
+    /// Gets the selected tab's format, which the menus mark as chosen, or <see langword="null"/> when no tab is
+    /// selected or it is not loaded.
+    /// </summary>
+    public TextFormat? Format => this._shown?.Snapshot.Format;
+
+    /// <summary>
+    /// Gets the ending every line of the selected tab has, which the line-endings menu marks, or
+    /// <see langword="null"/> when its lines end in more than one way or it has none.
+    /// </summary>
+    public LineEnding? UniformLineEnding
+    {
+        get
+        {
+            ImmutableArray<LineEndingRun>? runs = this.Format?.LineEndings.Runs;
+            return runs?.Length == 1 ? runs.Value[0].Ending : null;
+        }
+    }
 
     #endregion Properties
 
@@ -114,6 +155,16 @@ internal sealed partial class StatusBarViewModel : ObservableObject
         };
     }
 
+    /// <summary>
+    /// Lists the encodings the selected tab can be saved in, for the encoding menu.
+    /// </summary>
+    /// <returns>The options, in the menu's order.</returns>
+    public ImmutableArray<EncodingOption> EncodingOptions()
+    {
+        CodePage system = new CodePage(CultureInfo.CurrentCulture.TextInfo.ANSICodePage);
+        return TextFormats.EncodingOptions(this.Format, system);
+    }
+
     #endregion Public Methods
 
     #region Private Methods
@@ -145,41 +196,47 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Names an encoding as editors do: UTF-8, with its byte-order mark when it has one, UTF-16 by its byte order,
-    /// and any other code page by the name Windows gives it.
+    /// Saves the selected tab in an encoding from the menu from now on (PRD EDIT-10). Its line endings stay.
     /// </summary>
-    /// <param name="format">The format a save writes.</param>
-    /// <returns>The name.</returns>
-    private static string EncodingText(TextFormat format)
+    /// <param name="option">The encoding chosen.</param>
+    [RelayCommand]
+    private void ChooseEncoding(EncodingOption? option)
     {
-        CodePage page = format.Encoding;
-        if (page == CodePage.Utf8)
+        if (option is not null && this.Format is { } format && !option.Matches(format))
         {
-            return format.ByteOrderMark ? "UTF-8 with BOM" : "UTF-8";
+            this.ChangeFormat(new FormatChoice { Encoding = option.Encoding, ByteOrderMark = option.ByteOrderMark });
         }
-
-        if (page == CodePage.Utf16LittleEndian || page == CodePage.Utf16BigEndian)
-        {
-            return page == CodePage.Utf16LittleEndian ? "UTF-16 LE" : "UTF-16 BE";
-        }
-
-        Encoding? encoding = CodePagesEncodingProvider.Instance.GetEncoding(page.Value);
-        return encoding?.EncodingName ?? string.Create(CultureInfo.CurrentCulture, $"Code page {page.Value}");
     }
 
     /// <summary>
-    /// Names the line ending most lines have, which a new line gets too; a text with no line break yet gets CRLF.
+    /// Ends every line of the selected tab the same way from now on (PRD EDIT-10). Its encoding stays.
     /// </summary>
-    /// <param name="endings">The text's line endings.</param>
-    /// <returns>The name.</returns>
-    private static string LineEndingText(LineEndings endings)
+    /// <param name="ending">The ending chosen.</param>
+    [RelayCommand]
+    private void ChooseLineEnding(LineEnding ending)
     {
-        return endings.Predominant switch
+        if (this.Format is { } format && this.UniformLineEnding != ending)
         {
-            LineEnding.LineFeed => "LF",
-            LineEnding.CarriageReturn => "CR",
-            _ => "CRLF",
-        };
+            this.ChangeFormat(new FormatChoice
+            {
+                Encoding = format.Encoding,
+                ByteOrderMark = format.ByteOrderMark,
+                LineEnding = ending,
+            });
+        }
+    }
+
+    /// <summary>
+    /// Changes the selected tab's format in the workspace and shows the result: the bar's new names and the tab's
+    /// modified dot.
+    /// </summary>
+    /// <param name="choice">The format chosen.</param>
+    private void ChangeFormat(FormatChoice choice)
+    {
+        if (this._shown is { } tab && this._changeFormat(tab.Id, choice) is { } snapshot)
+        {
+            this._tabs.Update(snapshot);
+        }
     }
 
     /// <summary>
@@ -225,8 +282,11 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     {
         TabSnapshot? snapshot = this._shown?.Snapshot;
         TextFormat? format = snapshot?.Format;
-        this.EncodingName = format is null ? string.Empty : EncodingText(format);
-        this.LineEndingName = format is null ? string.Empty : LineEndingText(format.LineEndings);
+        this.EncodingName = format is null
+            ? string.Empty
+            : TextFormats.EncodingName(format.Encoding, format.ByteOrderMark);
+        this.LineEndingName = format is null ? string.Empty : TextFormats.LineEndingName(format.LineEndings);
+        this.CanChangeLineEndings = format?.LineEndings.Breaks.Value > 0;
         if (snapshot?.Mode == TabMode.Read)
         {
             this.Position = string.Empty;

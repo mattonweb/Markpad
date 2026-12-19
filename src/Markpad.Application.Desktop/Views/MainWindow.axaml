@@ -584,9 +584,9 @@
           </WrapPanel>
           <!--
             The status bar (PRD EDIT-9), at the right under the page as Obsidian's is: the cursor's line and column, the
-            word count, the encoding and line ending a save writes, the zoom level when it is not 100% (PRD PLAIN-4), and
-            a switch that shows the tab as Markdown or as plain text (PRD PLAIN-2). A part with nothing to show is
-            hidden.
+            word count, the encoding and line ending a save writes, each a menu that changes them (PRD EDIT-10, made in
+            FormatMenus), the zoom level when it is not 100% (PRD PLAIN-4), and a switch that shows the tab as Markdown
+            or as plain text (PRD PLAIN-2). A part with nothing to show is hidden.
           -->
           <StackPanel x:Name="StatusBar" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
                       Height="26" Margin="16,0" Spacing="20" AutomationProperties.Name="Status bar"
@@ -595,8 +595,15 @@
                        ToolTip.Tip="Syntax problems, underlined in the text" />
             <TextBlock Text="{Binding StatusBar.Position}" />
             <TextBlock Text="{Binding StatusBar.Words}" />
-            <TextBlock Text="{Binding StatusBar.EncodingName}" ToolTip.Tip="Encoding" />
-            <TextBlock Text="{Binding StatusBar.LineEndingName}" ToolTip.Tip="Line endings" />
+            <Button x:Name="EncodingButton" Classes="status" Content="{Binding StatusBar.EncodingName}"
+                    ToolTip.Tip="Encoding" AutomationProperties.Name="Encoding"
+                    IsVisible="{Binding StatusBar.EncodingName,
+                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button x:Name="LineEndingButton" Classes="status" Content="{Binding StatusBar.LineEndingName}"
+                    ToolTip.Tip="Line endings" AutomationProperties.Name="Line endings"
+                    IsEnabled="{Binding StatusBar.CanChangeLineEndings}"
+                    IsVisible="{Binding StatusBar.LineEndingName,
+                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Button Classes="status" Command="{Binding Zoom.ResetZoomCommand}" Content="{Binding Zoom.Label}"
                     IsVisible="{Binding Zoom.IsZoomed}" ToolTip.Tip="Reset zoom" AutomationProperties.Name="Reset zoom" />
             <Button Classes="status" Command="{Binding Commands.SwitchKindCommand}"

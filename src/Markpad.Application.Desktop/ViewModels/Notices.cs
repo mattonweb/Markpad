@@ -142,7 +142,8 @@ internal static class Notices
             TabSaveStatus.Saved =>
                 string.Empty,
             TabSaveStatus.Unencodable =>
-                $"Markpad did not save {name}: some characters cannot be written in the file's encoding.",
+                $"Markpad did not save {name}: some characters cannot be written in the file's encoding. Choose "
+                    + "UTF-8 in the status bar to keep them.",
             TabSaveStatus.Refused =>
                 $"Markpad could not save {name}: the system refused to write it. Your text is kept.",
             _ =>

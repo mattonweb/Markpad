@@ -29,7 +29,7 @@ public sealed class StatusBarViewModelTests
         TabStripViewModel strip = new TabStripViewModel();
         TabViewModel tab = strip.Add(Snapshot(TabMode.LivePreview, Utf8(LineEnding.LineFeed)));
         strip.SelectedTab = tab;
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
 
         // Act (When)
         status.Show(Report(tab.Id, words: 245, selected: null));
@@ -55,7 +55,7 @@ public sealed class StatusBarViewModelTests
         TabStripViewModel strip = new TabStripViewModel();
         TabViewModel tab = strip.Add(Snapshot(TabMode.LivePreview, Utf8(LineEnding.LineFeed)));
         strip.SelectedTab = tab;
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
 
         // Act (When)
         status.Show(Report(tab.Id, words, selected));
@@ -74,7 +74,7 @@ public sealed class StatusBarViewModelTests
         TabStripViewModel strip = new TabStripViewModel();
         TabViewModel other = strip.Add(Snapshot(TabMode.LivePreview, Utf8(LineEnding.LineFeed)));
         strip.SelectedTab = strip.Add(Snapshot(TabMode.LivePreview, Utf8(LineEnding.LineFeed)));
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
 
         // Act (When)
         status.Show(Report(other.Id, words: 245, selected: null));
@@ -94,7 +94,7 @@ public sealed class StatusBarViewModelTests
         TabStripViewModel strip = new TabStripViewModel();
         TabViewModel tab = strip.Add(Snapshot(TabMode.Read, Utf8(LineEnding.LineFeed)));
         strip.SelectedTab = tab;
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
 
         // Act (When)
         status.Show(Report(tab.Id, words: 245, selected: 12));
@@ -122,7 +122,7 @@ public sealed class StatusBarViewModelTests
         };
         TabViewModel second = strip.Add(Snapshot(TabMode.Source, utf16));
         strip.SelectedTab = first;
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
         status.Show(Report(first.Id, words: 245, selected: null));
 
         // Act (When)
@@ -158,7 +158,7 @@ public sealed class StatusBarViewModelTests
 
         // Act (When)
         strip.SelectedTab = strip.Add(Snapshot(TabMode.Source, format));
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
 
         // Assert (Then)
         Assert.AreEqual(expected, status.EncodingName, "The encoding should be named as editors name it.");
@@ -181,7 +181,7 @@ public sealed class StatusBarViewModelTests
 
         // Act (When)
         strip.SelectedTab = strip.Add(Snapshot(TabMode.LivePreview, format));
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
 
         // Assert (Then)
         Assert.AreEqual("CRLF", status.LineEndingName, "A new line in an empty document gets CRLF.");
@@ -203,7 +203,7 @@ public sealed class StatusBarViewModelTests
         TabStripViewModel strip = new TabStripViewModel();
         TabViewModel tab = strip.Add(Snapshot(TabMode.Yaml, Utf8(LineEnding.LineFeed)));
         strip.SelectedTab = tab;
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
 
         // Act (When)
         status.ShowProblems(tab.Id, Problems(count));
@@ -222,7 +222,7 @@ public sealed class StatusBarViewModelTests
         TabStripViewModel strip = new TabStripViewModel();
         TabViewModel other = strip.Add(Snapshot(TabMode.Yaml, Utf8(LineEnding.LineFeed)));
         strip.SelectedTab = strip.Add(Snapshot(TabMode.Toml, Utf8(LineEnding.LineFeed)));
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
 
         // Act (When)
         status.ShowProblems(other.Id, Problems(2));
@@ -242,7 +242,7 @@ public sealed class StatusBarViewModelTests
         TabSnapshot yaml = Snapshot(TabMode.Yaml, Utf8(LineEnding.LineFeed));
         TabViewModel tab = strip.Add(yaml);
         strip.SelectedTab = tab;
-        StatusBarViewModel status = new StatusBarViewModel(strip);
+        StatusBarViewModel status = new StatusBarViewModel(strip, static (_, _) => null);
         status.ShowProblems(tab.Id, Problems(2));
 
         // Act (When)

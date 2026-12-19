@@ -89,6 +89,15 @@ public interface IWorkspace
     TabSnapshot? KeepMine(TabId tab);
 
     /// <summary>
+    /// Changes the encoding and line endings a tab's next save writes, without touching its text (PRD EDIT-10). The
+    /// tab is modified until it is saved, unless the choice is what it last loaded or saved.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="choice">The encoding, byte-order mark and line ending.</param>
+    /// <returns>The tab, or <see langword="null"/> when there is no such tab or it is not loaded.</returns>
+    TabSnapshot? ChangeFormat(TabId tab, FormatChoice choice);
+
+    /// <summary>
     /// Records a tab's mode, cursor and first line in view, for the session store.
     /// </summary>
     /// <param name="tab">The tab.</param>

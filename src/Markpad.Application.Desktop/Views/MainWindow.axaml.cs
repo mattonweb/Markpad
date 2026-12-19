@@ -80,6 +80,7 @@ internal sealed partial class MainWindow : Window, IWindowServices
         this.AddHandler(KeyDownEvent, this.OnCtrlKey, RoutingStrategies.Tunnel, true);
         this.AddHandler(KeyUpEvent, this.OnCtrlKey, RoutingStrategies.Tunnel, true);
         TabListMenu.Attach(this.TabListButton);
+        FormatMenus.Attach(this.EncodingButton, this.LineEndingButton);
         TableSizePicker.Attach(this.TableButton);
         this.OutlineSplitter.DragCompleted += (_, _) => this.OutlineLayoutChanged?.Invoke(this, EventArgs.Empty);
         this.FitToScreen();

@@ -73,7 +73,7 @@ internal sealed class MainWindowViewModel : ObservableObject
             this.Reveal,
             heading => documents.HeadingLinks.Write(this.TabStrip.SelectedLocation, heading),
             window.CopyTextAsync);
-        this.StatusBar = new StatusBarViewModel(this.TabStrip);
+        this.StatusBar = new StatusBarViewModel(this.TabStrip, workspace.ChangeFormat);
         TabPresenter presenter = new TabPresenter(page, documents.Renderer, documents.Settings);
         this._parts = new WindowParts
         {

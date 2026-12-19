@@ -45,6 +45,16 @@ internal sealed record DocumentSession
     required public bool ByteOrderMark { get; init; }
 
     /// <summary>
+    /// Gets the encoding the file was last loaded or saved in, which a different <see cref="Encoding"/> changes.
+    /// </summary>
+    required public CodePage SavedEncoding { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the file last loaded or saved started with a byte-order mark.
+    /// </summary>
+    required public bool SavedByteOrderMark { get; init; }
+
+    /// <summary>
     /// Gets the hash of the file as last loaded or saved, or <see langword="null"/> for a tab never saved.
     /// </summary>
     public ContentHash? Hash { get; init; }
@@ -97,8 +107,8 @@ internal sealed record DocumentSession
     /// <summary>
     /// Gets a value indicating whether the text differs from the text last loaded or saved. An untitled tab is
     /// modified once it has any text, and a restored tab not yet loaded is modified when its store says it had unsaved
-    /// text, so the tab shows its dot and closing it asks first. Strings compare their lengths before their
-    /// characters.
+    /// text, so the tab shows its dot and closing it asks first. A different encoding or byte-order mark from the
+    /// file's, chosen in the status bar, is a change too. Strings compare their lengths before their characters.
     /// </summary>
     public bool Modified
     {
@@ -109,9 +119,15 @@ internal sealed record DocumentSession
                 return this.HadUnsavedText;
             }
 
-            return this.Baseline is null
-                ? this.Text.Text.Value.Length > 0
-                : this.Text.Text != this.Baseline.Text || !this.Text.LineEndings.Equals(this.Baseline.LineEndings);
+            if (this.Baseline is null)
+            {
+                return this.Text.Text.Value.Length > 0;
+            }
+
+            bool reencoded = this.Encoding != this.SavedEncoding || this.ByteOrderMark != this.SavedByteOrderMark;
+            return reencoded
+                || this.Text.Text != this.Baseline.Text
+                || !this.Text.LineEndings.Equals(this.Baseline.LineEndings);
         }
     }
 

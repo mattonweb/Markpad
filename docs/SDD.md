@@ -2345,6 +2345,35 @@ he chose this version from a comparison with the old one at every size.
   temporary profile once Edge lets go of it.
 - The website's `site/images/markpad.svg` and `markpad.png` are copies of the new icon.
 
+### 12.34 Choosing the encoding and line endings
+
+Matt asked on 2026-12-18 for PRD EDIT-10, the last of the PRD's Could requirements in the editor, as a command on
+the tab rather than a setting: the encoding and line endings belong to each file.
+
+- **The status bar's encoding and line endings are buttons** (`FormatMenus` in the Application, as the tab list's
+  menu is made in code). The encoding menu offers UTF-8, UTF-8 with BOM, UTF-16 LE and BE (with a byte-order mark),
+  the system's code page, which Markpad reads a file in when it is not valid UTF-8 (Windows-1252 on English
+  Windows), and the tab's own encoding when it is none of these. The line-endings menu offers CRLF and LF for every
+  line. Each marks the tab's own choice with a check; lines that end in more than one way mark neither.
+- **A choice changes what the next save writes, never the text.** `IWorkspace.ChangeFormat` takes a `FormatChoice`
+  and gives the session the new encoding, byte-order mark and, when chosen, one ending for every line break. The
+  text and its version stay, so an edit the page made against that version still applies, and a line typed after
+  LF is chosen takes LF, as new lines take the most common ending. A text with no line breaks has no endings to
+  change, so the line-endings button is disabled for it.
+- **The tab is modified until it is saved.** `DocumentSession` keeps the encoding and byte-order mark the file was
+  last loaded or saved in, beside the text it already kept, and a tab whose encoding differs from it is modified, so
+  it shows its dot, asks before it closes, and its choice is kept by the session store until it is saved. Choosing
+  the file's own encoding again leaves nothing to save.
+- **A save that cannot hold the text is refused, as before.** The save already refused text its encoding cannot
+  represent and wrote nothing; its notice now says to choose UTF-8 in the status bar to keep the characters.
+- **Not built:** reopening a file in another encoding when Markpad read it in the wrong one, which is a different
+  command (VS Code's Reopen with Encoding); CR, classic Mac OS's ending, as a choice, though a file that has it keeps
+  it and the status bar still names it; and a setting for the format of new files, which stay UTF-8 with CRLF.
+- **Tried in the app:** on an invented note in UTF-8 with CRLF and an é, choosing UTF-8 with BOM put the dot on the
+  tab and the name in the status bar; choosing LF then Save wrote the mark, LF on every line and é as two bytes, and
+  took the dot away. Choosing Western European (Windows) then Save wrote é as the one byte 0xE9, with no mark. The
+  refused save was tried only in the unit tests, since typing a character Windows-1252 lacks needs the keyboard.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

@@ -29,6 +29,8 @@ internal static class SessionChanges
             Version = TextVersion.First,
             Encoding = CodePage.Utf8,
             ByteOrderMark = false,
+            SavedEncoding = CodePage.Utf8,
+            SavedByteOrderMark = false,
             Disk = DiskState.Current,
             ReadOnly = false,
             HadUnsavedText = false,
@@ -83,6 +85,8 @@ internal static class SessionChanges
             Version = session.Version.Next(),
             Encoding = document.Format.Encoding,
             ByteOrderMark = document.Format.ByteOrderMark,
+            SavedEncoding = document.Format.Encoding,
+            SavedByteOrderMark = document.Format.ByteOrderMark,
             Hash = document.Hash,
             DiskHash = document.Hash,
             Disk = DiskState.Current,
@@ -97,20 +101,57 @@ internal static class SessionChanges
     /// </summary>
     /// <param name="session">The session as it is now.</param>
     /// <param name="saved">The text that was written.</param>
+    /// <param name="format">The format it was written in.</param>
     /// <param name="outcome">The save's outcome, with the hash and real path.</param>
     /// <returns>The session, saved.</returns>
-    public static DocumentSession Saved(DocumentSession session, DocumentText saved, SaveOutcome outcome)
+    public static DocumentSession Saved(
+        DocumentSession session,
+        DocumentText saved,
+        TextFormat format,
+        SaveOutcome outcome)
     {
         ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(format);
         ArgumentNullException.ThrowIfNull(outcome);
         return session with
         {
             Path = outcome.RealPath,
             Baseline = saved,
+            SavedEncoding = format.Encoding,
+            SavedByteOrderMark = format.ByteOrderMark,
             Hash = outcome.Hash,
             DiskHash = outcome.Hash,
             Disk = DiskState.Current,
             ReadOnly = false,
+        };
+    }
+
+    /// <summary>
+    /// Gives a session the encoding and line endings its next save writes (PRD EDIT-10). Its text stays as it is, so
+    /// its version does too, and an edit the page made against that version still applies. Line endings change only
+    /// in a document with line breaks; one with none has no endings to change.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="choice">The encoding, byte-order mark and line ending.</param>
+    /// <returns>The session, with its new format; the same session when it has no text.</returns>
+    public static DocumentSession Reformatted(DocumentSession session, FormatChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(choice);
+        if (session.Text is not DocumentText text)
+        {
+            return session;
+        }
+
+        LineCount breaks = text.LineEndings.Breaks;
+        LineEndings endings = choice.LineEnding is LineEnding ending && breaks.Value > 0
+            ? new LineEndings([new LineEndingRun { Ending = ending, Count = breaks }])
+            : text.LineEndings;
+        return session with
+        {
+            Text = text with { LineEndings = endings },
+            Encoding = choice.Encoding,
+            ByteOrderMark = choice.ByteOrderMark,
         };
     }
 

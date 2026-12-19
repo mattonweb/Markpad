@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-18: choosing the encoding and line endings (PRD EDIT-10).** The status bar's encoding and line endings
+  open menus (`FormatMenus.cs`) that change what the next save writes, through `IWorkspace.ChangeFormat`; the tab is
+  modified until saved. `docs/SDD.md` section 12.34 records how.
 - **2026-12-18: a lighter icon.** The #'s strokes are half as thick and the # smaller, so the blue band is shorter.
   `BuildIcon.cs` now waits for Edge to write each picture. `docs/SDD.md` section 12.33 records how.
 - **2026-12-18: a website, and the README for users.** `site/` is the website at

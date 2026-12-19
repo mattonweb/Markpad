@@ -231,6 +231,14 @@ internal sealed class Workspace : IWorkspace
     }
 
     /// <inheritdoc/>
+    public TabSnapshot? ChangeFormat(TabId tab, FormatChoice choice)
+    {
+        (_, DocumentSession? after) = this._book.Update(tab, session => SessionChanges.Reformatted(session, choice));
+        this._writer.TextChanged(tab);
+        return after?.Text is null ? null : SessionMapper.ToSnapshot(after);
+    }
+
+    /// <inheritdoc/>
     public void UpdateView(TabId tab, TabMode mode, TextPosition cursor, TextPosition scrollTop)
     {
         this._book.Update(tab, session => SessionChanges.Viewed(session, mode, cursor, scrollTop));
@@ -396,8 +404,9 @@ internal sealed class Workspace : IWorkspace
         CancellationToken cancellationToken)
     {
         DocumentText text = session.Text!;
+        TextFormat format = session.Format;
         SaveOutcome saved = await this._documents
-            .SaveAsync(path, text.Text, session.Format, cancellationToken)
+            .SaveAsync(path, text.Text, format, cancellationToken)
             .ConfigureAwait(false);
         if (saved.Status != SaveStatus.Saved)
         {
@@ -406,7 +415,7 @@ internal sealed class Workspace : IWorkspace
 
         (_, DocumentSession? after) = this._book.Update(
             session.Id,
-            current => SessionChanges.Saved(current, text, saved));
+            current => SessionChanges.Saved(current, text, format, saved));
         if (after is not null && after.Path != session.Path)
         {
             this.Watch(after);
