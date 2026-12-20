@@ -2479,11 +2479,9 @@ of its tabs. Each window keeps its own page, so its own WebView, and its own vie
   window quits as one; otherwise the window's tabs close as Close all closes them, asking about unsaved changes.
   Restart to update now asks to quit (`IWindowServices.Quit`, which was `Close`) rather than closing its window.
 
-**Not built, or not the same as one window.**
+**Not built, or not the same as one window.** Section 12.41 later built three gaps listed here: a moved tab's
+undo history, Untitled numbers across windows, and update checks after the first window closes.
 
-- A moved tab's undo history stays behind: the new window's editor starts it again.
-- Untitled tabs are numbered in each window, so two windows can each show an Untitled tab.
-- Update checks run in the first window only: after it closes, the update notice waits for the next start.
 - On Linux a second window makes a second GTK thread for its page, which has not been tried.
 
 **Tried in the app:** in the debug build with three invented notes, a tab dragged out over another program opened in
@@ -2578,6 +2576,35 @@ added.
   the end of the document dispatched from a timer logged a RangeError with six frames in `document-BzbiCBqS.js`; the
   script, given the unzipped maps and the log, wrote each as a place in `@codemirror/state` or `@codemirror/view`,
   the first at the line that throws the RangeError. The release workflow itself has not run with the change.
+
+### 12.41 A second window, the gaps closed
+
+Section 12.37 left three ways in which two windows were not yet one Markpad. Matt asked for all three on
+2026-12-19. No project or package was added.
+
+- **A moved tab keeps its undo history.** Before the tab leaves, its window asks the page for its last edits with
+  `history` set, and the page answers `flushed` with CodeMirror's history as JSON (`historyField`, in
+  `src/web/document/src/moves.ts`) and the length of its text. The host keeps the JSON as `EditHistory`, never
+  reading inside it, and hands it to the other window as part of `MovedTab`; that window's `TabPresenter` gives it
+  to its page with the tab's text. `HistoryMessageWriter` writes it into the load message only when the text is at
+  the version the history was written at, and the page uses it only when the text's length matches too, since a
+  history for other text would undo the wrong edits. A history the page cannot read costs only the undo steps.
+- **Untitled numbers are free across windows.** `TabStripViewModel.UntitledEverywhere`, which the window set gives
+  each strip, lists every window's untitled numbers, so a new untitled tab takes one no window shows. A moved tab
+  keeps its number (`TabStripViewModel.Add` with a number).
+- **Updates follow the window used last.** The start's check and the daily one run in the window used last
+  (`WindowSet.CheckForUpdatesAsync`). When a window closes while its notice still offers Restart to update, the
+  window used last offers it (`UpdatesViewModel.OfferReadyAsync`, which the adapter answers at once, since the
+  update is ready). Restart to update chosen in any window, open or closed since, restarts Markpad after the update
+  installs (`WindowSet.RestartsAfterQuit`); before, only the first window's choice counted, so Restart to update in
+  a second window installed the update without starting Markpad again.
+- **Tested:** Vitest tests cover a history carried, a cursor kept, no history, and a history for text of another
+  length; MSTest tests cover the flush and load messages, reading the answer, the presenter handing a history once,
+  Untitled numbers across strips and a kept number, and a ready update offered with the setting off.
+- **Tried:** in the debug build with two invented notes, two separate edits to Beds, then its tab dragged out over
+  another program: the new window showed Beds unsaved, and Ctrl+Z twice there undid both edits, after which the tab
+  showed no unsaved dot. With Untitled open in the new window, New tab in the first window opened Untitled 2. Not
+  tried: an update notice moving to another window, which needs a published update newer than the build.
 
 ## 13. Dependencies
 

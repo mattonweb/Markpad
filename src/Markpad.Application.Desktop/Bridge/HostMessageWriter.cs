@@ -259,12 +259,13 @@ internal static class HostMessageWriter
 
     /// <summary>
     /// Writes the script that hands the page a tab's whole text, for a tab it does not hold yet or one whose text the
-    /// host replaced.
+    /// host replaced, with the undo history of a tab moved from another window.
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <param name="mode">How the page shows it.</param>
+    /// <param name="history">The moved tab's undo history, or <see langword="null"/>.</param>
     /// <returns>The script.</returns>
-    public static string Load(TabSnapshot tab, PageMode mode)
+    public static string Load(TabSnapshot tab, PageMode mode, EditHistory? history)
     {
         ArgumentNullException.ThrowIfNull(tab);
         return Script(writer =>
@@ -276,6 +277,7 @@ internal static class HostMessageWriter
             writer.WriteString("text", (tab.Text ?? SessionText.Empty).Value);
             writer.WriteNumber("cursor", tab.Cursor.Value);
             writer.WriteNumber("scrollTop", tab.ScrollTop.Value);
+            HistoryMessageWriter.WriteHistory(writer, tab.Version, history);
         });
     }
 

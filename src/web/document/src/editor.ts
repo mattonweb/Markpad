@@ -6,13 +6,14 @@ import { Compartment, EditorState, type ChangeSet, type Extension } from '@codem
 import { drawSelection, EditorView, highlightActiveLine, keymap, type ViewUpdate } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import type { LivePreviewMapMessage, LoadMessage, ProblemsMessage, TabId, TabMode } from './bridge';
+import type { EditHistory, LivePreviewMapMessage, LoadMessage, ProblemsMessage, TabId, TabMode } from './bridge';
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
 import type { EditorHost } from './editorHost';
 import { activeFormats, headingLevelAt, type FormatCommand, type TableSize } from './formatting';
 import { markdownCompletion } from './completions';
 import { ChangeHistory } from './history';
+import { saveHistory, stateFor } from './moves';
 import { imageInput } from './images';
 import { linkBox } from './links';
 import { insertBlocks, pasteInput } from './paste';
@@ -112,17 +113,13 @@ export class EditorTabs {
 
   /**
    * Takes a tab's whole text: a tab the page does not hold yet, or one whose text the host replaced. Edits not yet
-   * sent are dropped, since the host's text is the one that counts.
-   * @param message The tab's text and where its cursor and view were.
+   * sent are dropped, since the host's text is the one that counts. A tab moved from another window brings its undo
+   * history.
+   * @param message The tab's text, where its cursor and view were, and any undo history.
    */
   load(message: LoadMessage): void {
     const mode = editorModeOf(message.mode);
-    const cursor = Math.min(message.cursor, message.text.length);
-    const state = EditorState.create({
-      doc: message.text,
-      selection: { anchor: cursor },
-      extensions: this.extensionsFor(mode),
-    });
+    const state = stateFor(message, this.extensionsFor(mode));
     this.tabs.set(message.tabId, {
       state,
       mode,
@@ -294,18 +291,20 @@ export class EditorTabs {
   }
 
   /**
-   * Sends a tab's edits now, before a save.
+   * Sends a tab's edits now, before a save or a move to another window.
    * @param tabId The tab.
-   * @returns The tab's version once they are sent, or `undefined` for a tab the page does not hold.
+   * @param withHistory Whether to give the tab's undo history too, for a move.
+   * @returns The tab's version once they are sent, -1 for a tab the page does not hold, and any history.
    */
-  flush(tabId: TabId): number | undefined {
+  flush(tabId: TabId, withHistory: boolean): { version: number; history?: EditHistory } {
     const tab = this.tabs.get(tabId);
     if (tab === undefined) {
-      return undefined;
+      return { version: -1 };
     }
 
     this.sendPending(tabId, tab);
-    return tab.version;
+    const state = tabId === this.current ? this.view.state : tab.state;
+    return withHistory ? { version: tab.version, history: saveHistory(state) } : { version: tab.version };
   }
 
   /**

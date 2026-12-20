@@ -90,12 +90,14 @@ internal interface IDocumentPage
     Task ShowMisspelledAsync(SpellingRequest request, ImmutableArray<SpelledWord> misspelled);
 
     /// <summary>
-    /// Hands the page a tab's whole text, for a tab it does not hold yet or one whose text the host replaced.
+    /// Hands the page a tab's whole text, for a tab it does not hold yet or one whose text the host replaced, with
+    /// the undo history of a tab moved from another window.
     /// </summary>
     /// <param name="tab">The tab, loaded.</param>
     /// <param name="mode">How the page shows it.</param>
+    /// <param name="history">The moved tab's undo history, or <see langword="null"/>.</param>
     /// <returns>A task that completes when the page has the message.</returns>
-    Task LoadAsync(TabSnapshot tab, PageMode mode);
+    Task LoadAsync(TabSnapshot tab, PageMode mode, EditHistory? history);
 
     /// <summary>
     /// Shows a tab the page holds, in a mode.
@@ -155,11 +157,13 @@ internal interface IDocumentPage
     Task CloseAsync(TabId tab);
 
     /// <summary>
-    /// Asks the page to send a tab's edits now; it answers with <see cref="Flushed"/>.
+    /// Asks the page to send a tab's edits now; it answers with <see cref="Flushed"/>, which carries the tab's undo
+    /// history when asked for it, before the tab moves to another window.
     /// </summary>
     /// <param name="tab">The tab.</param>
+    /// <param name="withHistory">Whether the answer carries the tab's undo history.</param>
     /// <returns>A task that completes when the page has the message.</returns>
-    Task FlushAsync(TabId tab);
+    Task FlushAsync(TabId tab, bool withHistory);
 
     /// <summary>
     /// Lays out a document in the page's print copy, which printing and PDF show (PRD EXP-4), and waits until its

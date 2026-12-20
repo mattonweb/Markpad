@@ -144,28 +144,28 @@ internal sealed partial class App : Avalonia.Application
     }
 
     /// <summary>
-    /// Checks for updates a short while after the window opens, so the check never slows the start, then once a day;
-    /// and has a downloaded update installed when Markpad quits, starting it again if the user chose to (PRD UPD-1,
-    /// UPD-3, UPD-4).
+    /// Checks for updates a short while after the window opens, so the check never slows the start, then once a day,
+    /// in the window used last; and has a downloaded update installed when Markpad quits, starting it again if the
+    /// user chose to in any window (PRD UPD-1, UPD-3, UPD-4).
     /// </summary>
     /// <param name="updates">Finds, downloads and installs updates.</param>
-    /// <param name="viewModel">The first window's updates.</param>
+    /// <param name="windows">Markpad's windows.</param>
     /// <param name="desktop">The app's lifetime, which says when Markpad quits.</param>
     private static void KeepUpdated(
         IAppUpdates updates,
-        UpdatesViewModel viewModel,
+        WindowSet windows,
         IClassicDesktopStyleApplicationLifetime desktop)
     {
         DispatcherTimer daily = new DispatcherTimer { Interval = TimeSpan.FromDays(1) };
-        daily.Tick += (_, _) => _ = viewModel.CheckQuietlyAsync();
+        daily.Tick += (_, _) => _ = windows.CheckForUpdatesAsync();
         _ = DispatcherTimer.RunOnce(
             () =>
             {
-                _ = viewModel.CheckQuietlyAsync();
+                _ = windows.CheckForUpdatesAsync();
                 daily.Start();
             },
             TimeSpan.FromSeconds(10));
-        desktop.Exit += (_, _) => updates.InstallAtExit(viewModel.RestartsAfterQuit);
+        desktop.Exit += (_, _) => updates.InstallAtExit(windows.RestartsAfterQuit);
     }
 
     /// <summary>
@@ -193,7 +193,7 @@ internal sealed partial class App : Avalonia.Application
             JoinWindows(services, started, windows);
         }
 
-        KeepUpdated(services.GetRequiredService<IAppUpdates>(), viewModel.Menu.Updates, desktop);
+        KeepUpdated(services.GetRequiredService<IAppUpdates>(), windows, desktop);
         return window;
     }
 

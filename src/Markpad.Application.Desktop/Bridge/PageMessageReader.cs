@@ -245,14 +245,21 @@ internal static class PageMessageReader
     }
 
     /// <summary>
-    /// Reads the answer to a flush. A negative version means the page does not hold the tab.
+    /// Reads the answer to a flush, with the tab's undo history when the host asked for it. A negative version means
+    /// the page does not hold the tab.
     /// </summary>
     /// <param name="message">The message's root object.</param>
     /// <returns>The message.</returns>
     private static Flushed ReadFlushed(JsonElement message)
     {
-        int version = message.GetProperty("version").GetInt32();
-        return new Flushed { Tab = ReadTab(message), Version = version < 0 ? null : new TextVersion(version) };
+        int number = message.GetProperty("version").GetInt32();
+        TextVersion? version = number < 0 ? null : new TextVersion(number);
+        bool hasHistory = message.TryGetProperty("history", out JsonElement history)
+            && history.ValueKind == JsonValueKind.Object;
+        EditHistory? kept = version is not { } at || !hasHistory
+            ? null
+            : new EditHistory { Version = at, Json = history.GetRawText() };
+        return new Flushed { Tab = ReadTab(message), Version = version, History = kept };
     }
 
     /// <summary>

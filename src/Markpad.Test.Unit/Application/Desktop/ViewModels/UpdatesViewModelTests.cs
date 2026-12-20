@@ -137,6 +137,30 @@ public sealed class UpdatesViewModelTests
     }
 
     /// <summary>
+    /// Unit test to verify that an update another window offered before it closed is offered again, even with the
+    /// setting off, since the user's check found it.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task OfferReadyAsync_SettingOff_OffersRestart()
+    {
+        // Arrange (Given)
+        NoticeBarViewModel notice = new NoticeBarViewModel(_ => Task.FromResult(true));
+        UpdatesViewModel viewModel = Create(new FakeUpdates(UpdateStatus.Ready, "2026.1210.1"), false, notice);
+
+        // Act (When)
+        await viewModel.OfferReadyAsync();
+
+        // Assert (Then)
+        Assert.IsTrue(
+            notice.OffersRestart,
+            "The ready update should offer Restart to update.");
+        Assert.IsTrue(
+            notice.HoldsUpdate,
+            "The bar should hold the update until it is dismissed.");
+    }
+
+    /// <summary>
     /// Unit test to verify that an update found while another notice shows waits for it, then shows.
     /// </summary>
     [TestMethod]

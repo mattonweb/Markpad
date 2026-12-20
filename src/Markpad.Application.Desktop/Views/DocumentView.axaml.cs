@@ -234,9 +234,9 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <inheritdoc/>
-    public async Task LoadAsync(TabSnapshot tab, PageMode mode)
+    public async Task LoadAsync(TabSnapshot tab, PageMode mode, EditHistory? history)
     {
-        await this.RunWhenReadyAsync(HostMessageWriter.Load(tab, mode)).ConfigureAwait(true);
+        await this.RunWhenReadyAsync(HostMessageWriter.Load(tab, mode, history)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
@@ -286,9 +286,10 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     }
 
     /// <inheritdoc/>
-    public async Task FlushAsync(TabId tab)
+    public async Task FlushAsync(TabId tab, bool withHistory)
     {
-        await this.RunWhenReadyAsync(HostMessageWriter.Flush(tab)).ConfigureAwait(true);
+        string script = withHistory ? HistoryMessageWriter.Flush(tab) : HostMessageWriter.Flush(tab);
+        await this.RunWhenReadyAsync(script).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>

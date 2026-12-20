@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
+using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.Services;
 using Markpad.Application.Desktop.ViewModels;
 using Markpad.Orchestrator.Workspace.Contracts;
@@ -76,6 +77,33 @@ public sealed class TabPresenterTests
             new[] { frost.Id },
             page.Selected,
             "The tab should be selected once its text has reached the page.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a tab moved from another window brings its undo history to the page with its text,
+    /// once: a later load, after a reload, starts the history again.
+    /// </summary>
+    /// <returns>A task that completes when the tab is presented twice.</returns>
+    [TestMethod]
+    public async Task PresentAsync_MovedTab_HandsTheHistoryOnce()
+    {
+        // Arrange (Given)
+        RecordingPage page = new RecordingPage();
+        TabPresenter presenter = Create(page);
+        TabSnapshot frost = Snapshot("frost-dates.txt");
+        EditHistory history = new EditHistory { Version = frost.Version, Json = "{\"length\":26}" };
+        presenter.KeepHistory(frost.Id, history);
+
+        // Act (When)
+        _ = await presenter.PresentAsync(frost);
+        presenter.Invalidate(frost.Id);
+        _ = await presenter.PresentAsync(frost);
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new (TabId, EditHistory?)[] { (frost.Id, history), (frost.Id, null) },
+            page.Loads,
+            "The history should reach the page with the moved tab's text, and only the first time.");
     }
 
     #endregion Public Methods

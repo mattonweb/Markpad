@@ -85,6 +85,17 @@ internal sealed partial class UpdatesViewModel
             return;
         }
 
+        await this.OfferReadyAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Checks for an update whatever the setting, and offers the restart when one is ready, saying nothing otherwise:
+    /// for <see cref="CheckQuietlyAsync"/>, and for the update another window offered and closed before the user
+    /// restarted or dismissed it (PRD TAB-4), which is ready, so the check gives it at once.
+    /// </summary>
+    /// <returns>A task that completes when the check has finished.</returns>
+    public async Task OfferReadyAsync()
+    {
         UpdateCheck check = await this._updates.PrepareAsync(CancellationToken.None).ConfigureAwait(true);
         if (check.Status == UpdateStatus.Ready)
         {

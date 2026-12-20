@@ -69,6 +69,49 @@ public sealed class TabStripViewModelTests
     }
 
     /// <summary>
+    /// Unit test to verify that a new untitled tab skips the numbers other windows' untitled tabs show, so two windows
+    /// never both show Untitled.
+    /// </summary>
+    [TestMethod]
+    public void Add_UntitledInAnotherWindow_SkipsItsNumber()
+    {
+        // Arrange (Given)
+        TabStripViewModel other = new TabStripViewModel();
+        other.Add(Untitled());
+        TabStripViewModel strip = new TabStripViewModel();
+        strip.UntitledEverywhere = () => other.UntitledNumbers().Concat(strip.UntitledNumbers());
+
+        // Act (When)
+        TabViewModel first = strip.Add(Untitled());
+        TabViewModel second = strip.Add(Untitled());
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new[] { "Untitled 2", "Untitled 3" },
+            new[] { first.Name, second.Name },
+            "The numbers another window shows should be taken.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a tab moved from another window keeps its number.
+    /// </summary>
+    [TestMethod]
+    public void Add_GivenNumber_KeepsIt()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+
+        // Act (When)
+        TabViewModel moved = strip.Add(Untitled(), 3);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            "Untitled 3",
+            moved.Name,
+            "The moved tab should show the number it showed in its window.");
+    }
+
+    /// <summary>
     /// Unit test to verify that moving a tab puts it at its new place, keeps the selection without reporting a
     /// change of selection, and reports the new order.
     /// </summary>

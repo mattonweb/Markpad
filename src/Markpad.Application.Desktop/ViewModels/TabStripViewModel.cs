@@ -86,6 +86,12 @@ internal sealed partial class TabStripViewModel : ObservableObject
     public Func<TabId, bool>? ShowElsewhere { get; set; }
 
     /// <summary>
+    /// Gets or sets what lists the numbers every window's untitled tabs show, so a new untitled tab takes a number no
+    /// window shows. With none, the strip counts only its own.
+    /// </summary>
+    public Func<IEnumerable<int>>? UntitledEverywhere { get; set; }
+
+    /// <summary>
     /// Gets the tab identifiers in tab-strip order, for the session store.
     /// </summary>
     public ImmutableArray<TabId> Order => this.Tabs.Select(tab => tab.Id).ToImmutableArray();
@@ -106,16 +112,40 @@ internal sealed partial class TabStripViewModel : ObservableObject
 
     /// <summary>
     /// Adds a tab at the end of the strip. While it is untitled it shows the lowest number no other untitled tab
-    /// shows, so the first is Untitled, the next Untitled 2, and a closed tab's number is used again.
+    /// shows, in any window, so the first is Untitled, the next Untitled 2, and a closed tab's number is used again.
     /// </summary>
     /// <param name="tab">The workspace's snapshot of the tab.</param>
     /// <returns>The tab.</returns>
     public TabViewModel Add(TabSnapshot tab)
     {
+        return this.Add(tab, this.FreeUntitledNumber());
+    }
+
+    /// <summary>
+    /// Adds a tab at the end of the strip that shows a given number while it is untitled: a tab moved from another
+    /// window keeps the number it showed there.
+    /// </summary>
+    /// <param name="tab">The workspace's snapshot of the tab.</param>
+    /// <param name="untitledNumber">The number, from 1.</param>
+    /// <returns>The tab.</returns>
+    public TabViewModel Add(TabSnapshot tab, int untitledNumber)
+    {
         ArgumentNullException.ThrowIfNull(tab);
-        TabViewModel item = new TabViewModel(tab, this.FreeUntitledNumber());
+        TabViewModel item = new TabViewModel(tab, untitledNumber);
         this.Tabs.Add(item);
         return item;
+    }
+
+    /// <summary>
+    /// Lists the numbers this strip's untitled tabs show.
+    /// </summary>
+    /// <returns>The numbers.</returns>
+    public IEnumerable<int> UntitledNumbers()
+    {
+        return this.Tabs
+            .Where(static tab => tab.Snapshot.Path is null)
+            .Select(static tab => tab.UntitledNumber)
+            .ToArray();
     }
 
     /// <summary>
@@ -203,15 +233,12 @@ internal sealed partial class TabStripViewModel : ObservableObject
     #region Private Methods
 
     /// <summary>
-    /// Finds the lowest number no untitled tab shows.
+    /// Finds the lowest number no untitled tab shows, in any window.
     /// </summary>
     /// <returns>The number, from 1.</returns>
     private int FreeUntitledNumber()
     {
-        HashSet<int> taken = this.Tabs
-            .Where(static tab => tab.Snapshot.Path is null)
-            .Select(static tab => tab.UntitledNumber)
-            .ToHashSet();
+        HashSet<int> taken = (this.UntitledEverywhere?.Invoke() ?? this.UntitledNumbers()).ToHashSet();
         int number = 1;
         while (taken.Contains(number))
         {

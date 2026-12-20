@@ -246,14 +246,15 @@ internal sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Shows a tab another window let go, at a place in the strip, selected (PRD TAB-4).
+    /// Shows a tab another window let go, at a place in the strip, selected, with its undo history (PRD TAB-4).
     /// </summary>
     /// <param name="tab">The tab.</param>
     /// <param name="place">Its place in the strip.</param>
-    public void Adopt(TabSnapshot tab, int place)
+    public void Adopt(MovedTab tab, int place)
     {
         ArgumentNullException.ThrowIfNull(tab);
-        TabViewModel item = this.TabStrip.Find(tab.Id) ?? this.TabStrip.Add(tab);
+        this._parts.Presenter.KeepHistory(tab.Snapshot.Id, tab.History);
+        TabViewModel item = this.TabStrip.Find(tab.Snapshot.Id) ?? this.TabStrip.Add(tab.Snapshot, tab.UntitledNumber);
         this.TabStrip.Move(item, place);
         this.TabStrip.SelectedTab = item;
         this._started = true;
@@ -261,17 +262,18 @@ internal sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Lets a tab go to another window, open: its last edits reach the workspace, and the page forgets it.
+    /// Lets a tab go to another window, open: its last edits and its undo history leave the page, which forgets it.
     /// </summary>
     /// <param name="tab">The tab.</param>
-    /// <returns>The tab's snapshot, or <see langword="null"/> when it closed meanwhile.</returns>
-    public async Task<TabSnapshot?> ReleaseAsync(TabViewModel tab)
+    /// <returns>The tab, with its history, or <see langword="null"/> when it closed meanwhile.</returns>
+    public async Task<MovedTab?> ReleaseAsync(TabViewModel tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
-        await this._parts.Presenter.FlushAsync(tab.Id).ConfigureAwait(true);
-        await this._parts.Presenter.CloseAsync(tab.Id).ConfigureAwait(true);
+        EditHistory? history = await this._parts.Presenter.ReleaseAsync(tab.Id).ConfigureAwait(true);
         this.TabStrip.Remove(tab);
-        return this.Find(tab.Id);
+        return this.Find(tab.Id) is { } snapshot
+            ? new MovedTab { Snapshot = snapshot, UntitledNumber = tab.UntitledNumber, History = history }
+            : null;
     }
 
     #endregion Public Methods
@@ -445,7 +447,7 @@ internal sealed class MainWindowViewModel : ObservableObject
                 this.ApplyEdits(edits);
                 break;
             case Flushed flushed:
-                this._parts.Presenter.OnFlushed(flushed.Tab);
+                this._parts.Presenter.OnFlushed(flushed);
                 break;
             case ViewStateReported view when this.Find(view.Tab) is { } tab:
                 this._workspace.UpdateView(view.Tab, tab.Mode, view.Cursor, view.ScrollTop);

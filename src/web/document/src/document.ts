@@ -191,7 +191,7 @@ function receive(message: HostMessage): void {
       headings.forget(message.tabId);
       break;
     case 'flush':
-      send({ type: 'flushed', tabId: message.tabId, version: editors.flush(message.tabId) ?? -1 });
+      send({ type: 'flushed', tabId: message.tabId, ...editors.flush(message.tabId, message.history === true) });
       break;
     case 'livePreviewMap':
       editors.showMap(message);

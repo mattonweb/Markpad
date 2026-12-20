@@ -73,6 +73,12 @@ internal sealed partial class NoticeBarViewModel : ObservableObject
     public partial bool OffersRestart { get; private set; }
 
     /// <summary>
+    /// Gets a value indicating whether the bar holds an update's Restart to update, showing or waiting behind another
+    /// message, until the user dismisses it.
+    /// </summary>
+    public bool HoldsUpdate => this._lastingOffersRestart;
+
+    /// <summary>
     /// Gets the file the message says an export wrote, which Open opens, or <see langword="null"/> for none.
     /// </summary>
     [ObservableProperty]

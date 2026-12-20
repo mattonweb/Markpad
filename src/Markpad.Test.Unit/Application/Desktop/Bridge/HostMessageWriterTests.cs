@@ -200,7 +200,7 @@ public sealed class HostMessageWriterTests
         };
 
         // Act (When)
-        string script = HostMessageWriter.Load(tab, PageMode.Source);
+        string script = HostMessageWriter.Load(tab, PageMode.Source, null);
 
         // Assert (Then)
         Assert.AreEqual(

@@ -76,6 +76,11 @@ internal sealed class RecordingPage : IDocumentPage
     public List<TabId> Selected { get; } = [];
 
     /// <summary>
+    /// Gets the tabs whose text the page was handed, with the undo history each brought, in order.
+    /// </summary>
+    public List<(TabId Tab, EditHistory? History)> Loads { get; } = [];
+
+    /// <summary>
     /// Gets or sets what each load waits for, as the real page's messages wait until the page is ready.
     /// </summary>
     public Task Loading { get; set; } = Task.CompletedTask;
@@ -135,7 +140,12 @@ internal sealed class RecordingPage : IDocumentPage
     }
 
     /// <inheritdoc/>
-    public Task LoadAsync(TabSnapshot tab, PageMode mode) => this.Loading;
+    public Task LoadAsync(TabSnapshot tab, PageMode mode, EditHistory? history)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        this.Loads.Add((tab.Id, history));
+        return this.Loading;
+    }
 
     /// <inheritdoc/>
     public Task SelectAsync(TabId tab, PageMode mode)
@@ -169,7 +179,7 @@ internal sealed class RecordingPage : IDocumentPage
     public Task CloseAsync(TabId tab) => Task.CompletedTask;
 
     /// <inheritdoc/>
-    public Task FlushAsync(TabId tab) => Task.CompletedTask;
+    public Task FlushAsync(TabId tab, bool withHistory) => Task.CompletedTask;
 
     /// <inheritdoc/>
     public Task<bool> PrepareToPrintAsync(string title, HtmlFragment body) => Task.FromResult(false);

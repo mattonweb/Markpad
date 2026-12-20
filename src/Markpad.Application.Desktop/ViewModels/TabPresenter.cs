@@ -44,9 +44,14 @@ internal sealed class TabPresenter
     private readonly HashSet<TabId> _held = [];
 
     /// <summary>
-    /// The saves waiting for the page's last edits, by tab.
+    /// The saves and moves waiting for the page's last edits, by tab; a move's answer carries the tab's undo history.
     /// </summary>
-    private readonly Dictionary<TabId, TaskCompletionSource> _flushes = [];
+    private readonly Dictionary<TabId, TaskCompletionSource<EditHistory?>> _flushes = [];
+
+    /// <summary>
+    /// The undo histories of tabs moved from another window, which the page takes with each tab's text (PRD TAB-4).
+    /// </summary>
+    private readonly Dictionary<TabId, EditHistory> _moved = [];
 
     /// <summary>
     /// The version of the last rendered HTML sent to the page.
@@ -129,7 +134,8 @@ internal sealed class TabPresenter
         this._newest = tab.Id;
         if (this._held.Add(tab.Id))
         {
-            await this._page.LoadAsync(tab, mode).ConfigureAwait(true);
+            this._moved.Remove(tab.Id, out EditHistory? history);
+            await this._page.LoadAsync(tab, mode, history).ConfigureAwait(true);
         }
 
         if (!this.IsNewest(tab.Id))
@@ -176,7 +182,34 @@ internal sealed class TabPresenter
     public async Task CloseAsync(TabId tab)
     {
         this._held.Remove(tab);
+        this._moved.Remove(tab);
         await this._page.CloseAsync(tab).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Lets a tab go to another window (PRD TAB-4): waits for the page's last edits and the tab's undo history, then
+    /// makes the page forget it.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>The tab's undo history, or <see langword="null"/> when the page gave none.</returns>
+    public async Task<EditHistory?> ReleaseAsync(TabId tab)
+    {
+        EditHistory? history = await this.WaitForEditsAsync(tab, withHistory: true).ConfigureAwait(true);
+        await this.CloseAsync(tab).ConfigureAwait(true);
+        return history;
+    }
+
+    /// <summary>
+    /// Keeps the undo history of a tab moved from another window, for the page to take with the tab's text.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="history">Its history, or <see langword="null"/> when it brought none.</param>
+    public void KeepHistory(TabId tab, EditHistory? history)
+    {
+        if (history is not null)
+        {
+            this._moved[tab] = history;
+        }
     }
 
     /// <summary>
@@ -197,27 +230,19 @@ internal sealed class TabPresenter
     /// <returns>A task that completes when the edits have arrived, or after two seconds.</returns>
     public async Task FlushAsync(TabId tab)
     {
-        if (!this._held.Contains(tab))
-        {
-            return;
-        }
-
-        TaskCompletionSource flushed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        this._flushes[tab] = flushed;
-        await this._page.FlushAsync(tab).ConfigureAwait(true);
-        await Task.WhenAny(flushed.Task, Task.Delay(FlushWait)).ConfigureAwait(true);
-        this._flushes.Remove(tab);
+        await this.WaitForEditsAsync(tab, withHistory: false).ConfigureAwait(true);
     }
 
     /// <summary>
     /// Ends the wait for a tab's last edits: the page's edits arrive before its answer.
     /// </summary>
-    /// <param name="tab">The tab.</param>
-    public void OnFlushed(TabId tab)
+    /// <param name="flushed">The page's answer, with the tab's undo history when it was asked for.</param>
+    public void OnFlushed(Flushed flushed)
     {
-        if (this._flushes.TryGetValue(tab, out TaskCompletionSource? flushed))
+        ArgumentNullException.ThrowIfNull(flushed);
+        if (this._flushes.TryGetValue(flushed.Tab, out TaskCompletionSource<EditHistory?>? waiting))
         {
-            flushed.TrySetResult();
+            waiting.TrySetResult(flushed.History);
         }
     }
 
@@ -227,9 +252,9 @@ internal sealed class TabPresenter
     public void Forget()
     {
         this._held.Clear();
-        foreach (TaskCompletionSource flushed in this._flushes.Values)
+        foreach (TaskCompletionSource<EditHistory?> waiting in this._flushes.Values)
         {
-            flushed.TrySetResult();
+            waiting.TrySetResult(null);
         }
     }
 
@@ -245,6 +270,29 @@ internal sealed class TabPresenter
     private bool IsNewest(TabId tab)
     {
         return this._newest == tab;
+    }
+
+    /// <summary>
+    /// Waits until the page has sent a tab's last edits, and its undo history when asked. A tab the page does not
+    /// hold has neither.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="withHistory">Whether to ask for the tab's undo history.</param>
+    /// <returns>The history, or <see langword="null"/> when not asked for, not given, or after two seconds.</returns>
+    private async Task<EditHistory?> WaitForEditsAsync(TabId tab, bool withHistory)
+    {
+        if (!this._held.Contains(tab))
+        {
+            return null;
+        }
+
+        TaskCompletionSource<EditHistory?> flushed =
+            new TaskCompletionSource<EditHistory?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        this._flushes[tab] = flushed;
+        await this._page.FlushAsync(tab, withHistory).ConfigureAwait(true);
+        Task finished = await Task.WhenAny(flushed.Task, Task.Delay(FlushWait)).ConfigureAwait(true);
+        this._flushes.Remove(tab);
+        return finished == flushed.Task ? await flushed.Task.ConfigureAwait(true) : null;
     }
 
     #endregion Private Methods

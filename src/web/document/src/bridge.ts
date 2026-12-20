@@ -101,11 +101,21 @@ export interface ChangesMessage {
   readonly changes: readonly WireChange[];
 }
 
-/** Every edit before this one has been sent: the answer to `flush`. */
+/**
+ * A tab's undo history as CodeMirror writes it, with the length of the text it belongs to, for a tab moving to another
+ * window. The host passes it on untouched.
+ */
+export interface EditHistory {
+  readonly length: number;
+  readonly field: unknown;
+}
+
+/** Every edit before this one has been sent: the answer to `flush`, with the undo history when it asked. */
 export interface FlushedMessage {
   readonly type: 'flushed';
   readonly tabId: TabId;
   readonly version: number;
+  readonly history?: EditHistory;
 }
 
 /** Where the cursor is and the first line in view, after the user pauses (PRD SESS-1). */
@@ -285,6 +295,7 @@ export interface LoadMessage {
   readonly text: string;
   readonly cursor: number;
   readonly scrollTop: number;
+  readonly history?: EditHistory;
 }
 
 /** Shows a tab the page holds, in a mode. */
@@ -300,10 +311,14 @@ export interface CloseMessage {
   readonly tabId: TabId;
 }
 
-/** Sends any edits not yet sent, then answers `flushed`: the host asks before every save. */
+/**
+ * Sends any edits not yet sent, then answers `flushed`: the host asks before every save, and with `history` before a
+ * tab moves to another window.
+ */
 export interface FlushMessage {
   readonly type: 'flush';
   readonly tabId: TabId;
+  readonly history?: boolean;
 }
 
 /**

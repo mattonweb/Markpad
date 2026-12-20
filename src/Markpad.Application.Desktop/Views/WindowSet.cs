@@ -1,6 +1,7 @@
 namespace Markpad.Application.Desktop.Views;
 
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Linq;
@@ -44,6 +45,11 @@ internal sealed class WindowSet
     /// </summary>
     private readonly OpenWindows _windows = new OpenWindows();
 
+    /// <summary>
+    /// Whether the user chose Restart to update in a window that has closed.
+    /// </summary>
+    private bool _restarts;
+
     #region Constructors
 
     /// <summary>
@@ -66,6 +72,13 @@ internal sealed class WindowSet
     /// </summary>
     public MainWindow? LastUsed => this._windows.LastUsed;
 
+    /// <summary>
+    /// Gets a value indicating whether the user chose Restart to update in any window, open or closed since, so
+    /// Markpad starts again once the update has installed.
+    /// </summary>
+    public bool RestartsAfterQuit => this._restarts
+        || this._windows.InUseOrder().Any(static window => UpdatesOf(window).RestartsAfterQuit);
+
     #endregion Properties
 
     #region Public Methods
@@ -80,14 +93,24 @@ internal sealed class WindowSet
         MainWindow window = WindowBuilder.Create(this._services, workspace);
         MainWindowViewModel viewModel = OpenWindows.ViewModelOf(window);
         window.Activated += (_, _) => this.OnActivated(window);
-        window.Closed += (_, _) => this._windows.Remove(window);
+        window.Closed += (_, _) => this.OnClosed(window);
         window.CloseHandler = reason => this.CloseAsync(window, reason);
         window.QuitRequested += (_, _) => _ = this.QuitAsync(null);
         window.TabDropped += (sender, drop) => _ = this.DropAsync(window, drop);
         viewModel.TabStrip.ShowElsewhere = this.ShowElsewhere;
+        viewModel.TabStrip.UntitledEverywhere = this.UntitledEverywhere;
         viewModel.TabStrip.PropertyChanged += (_, e) => this.CloseIfEmpty(window, e);
         this._windows.Add(window);
         return window;
+    }
+
+    /// <summary>
+    /// Checks for an update when the setting allows it, in the window used last, which shows the notice.
+    /// </summary>
+    /// <returns>A task that completes when the check has finished, or at once when no window is open.</returns>
+    public Task CheckForUpdatesAsync()
+    {
+        return this.LastUsed is { } window ? UpdatesOf(window).CheckQuietlyAsync() : Task.CompletedTask;
     }
 
     #endregion Public Methods
@@ -109,6 +132,16 @@ internal sealed class WindowSet
     }
 
     /// <summary>
+    /// Gets a window's updates: its Check for updates, its notice of a ready update, and its Restart to update.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    /// <returns>The window's updates.</returns>
+    private static UpdatesViewModel UpdatesOf(MainWindow window)
+    {
+        return OpenWindows.ViewModelOf(window).Menu.Updates;
+    }
+
+    /// <summary>
     /// Tells whether a screen point is inside a window.
     /// </summary>
     /// <param name="window">The window.</param>
@@ -122,7 +155,7 @@ internal sealed class WindowSet
 
     /// <summary>
     /// Moves a tab from one window to another, open, at a place in the other window's tab strip, and brings that
-    /// window to the front. The tab's text and its unsaved changes go with it; its undo history stays behind.
+    /// window to the front. The tab's text, its unsaved changes, its undo history and its Untitled number go with it.
     /// </summary>
     /// <param name="source">The window the tab leaves.</param>
     /// <param name="tab">The tab.</param>
@@ -131,10 +164,10 @@ internal sealed class WindowSet
     /// <returns>A task that completes when the target shows the tab.</returns>
     private static async Task MoveAsync(MainWindow source, TabViewModel tab, MainWindow target, int place)
     {
-        TabSnapshot? snapshot = await OpenWindows.ViewModelOf(source).ReleaseAsync(tab).ConfigureAwait(true);
-        if (snapshot is not null)
+        MovedTab? moved = await OpenWindows.ViewModelOf(source).ReleaseAsync(tab).ConfigureAwait(true);
+        if (moved is not null)
         {
-            OpenWindows.ViewModelOf(target).Adopt(snapshot, place);
+            OpenWindows.ViewModelOf(target).Adopt(moved, place);
         }
 
         Bring(target);
@@ -150,6 +183,33 @@ internal sealed class WindowSet
         ImmutableArray<TabId> order = windows.SelectMany(static window => window.TabStrip.Order).ToImmutableArray();
         TabId? selected = windows.LastOrDefault()?.TabStrip.SelectedTab?.Id;
         this._services.GetRequiredService<IWorkspace>().Arrange(order, selected);
+    }
+
+    /// <summary>
+    /// Lists the numbers every window's untitled tabs show, so a new untitled tab takes one no window shows.
+    /// </summary>
+    /// <returns>The numbers.</returns>
+    private IEnumerable<int> UntitledEverywhere()
+    {
+        return this._windows
+            .InUseOrder()
+            .SelectMany(static window => OpenWindows.ViewModelOf(window).TabStrip.UntitledNumbers());
+    }
+
+    /// <summary>
+    /// Forgets a window that closed. Its choice of Restart to update holds for the quit; an update it still offered
+    /// moves to the window used last, rather than waiting for the next start.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    private void OnClosed(MainWindow window)
+    {
+        this._windows.Remove(window);
+        MainWindowViewModel viewModel = OpenWindows.ViewModelOf(window);
+        this._restarts |= UpdatesOf(window).RestartsAfterQuit;
+        if (viewModel.NoticeBar.HoldsUpdate && this.LastUsed is { } next)
+        {
+            _ = UpdatesOf(next).OfferReadyAsync();
+        }
     }
 
     /// <summary>
