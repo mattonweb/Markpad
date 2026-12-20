@@ -69,11 +69,25 @@ Releases are made only by GitHub Actions, never from a developer's machine:
 - `.github/workflows/release.yml`, run by hand from the Actions tab on `main`, gives the release the next version in
   the form `YYYY.MMdd.N`, runs the build and tests, packs Markpad with [Velopack](https://velopack.io/) for Windows
   and Linux, then tags the commit and publishes the release with the Windows installer, the portable zip, the Linux
-  AppImage and the update packages for each.
+  AppImage and the update packages for each, and `markpad-<version>-sourcemaps.zip`, the source maps of the page's
+  scripts.
 
 The website and the README link to the installer as
 `https://github.com/mattonweb/Markpad/releases/latest/download/MarkpadApp-win-Setup.exe`, which always leads to the
 newest release, so neither changes when a version is released. Keep the files' names as Velopack writes them.
+
+### Reading a page error in a log
+
+The document page's errors reach the log with frames in its built, minified scripts, such as
+`at l (https://app.markpad/assets/document-BzbiCBqS.js:5:6059)`. To read them back to the source, unzip the source
+maps of the release the log came from, then run:
+
+```
+node src/web/scripts/stack.mjs <the unzipped folder> <the log file>
+```
+
+It prints the log with each frame it can place written as the source's file, line and column. For an error logged by
+your own build, give it `src` instead: the build writes the maps beside the scripts, and leaves them out of the app.
 
 ## The website
 

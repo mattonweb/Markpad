@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-19: page errors read back to the source.** Both Vite builds write hidden source maps, which
+  `WebBuild.targets` leaves out of the app; `release.yml` publishes them as `markpad-<version>-sourcemaps.zip`, and
+  `src/web/scripts/stack.mjs` rewrites a log's frames with them. `docs/SDD.md` section 12.40 records how.
 - **2026-12-19: more PDF papers, a custom paper and custom margins.** `pdfPaper` adds A3, B5, Tabloid and
   `custom` (`pdfPaperSize`), and `pdfMargins` adds `custom` (`pdfMarginSides`, one margin per side), both objects of
   millimetres; the settings window shows their number boxes. `docs/SDD.md` section 12.39 records how.
@@ -221,7 +224,8 @@ Directory.Build.props               settings and analyzers every project shares
 dotnet-tools.json                   local .NET tools: vpk, which packs the releases
 .github/workflows/
   build.yml                         builds and tests every push to main, on Windows
-  release.yml                       run by hand: versions, packs Windows and Linux, tags, publishes the Windows release
+  release.yml                       run by hand: versions, packs Windows and Linux, tags, publishes the release
+                                    with the page's source maps
   pages.yml                         publishes site/ to GitHub Pages when it changes on main
 .github/ISSUE_TEMPLATE/
   bug.yml                           the bug form Report a problem… opens, with the version and system filled in
@@ -259,6 +263,7 @@ src/
   Markpad.Test.Integration/         tests in a real temporary folder: atomic save, junctions, the watcher, the store;
                                     and the single-instance mutex and pipe
   web/                              npm workspace: render/ (math, diagrams, highlighting) and document/ (the page)
+    scripts/stack.mjs               reads a logged page error back to the source with a release's source maps
     WebBuild.targets                builds a web package and embeds it in the project that imports it
   .editorconfig                     house copy, see below
 ```

@@ -1702,7 +1702,9 @@ to start, on a transparent background. No project or package was added.
   user-interface thread; the notice bar says it was saved and offers to open it, or says why not.
 - **The window's file dialogs moved** to `Views/FilePickers.cs`, with the new one, which kept `MainWindow.axaml.cs`
   under 500 lines; the window hands each request to it.
-- **Not built yet:** a choice of size or scale, a white or themed background, and PDF.
+- **Not built, by Matt's choice:** a choice of size or scale, a white or themed background, and PDF. He declined
+  them on 2026-12-11 and again on 2026-12-19: Save SVG gives a drawing another program can resize, put on a
+  background or turn into a PDF.
 - **Tried in the app:** on an invented note with a flowchart, Ctrl+click in Live Preview and a click in Read mode
   opened it fitted at 79% with Save PNG and Save SVG on the bar. With the page's messages recorded instead of sent,
   Save PNG gave a 2305 by 380 PNG and Save SVG a 1149 by 184 SVG with no `foreignObject`, each with a clear corner
@@ -1765,7 +1767,7 @@ turns into notices or recovers from by itself, now reach the log (PRD QUAL-4). N
   still reaches the user as it did.
 - **Not built yet:** the page's errors caught by its own code, such as a diagram Mermaid cannot draw, which the page
   shows in place. A frame points into the built, minified script; reading it back to the source needs the release's
-  source maps, which are not shipped.
+  source maps, which are not shipped (published with each release since 2026-12-19, section 12.40).
 - **Tried in the app:** with a TypeError thrown twice from two places, a RangeError and a string rejected with
   nothing to catch them, the log had four entries, each with its kind and place and none with the message's text.
   Crashing the page's process over CDP wrote the warning, and the page came back with the note in its tab. A PDF
@@ -2553,6 +2555,29 @@ Tabloid, and a paper of any size. No project or package was added.
   margins of 20, 8, 15 and 30 mm: no setting was reported; the Files tab showed both, with each box filled; Export
   as PDF wrote a 120 by 179.9 mm page whose text began 29.9 mm from the left and whose footer ended about 8 mm
   from the right. The Linux PDF was not tried.
+
+### 12.40 Page errors read back to the source
+
+Section 12.20 left a page error's frames pointing into the built, minified scripts, which cannot be read without
+the build's source maps. Now each build writes them and each release publishes them. No project or package was
+added.
+
+- **Hidden source maps:** both Vite builds set `sourcemap: 'hidden'`, which writes each script's map beside it but
+  leaves the script without the comment that names it, so the page never asks for one.
+- **Left out of the app:** `WebBuild.targets` embeds every built file but the `.map` files, so the app is the size
+  it was; a local build's maps stay in the gitignored `Assets/Web` folders.
+- **Published with each release:** the Windows job of `release.yml` zips the maps from its own build, keeping their
+  folders, as `markpad-<version>-sourcemaps.zip`, about 5 MB, and the publish job adds it to the release last, so a
+  failure there leaves the release whole. The Linux build makes the same scripts from the same lockfile.
+- **`src/web/scripts/stack.mjs`** reads a log back: given a folder of maps and a log file, it prints the log with
+  each frame it can place, with or without the script's address, written as the source's file, line and column. It
+  finds a script's map by name under the folder, and reads maps with Node's own `SourceMap`, so it needs no
+  package. `CONTRIBUTING.md` says how to use it.
+- **Tested:** Vitest tests cover frames rewritten and left alone, and finding a map in a folder below.
+- **Tried:** the release's zip steps, run here, made a 5 MB zip of the 65 maps. In the debug build, a change past
+  the end of the document dispatched from a timer logged a RangeError with six frames in `document-BzbiCBqS.js`; the
+  script, given the unzipped maps and the log, wrote each as a place in `@codemirror/state` or `@codemirror/view`,
+  the first at the line that throws the RangeError. The release workflow itself has not run with the change.
 
 ## 13. Dependencies
 

@@ -3,7 +3,9 @@
 # It works out the next version in the house SortVer form, YYYY.MMdd.N (the build date in UTC and that day's
 # sequence), builds and tests, packs Markpad with Velopack for Windows and Linux, and only then tags the commit and
 # publishes the GitHub release with both: the Windows installer and the Linux AppImage. Installed copies of Markpad
-# find their updates in the release's files for their own system, its Velopack channel (win or linux).
+# find their updates in the release's files for their own system, its Velopack channel (win or linux). The release
+# also carries the source maps of the Windows build's page scripts, which the app leaves out, for reading a page error
+# in a log back to the source with src/web/scripts/stack.mjs (docs/SDD.md section 12.40).
 name: Release
 
 on:
@@ -72,6 +74,20 @@ jobs:
           dotnet publish src/Markpad.Application.Desktop --configuration Release --runtime win-x64 --self-contained
           -p:PublishReadyToRun=true -p:Version=${{ needs.version.outputs.package }}
           -p:InformationalVersion=${{ needs.version.outputs.tag }} --output artifacts/publish
+      - name: Zip the page's source maps, which the build wrote beside the scripts and the app leaves out
+        shell: bash
+        working-directory: src
+        run: |
+          mkdir -p ../artifacts/sourcemaps
+          find Markpad.Application.Desktop/Assets/Web Markpad.Adapter.Markdown/Assets/Web -name '*.js.map' \
+            > ../artifacts/sourcemaps.txt
+          7z a -tzip "../artifacts/sourcemaps/markpad-${{ needs.version.outputs.tag }}-sourcemaps.zip" \
+            @../artifacts/sourcemaps.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: markpad-sourcemaps
+          path: artifacts/sourcemaps
+          if-no-files-found: error
       - name: Download the last release, so the pack can make a delta update from it
         shell: bash
         env:
@@ -156,6 +172,10 @@ jobs:
         with:
           name: markpad-linux
           path: artifacts/linux
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: markpad-sourcemaps
+          path: artifacts/sourcemaps
       - name: Tag the commit and publish the release with the Windows files
         run: >-
           dotnet vpk --skip-updates upload github --repoUrl ${{ github.server_url }}/${{ github.repository }}
@@ -169,3 +189,11 @@ jobs:
           --token ${{ github.token }} --channel linux --outputDir artifacts/linux --merge --publish
           --releaseName "Markpad ${{ needs.version.outputs.tag }}" --tag ${{ needs.version.outputs.tag }}
           --targetCommitish ${{ github.sha }}
+      # Last, so a failure here leaves the release whole for the people who install it.
+      - name: Add the page's source maps to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release upload ${{ needs.version.outputs.tag }} artifacts/sourcemaps/*.zip
+          --repo "$GITHUB_REPOSITORY"

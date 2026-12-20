@@ -47,7 +47,8 @@
 
   <Target Name="MarkpadWebEmbed" BeforeTargets="AssignTargetPaths" DependsOnTargets="MarkpadWebBuild">
     <ItemGroup>
-      <WebBuilt Include="$(WebOutput)\**\*" />
+      <!-- Source maps stay out of the app: the scripts do not name them, and each release publishes them apart. -->
+      <WebBuilt Include="$(WebOutput)\**\*" Exclude="$(WebOutput)\**\*.map" />
       <WebBuilt WebFolder="$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))" />
       <WebBuilt LogicalName="$(WebResourcePrefix)/%(WebFolder)%(Filename)%(Extension)" />
       <EmbeddedResource Include="@(WebBuilt)" />

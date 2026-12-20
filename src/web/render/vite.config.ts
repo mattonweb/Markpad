@@ -9,6 +9,8 @@ export default defineConfig({
     outDir: '../../Markpad.Adapter.Markdown/Assets/Web/Render',
     emptyOutDir: true,
     target: 'es2023',
+    // Hidden source maps, as the document page's (docs/SDD.md section 12.40).
+    sourcemap: 'hidden',
     cssCodeSplit: false,
     // Every font stays a file: the page's Content-Security-Policy allows fonts from its own origin only.
     assetsInlineLimit: 0,
