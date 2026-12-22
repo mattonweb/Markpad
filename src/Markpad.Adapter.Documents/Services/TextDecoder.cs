@@ -59,13 +59,12 @@ internal sealed class TextDecoder
     /// Decodes a file's bytes.
     /// </summary>
     /// <param name="bytes">The bytes.</param>
+    /// <param name="chosen">The encoding the user chose, or <see langword="null"/> to detect it.</param>
     /// <returns>The text, or <see langword="null"/> when the bytes are not text.</returns>
-    public DecodedText? Decode(byte[] bytes)
+    public DecodedText? Decode(byte[] bytes, CodePage? chosen)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        DecodedText? decoded = MarkedEncoding(bytes) is CodePage marked
-            ? Decode(bytes, marked, TextEncodings.Preamble(marked).Length)
-            : this.DecodeUnmarked(bytes);
+        DecodedText? decoded = chosen is CodePage encoding ? DecodeChosen(bytes, encoding) : this.Detect(bytes);
         return decoded is null || decoded.Raw.Contains('\0', StringComparison.Ordinal) ? null : decoded;
     }
 
@@ -133,6 +132,18 @@ internal sealed class TextDecoder
     }
 
     /// <summary>
+    /// Decodes bytes in the encoding the user chose, skipping its byte-order mark when they start with it.
+    /// </summary>
+    /// <param name="bytes">The file's bytes.</param>
+    /// <param name="codePage">The encoding.</param>
+    /// <returns>The text, marked lossy when the bytes were not valid in the encoding.</returns>
+    private static DecodedText DecodeChosen(byte[] bytes, CodePage codePage)
+    {
+        byte[] mark = TextEncodings.Preamble(codePage);
+        return Decode(bytes, codePage, bytes.AsSpan().StartsWith(mark) ? mark.Length : 0);
+    }
+
+    /// <summary>
     /// Decodes bytes with an encoding that throws on invalid input.
     /// </summary>
     /// <param name="encoding">The strict encoding.</param>
@@ -149,6 +160,18 @@ internal sealed class TextDecoder
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Decodes a file's bytes in the encoding they suggest: its byte-order mark's, or else the one its content fits.
+    /// </summary>
+    /// <param name="bytes">The file's bytes.</param>
+    /// <returns>The text, or <see langword="null"/> when the bytes are not text.</returns>
+    private DecodedText? Detect(byte[] bytes)
+    {
+        return MarkedEncoding(bytes) is CodePage marked
+            ? Decode(bytes, marked, TextEncodings.Preamble(marked).Length)
+            : this.DecodeUnmarked(bytes);
     }
 
     /// <summary>

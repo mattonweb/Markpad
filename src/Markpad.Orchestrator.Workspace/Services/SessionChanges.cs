@@ -58,6 +58,7 @@ internal static class SessionChanges
             Text = null,
             Hash = state.Hash,
             DiskHash = state.Hash,
+            ReadAs = state.ReadAs,
             HadUnsavedText = state.Unsaved,
             Cursor = state.Cursor,
             ScrollTop = state.ScrollTop,
@@ -96,8 +97,40 @@ internal static class SessionChanges
     }
 
     /// <summary>
+    /// Gives a session its file as read again, or the disk state that explains why it could not be.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="read">The read.</param>
+    /// <returns>The session after reloading.</returns>
+    public static DocumentSession Reloaded(DocumentSession session, ReadOutcome read)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(read);
+        if (read.Document is LoadedDocument document)
+        {
+            return Load(session, document);
+        }
+
+        DiskChangeKind kind = read.Status == ReadStatus.TooLarge ? DiskChangeKind.TooLarge : DiskChangeKind.Deleted;
+        return Decide(session, new DiskChange { Kind = kind, Path = session.Path!.Value }).Session;
+    }
+
+    /// <summary>
+    /// Gives a session its file's text as read in the encoding the user chose, which later reads keep to
+    /// (PRD EDIT-16).
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="document">The file as read in that encoding.</param>
+    /// <returns>The session, loaded.</returns>
+    public static DocumentSession Reopened(DocumentSession session, LoadedDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return Load(session, document) with { ReadAs = document.Format.Encoding };
+    }
+
+    /// <summary>
     /// Records a save: the saved text becomes the text last saved, so typing during the save still counts as a
-    /// change.
+    /// change. A file the user reopened in an encoding is read from now on in the one it was saved in.
     /// </summary>
     /// <param name="session">The session as it is now.</param>
     /// <param name="saved">The text that was written.</param>
@@ -119,6 +152,7 @@ internal static class SessionChanges
             Baseline = saved,
             SavedEncoding = format.Encoding,
             SavedByteOrderMark = format.ByteOrderMark,
+            ReadAs = session.ReadAs is null ? null : format.Encoding,
             Hash = outcome.Hash,
             DiskHash = outcome.Hash,
             Disk = DiskState.Current,

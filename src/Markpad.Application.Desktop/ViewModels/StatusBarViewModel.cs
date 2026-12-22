@@ -16,7 +16,7 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// selection, as the page reports them, and the encoding and line endings a save writes, from the workspace. Read
 /// mode shows no cursor or selection, so it shows no line and column and only the document's word count. A YAML or
 /// TOML tab with syntax problems shows how many (PRD PLAIN-7). The encoding and line endings are menus that change
-/// what the next save writes (PRD EDIT-10).
+/// what the next save writes (PRD EDIT-10), and the encoding's also reads the file again in another (PRD EDIT-16).
 /// </summary>
 internal sealed partial class StatusBarViewModel : ObservableObject
 {
@@ -53,6 +53,15 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     }
 
     #endregion Constructors
+
+    #region Events
+
+    /// <summary>
+    /// Raised when the user chooses an encoding to read the selected tab's file in again.
+    /// </summary>
+    public event EventHandler<EncodingOption>? ReopenRequested;
+
+    #endregion Events
 
     #region Properties
 
@@ -100,6 +109,12 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     /// selected or it is not loaded.
     /// </summary>
     public TextFormat? Format => this._shown?.Snapshot.Format;
+
+    /// <summary>
+    /// Gets the encoding the selected tab's file was last read or saved in, which the menu marks among those to
+    /// reopen it with, or <see langword="null"/> when there is no file to reopen.
+    /// </summary>
+    public CodePage? FileEncoding => this._shown?.Snapshot.FileEncoding;
 
     /// <summary>
     /// Gets the ending every line of the selected tab has, which the line-endings menu marks, or
@@ -161,13 +176,30 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     /// <returns>The options, in the menu's order.</returns>
     public ImmutableArray<EncodingOption> EncodingOptions()
     {
-        CodePage system = new CodePage(CultureInfo.CurrentCulture.TextInfo.ANSICodePage);
-        return TextFormats.EncodingOptions(this.Format, system);
+        return TextFormats.EncodingOptions(this.Format, SystemCodePage());
+    }
+
+    /// <summary>
+    /// Lists the encodings the selected tab's file can be read in again, for the encoding menu.
+    /// </summary>
+    /// <returns>The options, in the menu's order.</returns>
+    public ImmutableArray<EncodingOption> ReopenOptions()
+    {
+        return TextFormats.ReopenOptions(this.FileEncoding, SystemCodePage());
     }
 
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Gets the system's code page, such as 1252 on English Windows.
+    /// </summary>
+    /// <returns>The code page.</returns>
+    private static CodePage SystemCodePage()
+    {
+        return new CodePage(CultureInfo.CurrentCulture.TextInfo.ANSICodePage);
+    }
 
     /// <summary>
     /// Writes the cursor's place.
@@ -205,6 +237,19 @@ internal sealed partial class StatusBarViewModel : ObservableObject
         if (option is not null && this.Format is { } format && !option.Matches(format))
         {
             this.ChangeFormat(new FormatChoice { Encoding = option.Encoding, ByteOrderMark = option.ByteOrderMark });
+        }
+    }
+
+    /// <summary>
+    /// Asks the window to read the selected tab's file again in an encoding from the menu (PRD EDIT-16).
+    /// </summary>
+    /// <param name="option">The encoding chosen.</param>
+    [RelayCommand]
+    private void Reopen(EncodingOption? option)
+    {
+        if (option is not null && this.FileEncoding is not null)
+        {
+            this.ReopenRequested?.Invoke(this, option);
         }
     }
 

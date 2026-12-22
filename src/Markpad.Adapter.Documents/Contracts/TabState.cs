@@ -38,6 +38,11 @@ public sealed record TabState
     public ContentHash? Hash { get; init; }
 
     /// <summary>
+    /// Gets the encoding the user reopened the file in, or <see langword="null"/> when Markpad detects it.
+    /// </summary>
+    public CodePage? ReadAs { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the tab has text the file does not, held in its own file in the store.
     /// </summary>
     required public bool Unsaved { get; init; }

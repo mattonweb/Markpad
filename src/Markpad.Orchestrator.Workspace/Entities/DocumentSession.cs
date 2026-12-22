@@ -55,6 +55,12 @@ internal sealed record DocumentSession
     required public bool SavedByteOrderMark { get; init; }
 
     /// <summary>
+    /// Gets the encoding the user reopened the file in, which every later read of it uses, or <see langword="null"/>
+    /// when Markpad detects it (PRD EDIT-16).
+    /// </summary>
+    public CodePage? ReadAs { get; init; }
+
+    /// <summary>
     /// Gets the hash of the file as last loaded or saved, or <see langword="null"/> for a tab never saved.
     /// </summary>
     public ContentHash? Hash { get; init; }
@@ -125,11 +131,17 @@ internal sealed record DocumentSession
             }
 
             bool reencoded = this.Encoding != this.SavedEncoding || this.ByteOrderMark != this.SavedByteOrderMark;
-            return reencoded
-                || this.Text.Text != this.Baseline.Text
-                || !this.Text.LineEndings.Equals(this.Baseline.LineEndings);
+            return reencoded || this.TextModified;
         }
     }
+
+    /// <summary>
+    /// Gets a value indicating whether the text or its line endings differ from those last loaded or saved, whatever
+    /// the encoding: what reading the file again would lose.
+    /// </summary>
+    public bool TextModified => this.Text is not null
+        && this.Baseline is not null
+        && (this.Text.Text != this.Baseline.Text || !this.Text.LineEndings.Equals(this.Baseline.LineEndings));
 
     /// <summary>
     /// Gets the format a save writes.

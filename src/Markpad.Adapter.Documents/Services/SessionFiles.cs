@@ -127,6 +127,7 @@ internal static class SessionFiles
             Cursor = tab.Cursor.Value,
             ScrollTop = tab.ScrollTop.Value,
             Hash = tab.Hash?.Value,
+            ReadAs = tab.ReadAs?.Value,
             Unsaved = tab.Unsaved,
         };
     }
@@ -146,6 +147,7 @@ internal static class SessionFiles
             Cursor = new TextPosition(entry.Cursor),
             ScrollTop = new TextPosition(entry.ScrollTop),
             Hash = entry.Hash is null ? null : new ContentHash(entry.Hash),
+            ReadAs = entry.ReadAs is int readAs ? new CodePage(readAs) : null,
             Unsaved = entry.Unsaved,
         };
     }

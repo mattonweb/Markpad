@@ -104,6 +104,15 @@ internal sealed class WindowWorkspace : IWorkspace
     }
 
     /// <inheritdoc/>
+    public Task<OpenOutcome> ReopenAsync(
+        TabId tab,
+        CodePage encoding,
+        CancellationToken cancellationToken = default)
+    {
+        return this._workspace.ReopenAsync(tab, encoding, cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public TabSnapshot? KeepMine(TabId tab)
     {
         return this._workspace.KeepMine(tab);

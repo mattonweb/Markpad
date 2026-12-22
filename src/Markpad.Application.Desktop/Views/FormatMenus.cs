@@ -2,6 +2,7 @@ namespace Markpad.Application.Desktop.Views;
 
 using System;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -10,8 +11,9 @@ using Markpad.Application.Desktop.ViewModels;
 
 /// <summary>
 /// Makes the status bar's encoding and line-endings menus each time one opens, with a check on the selected tab's
-/// own (PRD EDIT-10). A choice changes what the next save writes, never the text. The menus are made here, as the tab
-/// list's is, because a menu flyout takes either its own items or a bound list, not both.
+/// own (PRD EDIT-10). A choice changes what the next save writes, never the text, but for those under Reopen with
+/// encoding, which read the file again (PRD EDIT-16). The menus are made here, as the tab list's is, because a menu
+/// flyout takes either its own items or a bound list, not both.
 /// </summary>
 internal static class FormatMenus
 {
@@ -47,7 +49,7 @@ internal static class FormatMenus
     #region Private Methods
 
     /// <summary>
-    /// Makes the encoding menu: every encoding the tab can be saved in.
+    /// Makes the encoding menu: every encoding the tab can be saved in, then those its file can be read in again.
     /// </summary>
     /// <param name="status">The status bar.</param>
     /// <param name="button">The button, whose window holds the icons.</param>
@@ -58,15 +60,42 @@ internal static class FormatMenus
         menu.Items.Add(Title("Save with encoding"));
         foreach (EncodingOption option in status.EncodingOptions())
         {
-            menu.Items.Add(new MenuItem
-            {
-                Header = Line(option.Name, option.Matches(status.Format), button),
-                Command = status.ChooseEncodingCommand,
-                CommandParameter = option,
-            });
+            MenuItem item = Item(option.Name, option.Matches(status.Format), button);
+            item.Command = status.ChooseEncodingCommand;
+            item.CommandParameter = option;
+            menu.Items.Add(item);
         }
 
+        menu.Items.Add(new Separator());
+        menu.Items.Add(ReopenMenu(status, button));
         return menu;
+    }
+
+    /// <summary>
+    /// Makes the encoding menu's last item, whose own menu lists the encodings the tab's file can be read in again. A
+    /// tab with no file has nothing to read.
+    /// </summary>
+    /// <param name="status">The status bar.</param>
+    /// <param name="button">The button, whose window holds the icons.</param>
+    /// <returns>The item.</returns>
+    private static MenuItem ReopenMenu(StatusBarViewModel status, Button button)
+    {
+        const string name = "Reopen with encoding";
+        MenuItem reopen = new MenuItem
+        {
+            Header = new TextBlock { Text = name },
+            IsEnabled = status.FileEncoding is not null,
+        };
+        AutomationProperties.SetName(reopen, name);
+        foreach (EncodingOption option in status.ReopenOptions())
+        {
+            MenuItem item = Item(option.Name, option.Encoding == status.FileEncoding, button);
+            item.Command = status.ReopenCommand;
+            item.CommandParameter = option;
+            reopen.Items.Add(item);
+        }
+
+        return reopen;
     }
 
     /// <summary>
@@ -94,12 +123,10 @@ internal static class FormatMenus
     /// <returns>The item.</returns>
     private static MenuItem Ending(StatusBarViewModel status, LineEnding ending, string name, Button button)
     {
-        return new MenuItem
-        {
-            Header = Line(name, status.UniformLineEnding == ending, button),
-            Command = status.ChooseLineEndingCommand,
-            CommandParameter = ending,
-        };
+        MenuItem item = Item(name, status.UniformLineEnding == ending, button);
+        item.Command = status.ChooseLineEndingCommand;
+        item.CommandParameter = ending;
+        return item;
     }
 
     /// <summary>
@@ -110,6 +137,20 @@ internal static class FormatMenus
     private static MenuItem Title(string text)
     {
         return new MenuItem { Header = new TextBlock { Text = text, Opacity = 0.7 }, IsEnabled = false };
+    }
+
+    /// <summary>
+    /// Makes an item with its name and check, and tells a screen reader the name, which it cannot take from a line.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="chosen">Whether it is the tab's own.</param>
+    /// <param name="button">The button, whose window holds the check icon.</param>
+    /// <returns>The item, with no command yet.</returns>
+    private static MenuItem Item(string name, bool chosen, Button button)
+    {
+        MenuItem item = new MenuItem { Header = Line(name, chosen, button) };
+        AutomationProperties.SetName(item, name);
+        return item;
     }
 
     /// <summary>

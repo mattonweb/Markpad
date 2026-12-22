@@ -3,7 +3,8 @@ namespace Markpad.Application.Desktop.ViewModels;
 using Markpad.Adapter.Documents.Contracts;
 
 /// <summary>
-/// One encoding the status bar's encoding menu offers (PRD EDIT-10): its name and what a save writes.
+/// One encoding the status bar's encoding menu offers, to save a tab in (PRD EDIT-10) or to read its file in again
+/// (PRD EDIT-16): its name and what a save writes.
 /// </summary>
 internal sealed record EncodingOption
 {

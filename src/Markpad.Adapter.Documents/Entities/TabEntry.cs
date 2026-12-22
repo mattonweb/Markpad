@@ -38,6 +38,11 @@ internal sealed record TabEntry
     public string? Hash { get; init; }
 
     /// <summary>
+    /// Gets the code page the user reopened the file in, or <see langword="null"/> when Markpad detects it.
+    /// </summary>
+    public int? ReadAs { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the tab has unsaved text in the store.
     /// </summary>
     required public bool Unsaved { get; init; }

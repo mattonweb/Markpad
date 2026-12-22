@@ -27,10 +27,12 @@ internal static class SessionMapper
             Text = session.Text?.Text,
             Version = session.Version,
             Format = session.Text is null ? null : session.Format,
+            FileEncoding = session.Text is null || session.Path is null ? null : session.SavedEncoding,
             Mode = session.Mode,
             Cursor = session.Cursor,
             ScrollTop = session.ScrollTop,
             Modified = session.Modified,
+            TextModified = session.TextModified,
             ReadOnly = session.ReadOnly,
             Disk = session.Disk,
         };
@@ -52,6 +54,7 @@ internal static class SessionMapper
             Cursor = session.Cursor,
             ScrollTop = session.ScrollTop,
             Hash = session.Hash,
+            ReadAs = session.ReadAs,
             Unsaved = session.Modified,
         };
     }

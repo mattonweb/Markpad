@@ -3,6 +3,7 @@ namespace Markpad.Test.Unit.Adapter.Documents.Services;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Markpad.Adapter.Documents.Contracts;
 using Markpad.Adapter.Documents.Services;
@@ -341,6 +342,38 @@ public sealed class DocumentStoreReadTests
             "# Shared\n",
             outcome.Document!.Text.Value,
             "The real file should be read.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that a file read in a chosen encoding is read in it, whatever its bytes suggest, and is
+    /// read-only when saving it would change its bytes (PRD EDIT-16).
+    /// </summary>
+    /// <param name="hex">The file's bytes, as hexadecimal.</param>
+    /// <param name="codePage">The code page chosen.</param>
+    /// <param name="text">The text expected.</param>
+    /// <param name="readOnly">Whether the file should be read-only.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow("E4E0", 1251, "\u0434\u0430", false, DisplayName = "Windows-1251")]
+    [DataRow("93FA967B", 932, "\u65E5\u672C", false, DisplayName = "Shift-JIS")]
+    [DataRow("FA54", 932, "?", true, DisplayName = "Shift-JIS bytes with no character")]
+    [DataRow("EFBBBF426565", 65001, "Bee", false, DisplayName = "UTF-8, its mark skipped")]
+    [DataRow("436166E9", 65001, "Caf\uFFFD", true, DisplayName = "Not valid UTF-8")]
+    public async Task ReadAsync_ChosenEncoding_IsUsed(string hex, int codePage, string text, bool readOnly)
+    {
+        // Arrange (Given)
+        this.WriteNote(System.Convert.FromHexString(hex));
+
+        // Act (When)
+        ReadOutcome outcome = await this._store!.ReadAsync(
+            DocumentsAdapterTestHost.Note,
+            new CodePage(codePage),
+            CancellationToken.None);
+
+        // Assert (Then)
+        Assert.AreEqual(text, outcome.Document?.Text.Value, "The chosen encoding should decode the bytes.");
+        Assert.AreEqual(new CodePage(codePage), outcome.Document!.Format.Encoding, "A save should keep to it.");
+        Assert.AreEqual(readOnly, outcome.Document.ReadOnly, "Only a file a save would change should be read-only.");
     }
 
     #endregion Public Methods

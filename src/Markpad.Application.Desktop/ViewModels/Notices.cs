@@ -42,6 +42,21 @@ internal static class Notices
     }
 
     /// <summary>
+    /// Says why a tab's file was not read again in another encoding (PRD EDIT-16).
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <param name="encoding">The encoding's name.</param>
+    /// <param name="outcome">The workspace's refusal.</param>
+    /// <returns>The notice.</returns>
+    public static string Reopen(DocumentPath path, string encoding, OpenOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        return outcome.Status == OpenStatus.NotText
+            ? $"Markpad did not reopen {Path.GetFileName(path.Value)}: it is not text in {encoding}."
+            : Refusal(path, outcome);
+    }
+
+    /// <summary>
     /// Says what a tab's disk state means (PRD SAVE-5, SAVE-8, OPEN-10).
     /// </summary>
     /// <param name="tab">The tab.</param>
@@ -86,7 +101,8 @@ internal static class Notices
         }
 
         return tab.ReadOnly
-            ? "Some characters in this file could not be read in its encoding, so Markpad opened it read-only."
+            ? "Some characters in this file could not be read in its encoding, so Markpad opened it read-only. "
+                + "The encoding menu in the status bar can reopen it with another."
             : Disk(tab);
     }
 

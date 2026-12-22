@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-22: reopening a file in another encoding (PRD EDIT-16).** The status bar's encoding menu ends with Reopen
+  with encoding, which reads the file again (`EncodingReopener`, `IWorkspace.ReopenAsync`); the tab keeps to that
+  encoding across disk changes and restarts (`DocumentSession.ReadAs`, `readAs` in `session.json`).
+  `MainWindowViewModel.cs` is at exactly 500 lines. `docs/SDD.md` section 12.42 records how.
 - **2026-12-19: the second window's gaps closed.** A tab dragged to another window keeps its undo history
   (`moves.ts` in the page, `EditHistory` and `HistoryMessageWriter` on the host, carried as `MovedTab`); Untitled
   numbers are free across windows (`TabStripViewModel.UntitledEverywhere`); update checks run in the window used

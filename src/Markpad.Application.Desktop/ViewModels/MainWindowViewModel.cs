@@ -105,6 +105,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         this.TabStrip.PropertyChanged += (_, e) => this.OnTabStripChanged(e.PropertyName);
         page.MessageReceived += this.OnPageMessage;
         _ = new DiskNotices(workspace, this.Commands, bars);
+        _ = new EncodingReopener(workspace, this._parts.Presenter, this.Commands, bars, this.StatusBar);
     }
 
     #endregion Constructors

@@ -82,6 +82,17 @@ public interface IWorkspace
     Task<TabSnapshot?> ReloadAsync(TabId tab, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Replaces a tab's text with its file read in an encoding the user chose, for a file Markpad read in the wrong
+    /// one (PRD EDIT-16). The file is not changed. The tab keeps to the encoding when its file changes on disk and
+    /// after a restart. A file that cannot be read in it leaves the tab as it was.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="encoding">The encoding.</param>
+    /// <param name="cancellationToken">A token that cancels the read.</param>
+    /// <returns>The outcome: opened, with the tab, or why the file could not be read.</returns>
+    Task<OpenOutcome> ReopenAsync(TabId tab, CodePage encoding, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Keeps a tab's text after its file changed on disk: the bar's Keep Mine. The next save overwrites the file.
     /// </summary>
     /// <param name="tab">The tab.</param>

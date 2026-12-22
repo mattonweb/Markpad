@@ -11,7 +11,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
 /// Contains unit tests for verifying how <see cref="StatusBarViewModel"/> and <see cref="TextFormats"/> change and
-/// offer the encoding and line endings a tab's next save writes (PRD EDIT-10).
+/// offer the encoding and line endings a tab's next save writes (PRD EDIT-10), and the encodings its file can be read
+/// in again (PRD EDIT-16).
 /// </summary>
 [TestClass]
 public sealed class StatusBarFormatTests
@@ -156,9 +157,69 @@ public sealed class StatusBarFormatTests
         Assert.AreEqual("UTF-16 LE without BOM", name, "The missing mark should be named.");
     }
 
+    /// <summary>
+    /// Unit test to verify the encodings a file can be reopened in: Unicode first, then the older ones by name, each
+    /// with a name of its own, and the file's own among them.
+    /// </summary>
+    [TestMethod]
+    public void ReopenOptions_OtherCodePage_ListsEachOnce()
+    {
+        // Act (When)
+        ImmutableArray<EncodingOption> options =
+            TextFormats.ReopenOptions(new CodePage(28592), new CodePage(1252));
+        string[] names = options.Select(option => option.Name).ToArray();
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new[] { "UTF-8", "UTF-16 LE", "UTF-16 BE" },
+            names.Take(3).ToArray(),
+            "Unicode should come first.");
+        CollectionAssert.AreEqual(
+            names.Skip(3).Order(StringComparer.CurrentCulture).ToArray(),
+            names.Skip(3).ToArray(),
+            "The older encodings should be in order of name.");
+        CollectionAssert.AllItemsAreUnique(names, "Each encoding should have a name of its own.");
+        CollectionAssert.Contains(names, "Cyrillic (Windows)", "Windows' other code pages should be offered.");
+        Assert.HasCount(1, options.Where(option => option.Encoding.Value == 28592), "The file's own should be too.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that choosing an encoding to reopen with asks the window for it, only for a tab with a file.
+    /// </summary>
+    /// <param name="hasFile">Whether the tab has a file.</param>
+    /// <param name="requests">How many times the window should be asked.</param>
+    [TestMethod]
+    [DataRow(true, 1)]
+    [DataRow(false, 0)]
+    public void Reopen_Option_AsksWindowWhenThereIsAFile(bool hasFile, int requests)
+    {
+        // Arrange (Given)
+        (TabStripViewModel strip, StatusBarViewModel status) = Bar(Format(LineEnding.LineFeed), []);
+        strip.Update(WithFile(strip.SelectedTab!.Snapshot, hasFile ? CodePage.Utf8 : null));
+        List<EncodingOption> asked = [];
+        status.ReopenRequested += (_, option) => asked.Add(option);
+
+        // Act (When)
+        status.ReopenCommand.Execute(status.ReopenOptions()[0]);
+
+        // Assert (Then)
+        Assert.HasCount(requests, asked, "Only a tab with a file can be reopened.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Gives a tab the encoding its file was read in.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="encoding">The encoding, or <see langword="null"/> for a tab with no file.</param>
+    /// <returns>The tab's snapshot.</returns>
+    private static TabSnapshot WithFile(TabSnapshot tab, CodePage? encoding)
+    {
+        return tab with { FileEncoding = encoding };
+    }
 
     /// <summary>
     /// Makes a status bar over one selected tab whose format changes as the workspace would change it.

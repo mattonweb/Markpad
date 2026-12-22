@@ -77,11 +77,21 @@ internal sealed class DocumentStore : IDocumentStore
     #region Public Methods
 
     /// <inheritdoc/>
-    public async Task<ReadOutcome> ReadAsync(DocumentPath path, CancellationToken cancellationToken = default)
+    public Task<ReadOutcome> ReadAsync(DocumentPath path, CancellationToken cancellationToken = default)
+    {
+        return this.ReadAsync(path, null, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<ReadOutcome> ReadAsync(
+        DocumentPath path,
+        CodePage? encoding,
+        CancellationToken cancellationToken)
     {
         try
         {
-            return await this.ReadResolvedAsync(this._resolver.Resolve(path), cancellationToken).ConfigureAwait(false);
+            DocumentPath real = this._resolver.Resolve(path);
+            return await this.ReadResolvedAsync(real, encoding, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -160,9 +170,13 @@ internal sealed class DocumentStore : IDocumentStore
     /// Reads a file at its real location, refusing it when it is missing, too large or not text.
     /// </summary>
     /// <param name="real">The real file.</param>
+    /// <param name="encoding">The encoding to read it in, or <see langword="null"/> to detect it.</param>
     /// <param name="cancellationToken">A token that cancels the read.</param>
     /// <returns>The outcome.</returns>
-    private async Task<ReadOutcome> ReadResolvedAsync(DocumentPath real, CancellationToken cancellationToken)
+    private async Task<ReadOutcome> ReadResolvedAsync(
+        DocumentPath real,
+        CodePage? encoding,
+        CancellationToken cancellationToken)
     {
         IFileInfo file = this._fileSystem.FileInfo.New(real.Value);
         if (!file.Exists)
@@ -177,7 +191,7 @@ internal sealed class DocumentStore : IDocumentStore
         }
 
         byte[] bytes = await this.ReadBytesAsync(real, cancellationToken).ConfigureAwait(false);
-        DecodedText? decoded = bytes.LongLength > FileSize.Limit.Bytes ? null : this._decoder.Decode(bytes);
+        DecodedText? decoded = bytes.LongLength > FileSize.Limit.Bytes ? null : this._decoder.Decode(bytes, encoding);
         return decoded is null
             ? new ReadOutcome { Status = Refusal(bytes), Size = new FileSize(bytes.LongLength) }
             : new ReadOutcome { Status = ReadStatus.Loaded, Document = Load(real, bytes, decoded), Size = size };

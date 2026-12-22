@@ -34,6 +34,12 @@ public sealed record TabSnapshot
     public TextFormat? Format { get; init; }
 
     /// <summary>
+    /// Gets the encoding the file was last read or saved in, which <see cref="Format"/> differs from once another is
+    /// chosen for the next save, or <see langword="null"/> when the tab has no file or is not loaded yet.
+    /// </summary>
+    public CodePage? FileEncoding { get; init; }
+
+    /// <summary>
     /// Gets how the tab shows its document.
     /// </summary>
     required public TabMode Mode { get; init; }
@@ -52,6 +58,12 @@ public sealed record TabSnapshot
     /// Gets a value indicating whether the text differs from the file as last loaded or saved (PRD SAVE-3).
     /// </summary>
     required public bool Modified { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the text or its line endings differ from the file's, whatever its encoding:
+    /// what reopening the file would lose (PRD EDIT-16).
+    /// </summary>
+    public bool TextModified { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether the file could not be decoded without loss, so it opens read-only

@@ -689,7 +689,7 @@ It lives in `%LOCALAPPDATA%\Markpad\Session\`, which Windows does not roam or sy
 
 | File | Holds | Written |
 |---|---|---|
-| `session.json` | The tab order, the selected tab, and for each tab: its `TabId`, path (or none), mode, cursor and scroll position, the hash of the file as last loaded or saved, and whether it has unsaved text | When tabs open, close, move or change mode, and with each text write |
+| `session.json` | The tab order, the selected tab, and for each tab: its `TabId`, path (or none), mode, cursor and scroll position, the hash of the file as last loaded or saved, the encoding the user reopened it in (or none), and whether it has unsaved text | When tabs open, close, move or change mode, and with each text write |
 | `tabs/<TabId>.json` | A tab's unsaved text, its line endings and its `TextFormat` | Within 2 seconds of the last change to a modified or untitled tab (PRD SESS-2) |
 
 - **Writing.** Every write is atomic (temporary file, then replace), so a crash mid-write leaves the previous
@@ -2371,9 +2371,9 @@ the tab rather than a setting: the encoding and line endings belong to each file
   the file's own encoding again leaves nothing to save.
 - **A save that cannot hold the text is refused, as before.** The save already refused text its encoding cannot
   represent and wrote nothing; its notice now says to choose UTF-8 in the status bar to keep the characters.
-- **Not built:** reopening a file in another encoding when Markpad read it in the wrong one, which is a different
-  command (VS Code's Reopen with Encoding); CR, classic Mac OS's ending, as a choice, though a file that has it keeps
-  it and the status bar still names it; and a setting for the format of new files, which stay UTF-8 with CRLF.
+- **Not built:** reopening a file in another encoding when Markpad read it in the wrong one (built later, section
+  12.42); CR, classic Mac OS's ending, as a choice, though a file that has it keeps it and the status bar still names
+  it; and a setting for the format of new files, which stay UTF-8 with CRLF.
 - **Tried in the app:** on an invented note in UTF-8 with CRLF and an é, choosing UTF-8 with BOM put the dot on the
   tab and the name in the status bar; choosing LF then Save wrote the mark, LF on every line and é as two bytes, and
   took the dot away. Choosing Western European (Windows) then Save wrote é as the one byte 0xE9, with no mark. The
@@ -2605,6 +2605,44 @@ Section 12.37 left three ways in which two windows were not yet one Markpad. Mat
   another program: the new window showed Beds unsaved, and Ctrl+Z twice there undid both edits, after which the tab
   showed no unsaved dot. With Untitled open in the new window, New tab in the first window opened Untitled 2. Not
   tried: an update notice moving to another window, which needs a published update newer than the build.
+
+### 12.42 Reopening a file in another encoding
+
+Section 12.34 left this unbuilt, and Matt asked for it on 2026-12-20 (PRD EDIT-16). A file with no byte-order mark
+that is not valid UTF-8 is read in the system's code page (PRD OPEN-8), so a Cyrillic or Japanese file opens garbled
+on English Windows, and choosing an encoding in the status bar only changed what the next save wrote. No project or
+package was added.
+
+- **The encoding menu ends with Reopen with encoding**, whose own menu lists UTF-8, UTF-16 in both byte orders, and
+  17 older code pages by name: Windows' own, the East Asian ones, KOI8-R and two of DOS, with the system's and the
+  file's own among them. The file's is checked. An untitled tab has no file, so the item is disabled.
+- **The file is read again, and never written.** `IDocumentStore.ReadAsync` and `TextDecoder` take an optional
+  encoding, which replaces detection; that encoding's byte-order mark is skipped when the file has it. Bytes not valid
+  in it open read-only (PRD OPEN-9), whose notice now points to this menu. A file that is not text in it, as UTF-16 is
+  not in a code page, leaves the tab as it was, and a notice says so.
+- **Edits are asked about first**, with the question closing a tab asks: Save writes them in the encoding the tab
+  had, then the file is read again. `TabSnapshot.TextModified` tells edits from an encoding only chosen for the next
+  save, which reopening drops without asking: saving garbled text in another encoding would write it garbled.
+  `EncodingReopener` in the Application does this when the status bar asks.
+- **The tab keeps to the encoding.** `DocumentSession.ReadAs` holds it, and Reload, a change on disk and a restart
+  read the file in it; `session.json` has it as `readAs`, which an older Markpad ignores. The watcher still detects an
+  encoding, so the workspace reads a changed file again. After a save, `ReadAs` is the encoding saved in. Closing the
+  tab forgets it.
+- **Screen readers now hear the menus' items.** The items of both status bar menus are drawn as a line with a check,
+  which gave them no accessible name; each now has one.
+- **The 500-line ceiling:** the workspace's status mapping moved to `OutcomeMapper`, and `Reloaded` to
+  `SessionChanges`. `MainWindowViewModel.cs` is at exactly 500 lines.
+- **Not built:** guessing a code page from the text; reopening a file refused as not text, which has no tab; and
+  previews and embeds of a note no tab holds, which still detect its encoding.
+- **Tested:** unit tests for reading in a chosen encoding (Windows-1251, Shift-JIS, a skipped mark, bytes not valid in
+  it), the workspace (reopening, saving after it, a change on disk, a restart, a refusal, an untitled tab) and the
+  menu's list. A throwaway check of 200,000 random byte strings in each of the 17 code pages found none that decoded
+  without error and encoded back to other bytes, so a strict decode is enough to say a file is safe to edit.
+- **Tried in the app** with the debug build isolated, on an invented note in Windows-1251, which opened garbled as
+  Western European: Cyrillic (Windows) made it readable with no unsaved dot. With a letter typed, UTF-8 asked to save;
+  Cancel kept the edit, and Save wrote Windows-1251 bytes and then showed the file read-only with the notice. Back in
+  Cyrillic, a change written by another program and a restart both showed readable text. An invented UTF-16 note
+  refused Cyrillic and kept its text.
 
 ## 13. Dependencies
 

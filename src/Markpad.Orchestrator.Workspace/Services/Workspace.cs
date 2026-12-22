@@ -132,7 +132,7 @@ internal sealed class Workspace : IWorkspace
         if (read.Document is not LoadedDocument document)
         {
             this.ForgetIfGone(path, read.Status);
-            return new OpenOutcome { Status = Refusal(read.Status), Size = read.Size };
+            return new OpenOutcome { Status = OutcomeMapper.Refusal(read.Status), Size = read.Size };
         }
 
         this._recent.Add(document.RealPath);
@@ -217,10 +217,38 @@ internal sealed class Workspace : IWorkspace
             return session is null ? null : SessionMapper.ToSnapshot(session);
         }
 
-        ReadOutcome read = await this._documents.ReadAsync(path, cancellationToken).ConfigureAwait(false);
-        (_, DocumentSession? after) = this._book.Update(tab, current => Reloaded(current, read));
+        ReadOutcome read = await this._documents
+            .ReadAsync(path, session.ReadAs, cancellationToken)
+            .ConfigureAwait(false);
+        (_, DocumentSession? after) = this._book.Update(tab, current => SessionChanges.Reloaded(current, read));
         this._writer.TextChanged(tab);
         return after is null ? null : SessionMapper.ToSnapshot(after);
+    }
+
+    /// <inheritdoc/>
+    public async Task<OpenOutcome> ReopenAsync(
+        TabId tab,
+        CodePage encoding,
+        CancellationToken cancellationToken = default)
+    {
+        if (this._book.Find(tab)?.Path is not DocumentPath path)
+        {
+            return new OpenOutcome { Status = OpenStatus.NotFound };
+        }
+
+        ReadOutcome read = await this._documents.ReadAsync(path, encoding, cancellationToken).ConfigureAwait(false);
+        if (read.Document is not LoadedDocument document)
+        {
+            return new OpenOutcome { Status = OutcomeMapper.Refusal(read.Status), Size = read.Size };
+        }
+
+        (_, DocumentSession? after) = this._book.Update(tab, current => SessionChanges.Reopened(current, document));
+        this._writer.TextChanged(tab);
+        return new OpenOutcome
+        {
+            Status = OpenStatus.Opened,
+            Tab = after is null ? null : SessionMapper.ToSnapshot(after),
+        };
     }
 
     /// <inheritdoc/>
@@ -303,7 +331,7 @@ internal sealed class Workspace : IWorkspace
             ? await this._sessionStore.ReadTextAsync(tab, cancellationToken).ConfigureAwait(false)
             : null;
         ReadOutcome? disk = session.Path is DocumentPath path
-            ? await this._documents.ReadAsync(path, cancellationToken).ConfigureAwait(false)
+            ? await this._documents.ReadAsync(path, session.ReadAs, cancellationToken).ConfigureAwait(false)
             : null;
         (_, DocumentSession? after) = this._book.Update(tab, current => SessionChanges.Restore(current, unsaved, disk));
         this.Watch(after);
@@ -327,53 +355,6 @@ internal sealed class Workspace : IWorkspace
     private static TabId NewTabId()
     {
         return new TabId(Guid.NewGuid());
-    }
-
-    /// <summary>
-    /// Maps a read the store refused to the outcome of opening.
-    /// </summary>
-    /// <param name="status">The read's status.</param>
-    /// <returns>The open status.</returns>
-    private static OpenStatus Refusal(ReadStatus status)
-    {
-        return status switch
-        {
-            ReadStatus.NotFound =>
-                OpenStatus.NotFound,
-            ReadStatus.TooLarge =>
-                OpenStatus.TooLarge,
-            ReadStatus.NotText =>
-                OpenStatus.NotText,
-            _ =>
-                OpenStatus.Unreadable,
-        };
-    }
-
-    /// <summary>
-    /// Maps a save the store did not complete to the outcome of saving a tab.
-    /// </summary>
-    /// <param name="status">The save's status.</param>
-    /// <returns>The tab save status.</returns>
-    private static TabSaveStatus Failure(SaveStatus status)
-    {
-        return status == SaveStatus.Unencodable ? TabSaveStatus.Unencodable : TabSaveStatus.Refused;
-    }
-
-    /// <summary>
-    /// Gives a session its file as read again, or the disk state that explains why it could not be.
-    /// </summary>
-    /// <param name="session">The session.</param>
-    /// <param name="read">The read.</param>
-    /// <returns>The session after reloading.</returns>
-    private static DocumentSession Reloaded(DocumentSession session, ReadOutcome read)
-    {
-        if (read.Document is LoadedDocument document)
-        {
-            return SessionChanges.Load(session, document);
-        }
-
-        DiskChangeKind kind = read.Status == ReadStatus.TooLarge ? DiskChangeKind.TooLarge : DiskChangeKind.Deleted;
-        return SessionChanges.Decide(session, new DiskChange { Kind = kind, Path = session.Path!.Value }).Session;
     }
 
     /// <summary>
@@ -410,7 +391,11 @@ internal sealed class Workspace : IWorkspace
             .ConfigureAwait(false);
         if (saved.Status != SaveStatus.Saved)
         {
-            return new TabSaveOutcome { Status = Failure(saved.Status), Tab = SessionMapper.ToSnapshot(session) };
+            return new TabSaveOutcome
+            {
+                Status = OutcomeMapper.Failure(saved.Status),
+                Tab = SessionMapper.ToSnapshot(session),
+            };
         }
 
         (_, DocumentSession? after) = this._book.Update(
@@ -461,24 +446,46 @@ internal sealed class Workspace : IWorkspace
     /// </summary>
     /// <param name="tab">The tab whose file changed.</param>
     /// <param name="change">The change.</param>
-    /// <returns>A completed task.</returns>
-    private Task OnDiskChangeAsync(TabId tab, DiskChange change)
+    /// <returns>A task that completes when the change is applied.</returns>
+    private async Task OnDiskChangeAsync(TabId tab, DiskChange change)
     {
+        DiskChange seen = await this.InChosenEncodingAsync(tab, change).ConfigureAwait(false);
         NoticeKind? notice = null;
         (_, DocumentSession? after) = this._book.Update(tab, session =>
         {
-            ExternalDecision decision = SessionChanges.Decide(session, change);
+            ExternalDecision decision = SessionChanges.Decide(session, seen);
             notice = decision.Notice;
             return decision.Session;
         });
         if (after is null || notice is not NoticeKind kind)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         this._writer.TextChanged(tab);
         this.Noticed?.Invoke(this, new TabNoticeEventArgs { Kind = kind, Tab = SessionMapper.ToSnapshot(after) });
-        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Reads a changed file again in the encoding the user reopened it in, since the watcher detects one. A file
+    /// that is no longer text in it is taken as the watcher read it.
+    /// </summary>
+    /// <param name="tab">The tab whose file changed.</param>
+    /// <param name="change">The change as the watcher read it.</param>
+    /// <returns>The change, read in the tab's encoding.</returns>
+    private async Task<DiskChange> InChosenEncodingAsync(TabId tab, DiskChange change)
+    {
+        if (change.Document is null || this._book.Find(tab)?.ReadAs is not CodePage encoding)
+        {
+            return change;
+        }
+
+        ReadOutcome read = await this._documents
+            .ReadAsync(change.Path, encoding, CancellationToken.None)
+            .ConfigureAwait(false);
+        return read.Document is null
+            ? change
+            : new DiskChange { Kind = change.Kind, Path = change.Path, Document = read.Document };
     }
 
     #endregion
