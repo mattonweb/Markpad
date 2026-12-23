@@ -23,6 +23,7 @@ import { previewEffect } from './preview';
 import { TabProblems, toggleProblemList } from './problems';
 import { statusReports, textStatus } from './status';
 import { type EditorMode, editorModeOf, isMarkdownMode, modeLanguage } from './syntax';
+import { followColorScheme } from './theme';
 
 /** How long edits wait before they go to the host, so fast typing sends one batch rather than many. */
 const batchMilliseconds = 50;
@@ -88,6 +89,7 @@ export class EditorTabs {
     this.host = host;
     this.view = new EditorView({ parent });
     this.view.scrollDOM.addEventListener('scroll', () => this.scheduleVisibleRange(), { passive: true });
+    followColorScheme((dark) => this.prefer({ dark }));
   }
 
   /**
@@ -262,12 +264,12 @@ export class EditorTabs {
 
   /**
    * Applies the user's editor settings to every tab: the shown one at once, the others in their kept states.
-   * @param preferences The settings.
+   * @param changed The settings that changed; the others stay.
    */
-  prefer(preferences: EditorPreferences): void {
-    this.preferences = preferences;
+  prefer(changed: Partial<EditorPreferences>): void {
+    this.preferences = { ...this.preferences, ...changed };
     for (const [tabId, tab] of this.tabs) {
-      const effects = preferenceEffects(preferences, tab.mode);
+      const effects = preferenceEffects(this.preferences, tab.mode);
       if (this.current === tabId) {
         this.view.dispatch({ effects });
       } else {

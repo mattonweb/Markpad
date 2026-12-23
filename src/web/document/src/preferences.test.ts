@@ -2,7 +2,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import type { TabMode } from './bridge';
-import { preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
+import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
 import { spellChecked } from './spelling';
 
 /**
@@ -22,8 +22,9 @@ function wraps(state: EditorState): boolean {
  * @param mode The tab's mode.
  * @returns The state.
  */
-function stateWith(preferences: EditorPreferences, mode: TabMode): EditorState {
-  return EditorState.create({ doc: 'Sow the beans in May.', extensions: preferenceExtensions(preferences, mode) });
+function stateWith(preferences: Partial<EditorPreferences>, mode: TabMode): EditorState {
+  const extensions = preferenceExtensions({ ...defaultPreferences, ...preferences }, mode);
+  return EditorState.create({ doc: 'Sow the beans in May.', extensions });
 }
 
 describe('preferences', () => {
@@ -42,7 +43,7 @@ describe('preferences', () => {
   it('turns wrapping off in a kept state', () => {
     const state = stateWith({ lineNumbers: true, wordWrap: true, spellCheck: false }, 'plainText');
 
-    const off = { lineNumbers: false, wordWrap: false, spellCheck: false };
+    const off = { ...defaultPreferences, lineNumbers: false, wordWrap: false, spellCheck: false };
     const changed = state.update({ effects: preferenceEffects(off, 'plainText') });
 
     expect(wraps(changed.state)).toBe(false);
@@ -69,9 +70,17 @@ describe('preferences', () => {
   it('turns spell checking on in a kept state', () => {
     const state = stateWith({ lineNumbers: true, wordWrap: true, spellCheck: false }, 'livePreview');
 
-    const on = { lineNumbers: true, wordWrap: true, spellCheck: true };
+    const on = { ...defaultPreferences, lineNumbers: true, wordWrap: true, spellCheck: true };
     const changed = state.update({ effects: preferenceEffects(on, 'livePreview') });
 
     expect(changed.state.facet(spellChecked)).toBe(true);
+  });
+
+  it('turns a kept state dark', () => {
+    const state = stateWith({ dark: false }, 'yaml');
+
+    const changed = state.update({ effects: preferenceEffects({ ...defaultPreferences, dark: true }, 'yaml') });
+
+    expect(changed.state.facet(EditorView.darkTheme)).toBe(true);
   });
 });

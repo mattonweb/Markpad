@@ -1,21 +1,30 @@
-// The user's editor settings that the editor applies itself: line numbers, wrapping and spell checking. Each sits
-// in a compartment of every tab's state, so a change reaches every tab without rebuilding it. The font comes through
-// the style sheet.
+// The user's editor settings that the editor applies itself: line numbers, wrapping, spell checking and the light or
+// dark theme. Each sits in a compartment of every tab's state, so a change reaches every tab without rebuilding it. The
+// font comes through the style sheet.
 import { Compartment, type Extension, type StateEffect } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
 import type { TabMode } from './bridge';
 import { spellChecking } from './spelling';
+import { themeFor } from './theme';
 
 /** The user's editor settings that the editor itself applies. */
 export interface EditorPreferences {
   readonly lineNumbers: boolean;
   readonly wordWrap: boolean;
   readonly spellCheck: boolean;
+
+  /** Whether the page is dark, which the page itself sees rather than the host's message. */
+  readonly dark: boolean;
 }
 
 /** The settings until the host sends its own: line numbers and wrapping on, as Markpad's defaults are, and spelling
  * off until the host says its checker is there. */
-export const defaultPreferences: EditorPreferences = { lineNumbers: true, wordWrap: true, spellCheck: false };
+export const defaultPreferences: EditorPreferences = {
+  lineNumbers: true,
+  wordWrap: true,
+  spellCheck: false,
+  dark: false,
+};
 
 /** Line numbers, when the settings show them. Live Preview's style sheet hides them (PRD LIVE-6). */
 const gutter = new Compartment();
@@ -25,6 +34,9 @@ const wrapping = new Compartment();
 
 /** Spell checking, in Live Preview and Source when the settings check spelling (PRD EDIT-15). */
 const spelling = new Compartment();
+
+/** The light or dark theme (PRD UI-1). */
+const theme = new Compartment();
 
 /**
  * Gets the line numbers, when the settings show them.
@@ -66,6 +78,7 @@ export function preferenceExtensions(preferences: EditorPreferences, mode: TabMo
     gutter.of(gutterFor(preferences)),
     wrapping.of(wrappingFor(preferences, mode)),
     spelling.of(spellingFor(preferences, mode)),
+    theme.of(themeFor(preferences.dark)),
   ];
 }
 
@@ -80,5 +93,6 @@ export function preferenceEffects(preferences: EditorPreferences, mode: TabMode)
     gutter.reconfigure(gutterFor(preferences)),
     wrapping.reconfigure(wrappingFor(preferences, mode)),
     spelling.reconfigure(spellingFor(preferences, mode)),
+    theme.reconfigure(themeFor(preferences.dark)),
   ];
 }

@@ -3,7 +3,7 @@
 // color theirs and show the problems the host finds; the Markdown tools, Live Preview and Read mode never reach them.
 import { markdown } from '@codemirror/lang-markdown';
 import { yaml } from '@codemirror/lang-yaml';
-import { defaultHighlightStyle, indentUnit, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
+import { indentUnit, StreamLanguage } from '@codemirror/language';
 import { toml } from '@codemirror/legacy-modes/mode/toml';
 import { lintGutter } from '@codemirror/lint';
 import type { Extension } from '@codemirror/state';
@@ -11,6 +11,7 @@ import type { TabMode } from './bridge';
 import { slashMenu } from './completions';
 import { livePreview, type PreviewHost } from './preview';
 import { problemTools } from './problems';
+import { syntaxColors } from './theme';
 
 /** The modes the editor shows; Read mode hides it. */
 export type EditorMode = Exclude<TabMode, 'read'>;
@@ -48,7 +49,7 @@ export function isMarkdownMode(mode: TabMode): boolean {
  * @returns The extensions.
  */
 export function dataLanguage(mode: DataMode): Extension {
-  const shared = [syntaxHighlighting(defaultHighlightStyle), lintGutter(), problemTools()];
+  const shared = [syntaxColors(), lintGutter(), problemTools()];
   return mode === 'yaml' ? [yaml(), indentUnit.of('  '), shared] : [tomlLanguage, shared];
 }
 
@@ -65,7 +66,7 @@ export function modeLanguage(mode: EditorMode, markdownTools: Extension, host: P
     case 'livePreview':
       return [markdownTools, markdown(), livePreview(host), slashMenu()];
     case 'source':
-      return [markdownTools, markdown(), syntaxHighlighting(defaultHighlightStyle)];
+      return [markdownTools, markdown(), syntaxColors()];
     case 'yaml':
     case 'toml':
       return dataLanguage(mode);

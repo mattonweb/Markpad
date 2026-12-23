@@ -865,7 +865,7 @@ body {
   display: none;
 }
 
-/* The hover box, which F8 opens too. Its own style keeps a light background in dark mode, under light text. */
+/* The hover box, which F8 opens too, in the list's font and colors. */
 #editor .cm-tooltip .cm-tooltip-lint {
   background-color: #f6f8fa;
   color: #1f2328;
@@ -880,11 +880,6 @@ body {
 
   #editor .cm-panel-lint ul:focus [aria-selected] {
     background-color: #3d444d;
-  }
-
-  /* The problem chosen in the list, whose light highlight would hide the light text. */
-  #editor .cm-lintRange-active {
-    background-color: #86714a80;
   }
 
   #editor .cm-tooltip .cm-tooltip-lint {

@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-23: the editor in dark mode (PRD UI-1).** Each tab's editor state carries a dark theme while the page is
+  dark (`theme.ts`, as `dark` in `EditorPreferences`), with syntax colors, gutter, selection, find panel and cursor to
+  match. `docs/SDD.md` section 12.44 records how.
 - **2026-12-22: a list of YAML and TOML problems (PRD PLAIN-8).** The status bar's count of problems is a button that
   opens CodeMirror's lint panel under the editor, as Ctrl+Shift+M does, and F8 and Shift+F8 move between problems
   (`problemTools` in `problems.ts`). `docs/SDD.md` section 12.43 records how.

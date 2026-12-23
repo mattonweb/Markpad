@@ -2661,7 +2661,7 @@ are `@codemirror/lint`'s own.
   editor's keys, so F8, Shift+F8 and Ctrl+Shift+M have a scope of their own that a listener runs while the list has the
   keyboard. As with Ctrl+G, they need the keyboard in the page.
 - **Dark mode:** the hover box had light text on CodeMirror's light background, which F8 would have shown each time,
-  and the chosen problem's highlight had the same fault. Both now have dark colors.
+  and the chosen problem's highlight had the same fault. Both now have dark colors; the rest came in section 12.44.
 - **The 500-line ceiling:** `editorModeOf` moved to `syntax.ts`, and `DocumentView` sends what waits for the page in
   one loop. `MainWindowViewModel.cs` is still at exactly 500 lines.
 - **Not built:** the list's mark following F8. It shows only while the list has the keyboard, so it never points at a
@@ -2670,6 +2670,29 @@ are `@codemirror/lint`'s own.
 - **Tried in the app** with the debug build isolated, on an invented TOML file with eight problems and a YAML file with
   one: F8 and Shift+F8 from the text, F8 from the list, the button, a click and the arrows in the list, Enter, Escape
   and the close button, a problem fixed with the list open, and plain text, where the keys do nothing.
+
+### 12.44 The editor in dark mode
+
+Trying the list of problems (section 12.43) in dark mode on 2026-12-22 showed that the editor was still light in most of
+its parts, and Matt asked for the fix (PRD UI-1, QUAL-3). CodeMirror draws its light theme unless a tab's state says it
+is dark, and none did: YAML keys were dark blue on black, the gutter and the find panel stayed light, and Live
+Preview's cursor was black on a dark page. No project or package was added.
+
+- **The theme is part of each tab's state.** `theme.ts` holds the dark theme, which also tells CodeMirror's own parts
+  to use their dark colors. It sits in a compartment beside the editor's settings (`dark` in `EditorPreferences`), so
+  a change of scheme reaches every open tab. The page sees the scheme itself, through `prefers-color-scheme`, which
+  follows Windows or Markpad's own setting; no message was added.
+- **Syntax colors** are CodeMirror's light style with each color replaced by a lighter one of the same hue, so a new
+  release's tags carry over. A light color added later has no dark one, and a test fails until it is given one.
+- **The gutter, cursor line, selection, matches and panels** have colors of their own, since CodeMirror's dark ones are
+  faint for the selection and cyan and magenta for found text.
+- **Light mode** looks as it did.
+- **Not built:** a font and layout of Markpad's own for the find panel, which is CodeMirror's in both schemes.
+- **Tested:** Vitest for each dark syntax color's contrast, at least 4.5 to 1 on the cursor's line, for the style each
+  scheme picks, and for a kept tab turning dark.
+- **Tried in the app** with the debug build isolated and its theme set to dark, on invented YAML, TOML and Markdown
+  files: Source, Live Preview, the list of problems, find and its matches, a selection, and a change to light and back
+  with several tabs open.
 
 ## 13. Dependencies
 
