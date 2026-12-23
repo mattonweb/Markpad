@@ -591,8 +591,11 @@
           <StackPanel x:Name="StatusBar" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
                       Height="26" Margin="16,0" Spacing="20" AutomationProperties.Name="Status bar"
                       IsVisible="{Binding !Folder.IsOpen}">
-            <TextBlock Text="{Binding StatusBar.Problems}" Foreground="{DynamicResource MarkpadProblemForeground}"
-                       ToolTip.Tip="Syntax problems, underlined in the text" />
+            <Button Classes="status" Command="{Binding StatusBar.ListProblemsCommand}"
+                    Content="{Binding StatusBar.Problems}" Foreground="{DynamicResource MarkpadProblemForeground}"
+                    ToolTip.Tip="List the syntax problems (Ctrl+Shift+M); F8 goes to the next"
+                    IsVisible="{Binding StatusBar.Problems,
+                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Text="{Binding StatusBar.Position}" />
             <TextBlock Text="{Binding StatusBar.Words}" />
             <Button x:Name="EncodingButton" Classes="status" Content="{Binding StatusBar.EncodingName}"

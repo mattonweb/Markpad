@@ -6,8 +6,8 @@ using Markpad.Adapter.Documents.Contracts;
 
 /// <summary>
 /// Writes the messages that edit a tab's text from the host: the formatting commands of the toolbar and the menu, a
-/// table of a chosen size, and text inserted at the cursor, such as a pasted image's link. Each is a script, as
-/// <see cref="HostMessageWriter"/> writes them.
+/// table of a chosen size, and text inserted at the cursor, such as a pasted image's link; and the one that opens the
+/// editor's list of problems. Each is a script, as <see cref="HostMessageWriter"/> writes them.
 /// </summary>
 internal static class EditMessageWriter
 {
@@ -79,6 +79,20 @@ internal static class EditMessageWriter
     public static string InsertImage(TabId tab, string markdown)
     {
         return Insert(tab, markdown, blocks: true, below: true);
+    }
+
+    /// <summary>
+    /// Writes the script that opens or closes the list of the shown tab's syntax problems (PRD PLAIN-8).
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>The script.</returns>
+    public static string ProblemList(TabId tab)
+    {
+        return HostMessageWriter.Script(writer =>
+        {
+            writer.WriteString("type", "problemList");
+            writer.WriteString("tabId", tab.ToString());
+        });
     }
 
     #endregion Public Methods

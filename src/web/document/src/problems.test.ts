@@ -45,6 +45,15 @@ describe('TabProblems', () => {
     expect(spans).toEqual([[30, 41, 'did not find expected key']]);
   });
 
+  it('gives each problem its line, which the list shows', () => {
+    const problems = new TabProblems();
+    problems.keep(found(4, 30, 41));
+    const state = underlined(EditorState.create({ doc: order }), problems, 4, 'yaml');
+    const lines: (string | undefined)[] = [];
+    forEachDiagnostic(state, (diagnostic) => lines.push(diagnostic.source));
+    expect(lines).toEqual(['Ln 3']);
+  });
+
   it('clears the underlines when the problems are for another version', () => {
     const problems = new TabProblems();
     problems.keep(found(4, 30, 41));

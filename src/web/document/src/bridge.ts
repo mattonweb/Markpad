@@ -370,6 +370,12 @@ export interface EmojiMessage {
   readonly emoji: readonly (readonly [string, string])[];
 }
 
+/** Opens or closes the list of the shown tab's problems, when the status bar's count is clicked (PRD PLAIN-8). */
+export interface ProblemListMessage {
+  readonly type: 'problemList';
+  readonly tabId: TabId;
+}
+
 /** Runs a formatting command from the host's toolbar on the shown tab (PRD LIVE-7). */
 export interface CommandMessage {
   readonly type: 'command';
@@ -458,6 +464,7 @@ export type HostMessage =
   | FlushMessage
   | LivePreviewMapMessage
   | ProblemsMessage
+  | ProblemListMessage
   | HeadingsMessage
   | EmojiMessage
   | CommandMessage

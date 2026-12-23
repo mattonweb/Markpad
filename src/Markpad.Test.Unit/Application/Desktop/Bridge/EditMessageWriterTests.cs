@@ -8,7 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 /// <summary>
 /// Contains unit tests for verifying the messages <see cref="EditMessageWriter"/> writes: the table the toolbar's size
-/// picker chooses, with the sizes <see cref="TableSize"/> takes, and text inserted at the cursor.
+/// picker chooses, with the sizes <see cref="TableSize"/> takes, text inserted at the cursor, and the problem list.
 /// </summary>
 [TestClass]
 public sealed class EditMessageWriterTests
@@ -120,6 +120,23 @@ public sealed class EditMessageWriterTests
             "true",
             ReadMember(script, "blocks"),
             "The text should be marked as blocks.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that the message for the list of problems names its type and its tab.
+    /// </summary>
+    [TestMethod]
+    public void ProblemList_Tab_NamesTheTab()
+    {
+        // Arrange (Given)
+        TabId tab = Tab;
+
+        // Act (When)
+        string script = EditMessageWriter.ProblemList(tab);
+
+        // Assert (Then)
+        Assert.AreEqual("problemList", ReadMember(script, "type"), "The message should ask for the list.");
+        Assert.AreEqual(tab.ToString(), ReadMember(script, "tabId"), "The message should name its tab.");
     }
 
     #endregion Public Methods

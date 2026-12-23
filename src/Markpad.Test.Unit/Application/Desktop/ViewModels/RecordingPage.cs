@@ -71,6 +71,11 @@ internal sealed class RecordingPage : IDocumentPage
     public List<(TabId Tab, TextVersion Version, ImmutableArray<SyntaxProblem> Problems)> Problems { get; } = [];
 
     /// <summary>
+    /// Gets the tabs whose list of problems was opened or closed, in order.
+    /// </summary>
+    public List<TabId> ProblemLists { get; } = [];
+
+    /// <summary>
     /// Gets the tabs selected, in order.
     /// </summary>
     public List<TabId> Selected { get; } = [];
@@ -109,6 +114,13 @@ internal sealed class RecordingPage : IDocumentPage
     public Task ShowProblemsAsync(TabId tab, TextVersion version, ImmutableArray<SyntaxProblem> problems)
     {
         this.Problems.Add((tab, version, problems));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task ToggleProblemListAsync(TabId tab)
+    {
+        this.ProblemLists.Add(tab);
         return Task.CompletedTask;
     }
 

@@ -15,8 +15,9 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// The status bar under the page (PRD EDIT-9): the cursor's line and column, the words in the document and in the
 /// selection, as the page reports them, and the encoding and line endings a save writes, from the workspace. Read
 /// mode shows no cursor or selection, so it shows no line and column and only the document's word count. A YAML or
-/// TOML tab with syntax problems shows how many (PRD PLAIN-7). The encoding and line endings are menus that change
-/// what the next save writes (PRD EDIT-10), and the encoding's also reads the file again in another (PRD EDIT-16).
+/// TOML tab with syntax problems shows how many (PRD PLAIN-7), as a button that lists them (PRD PLAIN-8).
+/// The encoding and line endings are menus that change what the next save writes (PRD EDIT-10), and the encoding's also
+/// reads the file again in another (PRD EDIT-16).
 /// </summary>
 internal sealed partial class StatusBarViewModel : ObservableObject
 {
@@ -60,6 +61,11 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     /// Raised when the user chooses an encoding to read the selected tab's file in again.
     /// </summary>
     public event EventHandler<EncodingOption>? ReopenRequested;
+
+    /// <summary>
+    /// Raised when the user clicks the count of problems, with the selected tab, to list them.
+    /// </summary>
+    public event EventHandler<TabId>? ProblemListRequested;
 
     #endregion Events
 
@@ -250,6 +256,18 @@ internal sealed partial class StatusBarViewModel : ObservableObject
         if (option is not null && this.FileEncoding is not null)
         {
             this.ReopenRequested?.Invoke(this, option);
+        }
+    }
+
+    /// <summary>
+    /// Asks for the list of the selected tab's syntax problems (PRD PLAIN-8).
+    /// </summary>
+    [RelayCommand]
+    private void ListProblems()
+    {
+        if (this._shown is { } tab && this.Problems.Length > 0)
+        {
+            this.ProblemListRequested?.Invoke(this, tab.Id);
         }
     }
 

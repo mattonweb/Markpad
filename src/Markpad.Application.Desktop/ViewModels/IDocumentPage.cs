@@ -49,6 +49,14 @@ internal interface IDocumentPage
     Task ShowProblemsAsync(TabId tab, TextVersion version, ImmutableArray<SyntaxProblem> problems);
 
     /// <summary>
+    /// Opens the list of the shown tab's syntax problems and gives it the keyboard, or closes it when it is open
+    /// (PRD PLAIN-8).
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>A task that completes when the page has the message.</returns>
+    Task ToggleProblemListAsync(TabId tab);
+
+    /// <summary>
     /// Hands the page a tab's headings, which the editor offers while a link to one is typed. Waits until the page is
     /// ready.
     /// </summary>

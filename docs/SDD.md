@@ -1986,8 +1986,8 @@ under `codemirror`. No NuGet package or project was added.
   gutter marker, which only a new list clears. Plain text and Markdown never take the lint state on. The gutter is
   part of the YAML and TOML languages, so it goes when the switch shows the tab as plain text. To make room in
   `editor.ts` (499 lines), each mode's language moved to `modeLanguage` in `syntax.ts`.
-- **Not built:** a save warning, a list of problems, and jumping to the next problem (`@codemirror/lint`'s F8); a
-  schema check of what a file holds.
+- **Not built:** a save warning; a schema check of what a file holds. The list of problems and F8 came later (section
+  12.43).
 - **Tested:** unit tests for the checker (valid text, a misindented list, broken TOML lines, a key given twice,
   text broken at its end, nesting 20,000 deep, the limit), the presenter, the status bar's count and the message;
   Vitest for `TabProblems`.
@@ -2643,6 +2643,33 @@ package was added.
   Cancel kept the edit, and Save wrote Windows-1251 bytes and then showed the file read-only with the notice. Back in
   Cyrillic, a change written by another program and a restart both showed readable text. An invented UTF-16 note
   refused Cyrillic and kept its text.
+
+### 12.43 A list of YAML and TOML problems
+
+Section 12.27 left this unbuilt, and Matt chose it on 2026-12-22 (PRD PLAIN-8). The status bar said how many problems
+a file has, but finding them meant scrolling for the marks. No project or package was added: the list, F8 and Shift+F8
+are `@codemirror/lint`'s own.
+
+- **The count is a button.** `StatusBarViewModel` raises `ProblemListRequested`, and `SyntaxPresenter`, which now takes
+  the status bar rather than a callback, sends the page a `problemList` message (`EditMessageWriter`). The same click
+  closes the list. The button hides with no problems; an open list then says "No problems" until it is closed.
+- **The list** is CodeMirror's lint panel under the editor, in the app's font and colors, with each problem's line
+  first, as the status bar writes it. The line travels as the diagnostic's `source`, which the hover box hides. Arrows
+  or a click go to a problem, Enter returns to the text, and Escape, the close button or Ctrl+Shift+M closes it. Each
+  tab keeps its own list open or closed, and switching to plain text closes it.
+- **The keys** are in `problemTools` (`problems.ts`), part of the YAML and TOML languages only. The panel ignores the
+  editor's keys, so F8, Shift+F8 and Ctrl+Shift+M have a scope of their own that a listener runs while the list has the
+  keyboard. As with Ctrl+G, they need the keyboard in the page.
+- **Dark mode:** the hover box had light text on CodeMirror's light background, which F8 would have shown each time,
+  and the chosen problem's highlight had the same fault. Both now have dark colors.
+- **The 500-line ceiling:** `editorModeOf` moved to `syntax.ts`, and `DocumentView` sends what waits for the page in
+  one loop. `MainWindowViewModel.cs` is still at exactly 500 lines.
+- **Not built:** the list's mark following F8. It shows only while the list has the keyboard, so it never points at a
+  problem the cursor left.
+- **Tested:** unit tests for the button's request, none without problems, and the message; Vitest for the line.
+- **Tried in the app** with the debug build isolated, on an invented TOML file with eight problems and a YAML file with
+  one: F8 and Shift+F8 from the text, F8 from the list, the button, a click and the arrows in the list, Enter, Escape
+  and the close button, a problem fixed with the list open, and plain text, where the keys do nothing.
 
 ## 13. Dependencies
 

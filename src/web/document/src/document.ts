@@ -199,6 +199,9 @@ function receive(message: HostMessage): void {
     case 'problems':
       editors.showProblems(message);
       break;
+    case 'problemList':
+      editors.toggleProblems(message.tabId);
+      break;
     case 'headings':
       headings.remember(message);
       break;

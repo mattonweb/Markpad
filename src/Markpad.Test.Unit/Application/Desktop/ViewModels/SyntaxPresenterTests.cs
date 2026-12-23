@@ -48,20 +48,21 @@ public sealed class SyntaxPresenterTests
         TabStripViewModel strip = new TabStripViewModel();
         RecordingPage page = new RecordingPage();
         FakeSyntaxChecker checker = new FakeSyntaxChecker([Misindented]);
-        TaskCompletionSource<ImmutableArray<SyntaxProblem>> found =
-            new TaskCompletionSource<ImmutableArray<SyntaxProblem>>();
-        _ = new SyntaxPresenter(strip, page, checker, (_, problems) => found.TrySetResult(problems));
+        StatusBarViewModel status = StatusBar(strip);
+        Task<string> counted = Counted(status);
+        _ = new SyntaxPresenter(strip, page, checker, status);
         TabViewModel tab = strip.Add(Snapshot(mode));
 
         // Act (When)
         strip.SelectedTab = tab;
-        ImmutableArray<SyntaxProblem> problems = await found.Task.WaitAsync(Patience).ConfigureAwait(false);
+        string count = await counted.WaitAsync(Patience).ConfigureAwait(false);
 
         // Assert (Then)
+        Assert.AreEqual("1 problem", count, "The status bar should count the problems found.");
         CollectionAssert.AreEqual(
             new[] { Misindented },
-            problems,
-            "The status bar should get the problems found.");
+            page.Problems[0].Problems,
+            "The page should get the problems found.");
         Assert.AreEqual(
             (tab.Id, new TextVersion(3)),
             (page.Problems[0].Tab, page.Problems[0].Version),
@@ -87,7 +88,7 @@ public sealed class SyntaxPresenterTests
         TabStripViewModel strip = new TabStripViewModel();
         RecordingPage page = new RecordingPage();
         FakeSyntaxChecker checker = new FakeSyntaxChecker([Misindented]);
-        SyntaxPresenter presenter = new SyntaxPresenter(strip, page, checker, (_, _) => { });
+        SyntaxPresenter presenter = new SyntaxPresenter(strip, page, checker, StatusBar(strip));
         strip.SelectedTab = strip.Add(Snapshot(mode));
 
         // Act (When)
@@ -102,9 +103,84 @@ public sealed class SyntaxPresenterTests
             "The page should be sent no problems.");
     }
 
+    /// <summary>
+    /// Unit test to verify that the status bar's count, once clicked, has the page list the selected tab's problems.
+    /// </summary>
+    /// <returns>A task that completes when the check is done.</returns>
+    [TestMethod]
+    public async Task ListProblems_TabWithProblems_TogglesThePagesList()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+        RecordingPage page = new RecordingPage();
+        StatusBarViewModel status = StatusBar(strip);
+        Task<string> counted = Counted(status);
+        _ = new SyntaxPresenter(strip, page, new FakeSyntaxChecker([Misindented]), status);
+        TabViewModel tab = strip.Add(Snapshot(TabMode.Yaml));
+        strip.SelectedTab = tab;
+        await counted.WaitAsync(Patience).ConfigureAwait(false);
+
+        // Act (When)
+        status.ListProblemsCommand.Execute(null);
+
+        // Assert (Then)
+        CollectionAssert.AreEqual(
+            new[] { tab.Id },
+            page.ProblemLists,
+            "The page should be asked once, for the selected tab.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that nothing is listed while the selected tab has no problems.
+    /// </summary>
+    [TestMethod]
+    public void ListProblems_NoProblems_AsksNothing()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+        RecordingPage page = new RecordingPage();
+        StatusBarViewModel status = StatusBar(strip);
+        _ = new SyntaxPresenter(strip, page, new FakeSyntaxChecker([]), status);
+        strip.SelectedTab = strip.Add(Snapshot(TabMode.Yaml));
+
+        // Act (When)
+        status.ListProblemsCommand.Execute(null);
+
+        // Assert (Then)
+        Assert.IsEmpty(page.ProblemLists, "The page should not be asked for an empty list.");
+    }
+
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Creates a status bar over a tab strip.
+    /// </summary>
+    /// <param name="strip">The tab strip.</param>
+    /// <returns>The status bar.</returns>
+    private static StatusBarViewModel StatusBar(TabStripViewModel strip)
+    {
+        return new StatusBarViewModel(strip, static (_, _) => null);
+    }
+
+    /// <summary>
+    /// Waits for the status bar to count problems.
+    /// </summary>
+    /// <param name="status">The status bar.</param>
+    /// <returns>The first count it shows.</returns>
+    private static Task<string> Counted(StatusBarViewModel status)
+    {
+        TaskCompletionSource<string> counted = new TaskCompletionSource<string>();
+        status.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(StatusBarViewModel.Problems) && status.Problems.Length > 0)
+            {
+                counted.TrySetResult(status.Problems);
+            }
+        };
+        return counted.Task;
+    }
 
     /// <summary>
     /// Creates a tab with a file and its text.

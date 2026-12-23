@@ -2,6 +2,7 @@ namespace Markpad.Application.Desktop.Views;
 
 using System;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -201,6 +202,14 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
     public async Task ShowProblemsAsync(TabId tab, TextVersion version, ImmutableArray<SyntaxProblem> problems)
     {
         await this.RunWhenReadyAsync(HostMessageWriter.Problems(tab, version, problems)).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc/>
+    public async Task ToggleProblemListAsync(TabId tab)
+    {
+        // The status bar's button took focus, so focusing the WebView again moves the native focus back into the page.
+        this.Web.Focus();
+        await this.RunWhenReadyAsync(EditMessageWriter.ProblemList(tab)).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
@@ -417,19 +426,11 @@ internal sealed partial class DocumentView : UserControl, IDocumentPage
 
         if (message is PageReady)
         {
-            if (this._preferences is not null)
+            string? emoji = this._emoji is null ? null : HostMessageWriter.Emoji(this._emoji.List());
+            string?[] waiting = [this._preferences, this._zoom, emoji];
+            foreach (string script in waiting.OfType<string>())
             {
-                _ = this.Web.InvokeScript(this._preferences);
-            }
-
-            if (this._zoom is not null)
-            {
-                _ = this.Web.InvokeScript(this._zoom);
-            }
-
-            if (this._emoji is not null)
-            {
-                _ = this.Web.InvokeScript(HostMessageWriter.Emoji(this._emoji.List()));
+                _ = this.Web.InvokeScript(script);
             }
 
             this._ready.TrySetResult();

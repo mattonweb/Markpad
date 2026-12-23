@@ -5,8 +5,9 @@
 import { Compartment, EditorState, type ChangeSet, type Extension } from '@codemirror/state';
 import { drawSelection, EditorView, highlightActiveLine, keymap, type ViewUpdate } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { closeLintPanel } from '@codemirror/lint';
 import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import type { EditHistory, LivePreviewMapMessage, LoadMessage, ProblemsMessage, TabId, TabMode } from './bridge';
+import type { EditHistory, LivePreviewMapMessage, LoadMessage, ProblemsMessage, TabId } from './bridge';
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
 import type { EditorHost } from './editorHost';
@@ -19,12 +20,9 @@ import { linkBox } from './links';
 import { insertBlocks, pasteInput } from './paste';
 import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
 import { previewEffect } from './preview';
-import { TabProblems } from './problems';
+import { TabProblems, toggleProblemList } from './problems';
 import { statusReports, textStatus } from './status';
-import { isMarkdownMode, modeLanguage } from './syntax';
-
-/** The modes the editor shows; Read mode hides it. */
-export type EditorMode = Exclude<TabMode, 'read'>;
+import { type EditorMode, editorModeOf, isMarkdownMode, modeLanguage } from './syntax';
 
 /** How long edits wait before they go to the host, so fast typing sends one batch rather than many. */
 const batchMilliseconds = 50;
@@ -48,16 +46,6 @@ interface EditorTab {
 
 /** Markdown coloring for Source mode, Live Preview's decorations, a data file's coloring, or nothing for plain text. */
 const language = new Compartment();
-
-/**
- * Gets the editor mode a load message's mode starts a tab in. A tab loaded for Read mode gets Source's state, which
- * a later switch reconfigures.
- * @param mode The tab's mode.
- * @returns The editor mode.
- */
-function editorModeOf(mode: TabMode): EditorMode {
-  return mode === 'read' ? 'source' : mode;
-}
 
 /**
  * Gets the line the main cursor is on.
@@ -156,6 +144,7 @@ export class EditorTabs {
     if (next.mode !== mode) {
       next.mode = mode;
       next.mapped = -1;
+      closeLintPanel(this.view);
       const reconfigured = language.reconfigure(modeLanguage(mode, this.markdownTools, this.host));
       this.view.dispatch({ effects: [reconfigured, ...preferenceEffects(this.preferences, mode)] });
     }
@@ -217,6 +206,17 @@ export class EditorTabs {
     const tab = this.tabs.get(message.tabId);
     if (tab !== undefined && this.current === message.tabId && tab.pending === undefined) {
       this.view.dispatch(this.problems.underline(this.view.state, message.tabId, tab.version, tab.mode));
+    }
+  }
+
+  /**
+   * Opens or closes the list of the shown YAML or TOML tab's problems, when the status bar's count is clicked.
+   * @param tabId The tab.
+   */
+  toggleProblems(tabId: TabId): void {
+    const mode = this.tabs.get(tabId)?.mode;
+    if (this.current === tabId && (mode === 'yaml' || mode === 'toml')) {
+      toggleProblemList(this.view);
     }
   }
 

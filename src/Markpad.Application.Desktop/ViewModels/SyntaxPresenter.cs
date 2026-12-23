@@ -15,6 +15,7 @@ using Markpad.Orchestrator.Workspace.Contracts;
 /// status bar, which counts them (PRD PLAIN-7). It checks at once when a tab is selected or the page starts again,
 /// and 300 ms after the tab's text or mode last changed, so typing is never held up. The check runs off the
 /// user-interface thread, and one that a newer change overtook is dropped. Saving is never refused for a problem.
+/// When the status bar's count is clicked, the page lists the problems (PRD PLAIN-8).
 /// </summary>
 internal sealed class SyntaxPresenter
 {
@@ -34,9 +35,9 @@ internal sealed class SyntaxPresenter
     private readonly ISyntaxChecker _checker;
 
     /// <summary>
-    /// Takes each tab's problems once the page has them, for the status bar.
+    /// The status bar, which counts each tab's problems once the page has them.
     /// </summary>
-    private readonly Action<TabId, ImmutableArray<SyntaxProblem>> _checked;
+    private readonly StatusBarViewModel _statusBar;
 
     /// <summary>
     /// The tab whose changes the presenter follows: the selected one.
@@ -56,22 +57,23 @@ internal sealed class SyntaxPresenter
     /// <param name="tabs">The tab strip, whose selected tab is checked.</param>
     /// <param name="page">The document page.</param>
     /// <param name="checker">Checks the text.</param>
-    /// <param name="checkedTab">Takes each tab's problems once the page has them.</param>
+    /// <param name="statusBar">The status bar, which counts the problems and asks for their list.</param>
     public SyntaxPresenter(
         TabStripViewModel tabs,
         IDocumentPage page,
         ISyntaxChecker checker,
-        Action<TabId, ImmutableArray<SyntaxProblem>> checkedTab)
+        StatusBarViewModel statusBar)
     {
         ArgumentNullException.ThrowIfNull(tabs);
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(checker);
-        ArgumentNullException.ThrowIfNull(checkedTab);
+        ArgumentNullException.ThrowIfNull(statusBar);
         this._page = page;
         this._checker = checker;
-        this._checked = checkedTab;
+        this._statusBar = statusBar;
         tabs.SelectionChanged += (_, tab) => this.Follow(tab);
         page.MessageReceived += this.OnPageMessage;
+        statusBar.ProblemListRequested += (_, tab) => page.ToggleProblemListAsync(tab);
         this.Follow(tabs.SelectedTab);
     }
 
@@ -101,7 +103,7 @@ internal sealed class SyntaxPresenter
         }
 
         await this._page.ShowProblemsAsync(snapshot.Id, snapshot.Version, problems).ConfigureAwait(true);
-        this._checked(snapshot.Id, problems);
+        this._statusBar.ShowProblems(snapshot.Id, problems);
     }
 
     #endregion Public Methods

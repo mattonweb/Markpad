@@ -240,6 +240,7 @@ Source.
 | PLAIN-5 | Should | Print a plain-text tab in the editor's font, with the file name and page numbers in the footer. |
 | PLAIN-6 | Should | `.yml` and `.yaml` files open in YAML mode and `.toml` files in TOML mode: the editor with the syntax colored, and YAML indented with spaces only. The status bar switches such a tab between its own mode and plain text, never Markdown. Open and Save As list both types, and Windows lists Markpad in their "Open with", never as their default program. |
 | PLAIN-7 | Should | A YAML or TOML tab shows where its text breaks the format's syntax, as the parsers that read front matter judge it: an underline, a mark beside the line, the parser's message on hover, and a count in the status bar. Typing and saving are never refused for a problem. |
+| PLAIN-8 | Should | The status bar's count of problems opens a list of them under the editor, each with its line; choosing one goes to it, and Ctrl+Shift+M opens or closes the list. F8 goes to the next problem and Shift+F8 to the previous one, showing its message. |
 
 ### 6.7 Tabs and sessions
 

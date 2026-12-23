@@ -809,3 +809,86 @@ body {
     color: #9198a1;
   }
 }
+
+/*
+  The list of a YAML or TOML file's problems (problems.ts), CodeMirror's lint panel in the app's font and colors: each
+  problem's line number, then its message. The hover box leaves the line out, since it is beside the line.
+*/
+#editor .cm-panel.cm-panel-lint {
+  padding: 4px;
+  background-color: #f6f8fa;
+  color: #1f2328;
+  font: 13px 'Segoe UI', sans-serif;
+}
+
+#editor .cm-panel-lint ul {
+  max-height: 140px;
+  margin-right: 24px;
+  outline: none;
+}
+
+#editor .cm-panel-lint .cm-diagnostic {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 3px 8px;
+  border-left: none;
+  border-radius: 4px;
+  cursor: default;
+}
+
+#editor .cm-panel-lint .cm-diagnosticSource {
+  order: -1;
+  flex: none;
+  min-width: 48px;
+  font-size: inherit;
+}
+
+/* The mark shows only while the list has the keyboard: F8 moves the editor's selection, and the mark stays behind. */
+#editor .cm-panel-lint ul [aria-selected] {
+  background-color: transparent;
+}
+
+#editor .cm-panel-lint ul:focus [aria-selected] {
+  background-color: #dfe4ea;
+  color: inherit;
+}
+
+#editor .cm-panel-lint [name='close'] {
+  top: 4px;
+  right: 8px;
+  color: inherit;
+  font-size: 16px;
+}
+
+#editor .cm-tooltip .cm-diagnosticSource {
+  display: none;
+}
+
+/* The hover box, which F8 opens too. Its own style keeps a light background in dark mode, under light text. */
+#editor .cm-tooltip .cm-tooltip-lint {
+  background-color: #f6f8fa;
+  color: #1f2328;
+  font: 13px 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  #editor .cm-panel.cm-panel-lint {
+    background-color: #212830;
+    color: #f0f6fc;
+  }
+
+  #editor .cm-panel-lint ul:focus [aria-selected] {
+    background-color: #3d444d;
+  }
+
+  /* The problem chosen in the list, whose light highlight would hide the light text. */
+  #editor .cm-lintRange-active {
+    background-color: #86714a80;
+  }
+
+  #editor .cm-tooltip .cm-tooltip-lint {
+    background-color: #212830;
+    color: #f0f6fc;
+  }
+}
