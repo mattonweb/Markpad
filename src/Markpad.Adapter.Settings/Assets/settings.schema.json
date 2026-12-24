@@ -18,6 +18,16 @@
       "enum": ["markdown", "plain"],
       "default": "markdown"
     },
+    "newFileEncoding": {
+      "description": "The encoding a new file is saved in: UTF-8, UTF-8 with a byte-order mark, or UTF-16 in either byte order, with a mark. A file that is opened keeps its own.",
+      "enum": ["utf8", "utf8bom", "utf16le", "utf16be"],
+      "default": "utf8"
+    },
+    "newFileLineEnding": {
+      "description": "How the lines of a new file end: crlf as on Windows, or lf as on Linux and macOS. A file that is opened keeps its own.",
+      "enum": ["crlf", "lf"],
+      "default": "crlf"
+    },
     "restoreSession": {
       "description": "Keep every tab, saved or not, when Markpad quits, and bring them back at the next start. When false, quitting asks about each tab with unsaved changes. Takes effect at the next start.",
       "type": "boolean",

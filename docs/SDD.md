@@ -756,7 +756,8 @@ Validation is per key (PRD UI-3):
 - The ignored key and the reason are reported in a dismissible bar.
 - A file that is not valid JSON is never overwritten: Markpad runs on defaults and says so.
 
-Phase 1 settings: `openMode`, `newTabMode`, `restoreSession`, `theme`, `allowRemoteImages`, `attachmentFolder`,
+Phase 1 settings: `openMode`, `newTabMode`, `newFileEncoding` and `newFileLineEnding` (section 12.46),
+`restoreSession`, `theme`, `allowRemoteImages`, `attachmentFolder`,
 `editorFontFamily`, `editorFontSize`, `lineNumbers`, `wordWrap`, `previewSizeThreshold`, `checkForUpdates` (section
 12.10), `pdfPaper` and `pdfMargins` (section 12.21). `sourceSideView` was removed with the side view (section 12.13),
 and `autosave` when autosave was dropped (section 12.15). The 10 MB file limit is not a setting. Each maps to a member
@@ -2374,7 +2375,7 @@ the tab rather than a setting: the encoding and line endings belong to each file
   represent and wrote nothing; its notice now says to choose UTF-8 in the status bar to keep the characters.
 - **Not built:** reopening a file in another encoding when Markpad read it in the wrong one (built later, section
   12.42); CR, classic Mac OS's ending, as a choice, though a file that has it keeps it and the status bar still names
-  it; and a setting for the format of new files, which stay UTF-8 with CRLF.
+  it; and a setting for the format of new files, which stay UTF-8 with CRLF (built later, section 12.46).
 - **Tried in the app:** on an invented note in UTF-8 with CRLF and an é, choosing UTF-8 with BOM put the dot on the
   tab and the name in the status bar; choosing LF then Save wrote the mark, LF on every line and é as two bytes, and
   took the dot away. Choosing Western European (Windows) then Save wrote é as the one byte 0xE9, with no mark. The
@@ -2389,8 +2390,8 @@ scroll bar or tabs.
 - **Three tabs down the left**, as Obsidian's and Windows' settings are: General (theme, how Markdown opens, what a
   new tab holds, keeping tabs, updates), Editor (the font, line numbers, wrapping, spelling) and Files (images, and
   the PDF's paper and margins). Each holds about five settings, so none scrolls on an ordinary screen.
-- **One fixed size**, 640 by 440, which fits a 768-pixel-high screen, so the window does not change height as the
-  tabs change. Each tab is in a scroll viewer, for a screen shorter still.
+- **One fixed size**, 640 by 440 (464 since section 12.46), which fits a 768-pixel-high screen, so the
+  window does not change height as the tabs change. Each tab is in a scroll viewer, for a screen shorter still.
 - **The buttons and a setting's problem stay below the tabs**, so Save, Cancel and Edit settings.json are always in
   view, and a value Markpad cannot use is explained whichever tab it is on. PDF paper and margins, which shared a row
   to save height, have a row each again.
@@ -2726,6 +2727,32 @@ package was added.
   shorter, so two of them were logged a second time when Read mode drew them again; changing the theme twice after that
   logged nothing more. An error thrown in an editor listener, an image that could not be opened and an uncaught error
   were logged as they should be. The copying, saving and pasting failures were not tried.
+
+### 12.46 The format of new files
+
+Section 12.34 left new files always UTF-8 with CRLF. Two settings now choose what they are saved as (PRD EDIT-17). No
+project or package was added.
+
+- **`newFileEncoding`** is `utf8` (the default), `utf8bom`, `utf16le` or `utf16be`, and **`newFileLineEnding`** is
+  `crlf` (the default, on Linux too) or `lf`. In the settings window they share a row, Save new files as, in the
+  General tab. The window is 24 pixels taller, so the tab still does not scroll. The system's code page is not
+  offered: a save it cannot hold is refused, which a new file should not run into.
+- **`NewFileFormats`** in the Application turns the settings into a `FormatChoice`, which `IWorkspace.CreateUntitled`
+  takes. The status bar shows the format from the start. A change of the settings reaches tabs opened after it.
+- **`LineEndings.Next`** is the ending a new line takes: the most common one, or, in a text with no line breaks, the
+  one chosen for its first. Before, such a text always took CRLF, so an empty tab had nowhere to keep LF. An edit
+  passes `Next` on, so a file with LF endings whose text is all deleted and typed anew now keeps LF. Two texts with no
+  line breaks are equal whatever their `Next`, since it is not in the file.
+- **The session store** keeps `nextEnding` with a tab's text, and now writes an untitled tab even when it is empty, so
+  its format comes back after a restart, one chosen in the status bar too. A file written by an earlier version has
+  no `nextEnding` and reads as CRLF.
+- **Not built:** the settings do not reach an opened file that is empty or has one line, whose first new line is still
+  CRLF; and the status bar's line endings still cannot be changed until a text has a line break.
+- **Tested:** unit tests for the settings' words, the window's choices, the format each gives, a save as UTF-16 with
+  LF, a restart with an empty tab and with one line, and an LF file cleared and typed again.
+- **Tried in the app** with the debug build isolated and the settings at `utf16le` and `lf`: a new tab showed UTF-16 LE
+  and LF with no dot; after a restart with the settings back at their defaults the empty tab still did, and a line
+  typed in it was kept as LF. Saving to a file was tried only in the unit tests.
 
 ## 13. Dependencies
 

@@ -23,6 +23,16 @@ internal static class SettingKeys
     public const string NewTabMode = "newTabMode";
 
     /// <summary>
+    /// The encoding a new file is saved in.
+    /// </summary>
+    public const string NewFileEncoding = "newFileEncoding";
+
+    /// <summary>
+    /// How the lines of a new file end.
+    /// </summary>
+    public const string NewFileLineEnding = "newFileLineEnding";
+
+    /// <summary>
     /// Whether tabs are kept across restarts.
     /// </summary>
     public const string RestoreSession = "restoreSession";
@@ -104,6 +114,8 @@ internal static class SettingKeys
     [
         OpenMode,
         NewTabMode,
+        NewFileEncoding,
+        NewFileLineEnding,
         RestoreSession,
         Theme,
         AllowRemoteImages,

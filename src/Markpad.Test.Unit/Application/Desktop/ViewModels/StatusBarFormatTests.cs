@@ -81,6 +81,22 @@ public sealed class StatusBarFormatTests
     }
 
     /// <summary>
+    /// Unit test to verify that a text with no line breaks shows the ending its first one takes.
+    /// </summary>
+    [TestMethod]
+    public void LineEndingName_NoBreaksInLineFeedTab_ShowsLf()
+    {
+        // Arrange (Given)
+        LineEndings none = new LineEndings([], LineEnding.LineFeed);
+
+        // Act (When)
+        (_, StatusBarViewModel status) = Bar(Format(CodePage.Utf8, none), []);
+
+        // Assert (Then)
+        Assert.AreEqual("LF", status.LineEndingName, "The bar should show the ending the first new line takes.");
+    }
+
+    /// <summary>
     /// Unit test to verify that lines that end in more than one way mark no ending as the tab's own, so either can be
     /// chosen, and a text with no line breaks offers no change.
     /// </summary>

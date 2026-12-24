@@ -44,6 +44,8 @@ public sealed class SettingsViewModelTests
             ThemeIndex = 2,
             OpenModeIndex = 1,
             NewTabIndex = 1,
+            NewFileEncodingIndex = 2,
+            NewFileLineEndingIndex = 1,
             FontSize = 18,
             AttachmentFolder = "media/pasted",
             PdfPaperIndex = 3,
@@ -69,6 +71,14 @@ public sealed class SettingsViewModelTests
             NewTabMode.Plain,
             built.NewTabMode,
             "The second choice should be plain text.");
+        Assert.AreEqual(
+            NewFileEncoding.Utf16LittleEndian,
+            built.NewFileEncoding,
+            "The third encoding should be UTF-16 LE.");
+        Assert.AreEqual(
+            NewFileLineEnding.LineFeed,
+            built.NewFileLineEnding,
+            "The second line ending should be LF.");
         Assert.AreEqual(
             18,
             built.EditorFontSize.Pixels,

@@ -49,15 +49,15 @@ internal static class TextFormats
     }
 
     /// <summary>
-    /// Names the ending most lines take: "LF", "CR" or "CRLF", which a text with no line break shows, as its first
-    /// new line gets it.
+    /// Names the ending most lines take, "LF", "CR" or "CRLF", or in a text with no line break the one its first new
+    /// line gets.
     /// </summary>
     /// <param name="endings">The text's line endings.</param>
     /// <returns>The name.</returns>
     public static string LineEndingName(LineEndings endings)
     {
         ArgumentNullException.ThrowIfNull(endings);
-        return endings.Predominant switch
+        return endings.Next switch
         {
             LineEnding.LineFeed => "LF",
             LineEnding.CarriageReturn => "CR",

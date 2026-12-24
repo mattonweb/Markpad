@@ -44,8 +44,10 @@ public interface IWorkspace
     /// Opens an empty untitled tab.
     /// </summary>
     /// <param name="mode">The mode it starts in.</param>
+    /// <param name="format">The encoding and line ending its file is saved with (PRD EDIT-17), or
+    /// <see langword="null"/> for UTF-8 with CRLF.</param>
     /// <returns>The tab.</returns>
-    TabSnapshot CreateUntitled(TabMode mode);
+    TabSnapshot CreateUntitled(TabMode mode, FormatChoice? format = null);
 
     /// <summary>
     /// Applies an editor's change set made against a version of a tab's text.

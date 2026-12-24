@@ -43,6 +43,26 @@ internal static class SessionChanges
     }
 
     /// <summary>
+    /// Gives a new untitled tab the format its file is saved with: its encoding, and the ending its first line break
+    /// takes, which the lines after it copy (PRD EDIT-17).
+    /// </summary>
+    /// <param name="untitled">The new tab's session, with no text yet.</param>
+    /// <param name="format">The format.</param>
+    /// <returns>The session, with its format.</returns>
+    public static DocumentSession Formatted(DocumentSession untitled, FormatChoice format)
+    {
+        ArgumentNullException.ThrowIfNull(untitled);
+        ArgumentNullException.ThrowIfNull(format);
+        LineEndings endings = new LineEndings([], format.LineEnding ?? LineEnding.CarriageReturnLineFeed);
+        return untitled with
+        {
+            Text = new DocumentText { Text = SessionText.Empty, LineEndings = endings },
+            Encoding = format.Encoding,
+            ByteOrderMark = format.ByteOrderMark,
+        };
+    }
+
+    /// <summary>
     /// Creates the session of a tab restored from the store, not loaded until it is selected (PRD SESS-6).
     /// </summary>
     /// <param name="state">The tab's entry in the store.</param>

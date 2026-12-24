@@ -228,6 +228,7 @@ Source.
 | EDIT-14 | Should | Typing a language after the fence that opens a code block, as ```` ```py ````, lists the languages whose names start with it, each with its own name, in Live Preview and Source mode; choosing one writes it. The list is the languages Read mode highlights or draws, aliases included. A closing fence, and a fence with nothing typed after it, list nothing, so Enter after ```` ``` ```` starts the block's first line. |
 | EDIT-15 | Should | Spell checking in Live Preview and Source mode, on Windows, in Windows' display language: misspelled words in prose are underlined in red as a document opens and as it is edited, but never code, addresses, front matter or Obsidian's syntax. A right-click on a misspelled word puts up to five suggestions and Add to dictionary at the top of the right-click menu. A setting turns it off. Added 2026-12-18. |
 | EDIT-16 | Could | The encoding menu in the status bar can reopen the file in another encoding, for a file read in the wrong one: UTF-8, UTF-16, or one of the common older code pages. The file is read again and never changed; edits are asked about first. The tab keeps to that encoding when the file changes on disk and after a restart. Added 2026-12-22. |
+| EDIT-17 | Could | Settings choose what a new file is saved as: UTF-8, UTF-8 with a byte-order mark or UTF-16 in either byte order, and CRLF or LF. The default is UTF-8 with CRLF. A file that is opened keeps its own encoding and line endings. Added 2026-12-23. |
 
 ### 6.6 Plain text
 

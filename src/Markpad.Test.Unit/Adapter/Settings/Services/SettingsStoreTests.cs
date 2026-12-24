@@ -260,6 +260,37 @@ public sealed class SettingsStoreTests
     }
 
     /// <summary>
+    /// Unit test to verify that the format of new files is read by its words and saved by the same words.
+    /// </summary>
+    /// <param name="word">The encoding's word.</param>
+    /// <param name="encoding">The encoding.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow("utf8bom", NewFileEncoding.Utf8WithByteOrderMark)]
+    [DataRow("utf16le", NewFileEncoding.Utf16LittleEndian)]
+    [DataRow("utf16be", NewFileEncoding.Utf16BigEndian)]
+    public async Task SaveAsync_NewFileFormat_RoundTripsByItsWords(string word, NewFileEncoding encoding)
+    {
+        // Arrange (Given)
+        this.WriteSettings("{ \"newFileEncoding\": \"" + word + "\", \"newFileLineEnding\": \"lf\" }");
+        SettingsLoad load = this._store!.Load();
+
+        // Act (When)
+        await this._store.SaveAsync(Dark(load.Settings));
+        string text = await this._fileSystem!.File.ReadAllTextAsync(SettingsTestHost.SettingsPath);
+        JsonObject saved = JsonNode.Parse(text)?.AsObject() ?? [];
+
+        // Assert (Then)
+        Assert.AreEqual(encoding, load.Settings.NewFileEncoding, "The encoding should be read by its word.");
+        Assert.AreEqual(
+            NewFileLineEnding.LineFeed,
+            load.Settings.NewFileLineEnding,
+            "The line ending should be read by its word.");
+        Assert.AreEqual(word, (string?)saved["newFileEncoding"], "The encoding should be saved by its word.");
+        Assert.AreEqual("lf", (string?)saved["newFileLineEnding"], "The line ending should be saved by its word.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a custom paper's size and custom margins are read from their objects, in millimetres,
     /// and saved as the same objects.
     /// </summary>
@@ -399,6 +430,8 @@ public sealed class SettingsStoreTests
         {
             OpenMode = settings.OpenMode,
             NewTabMode = settings.NewTabMode,
+            NewFileEncoding = settings.NewFileEncoding,
+            NewFileLineEnding = settings.NewFileLineEnding,
             RestoreSession = settings.RestoreSession,
             Theme = ThemeChoice.Dark,
             AllowRemoteImages = settings.AllowRemoteImages,

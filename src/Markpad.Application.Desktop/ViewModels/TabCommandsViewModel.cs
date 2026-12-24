@@ -213,13 +213,14 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
 
     /// <summary>
     /// Opens an empty untitled tab: Markdown in the <c>openMode</c> setting's mode, or plain text, as the
-    /// <c>newTabMode</c> setting says (PRD TAB-2).
+    /// <c>newTabMode</c> setting says (PRD TAB-2), in the format the settings give new files (PRD EDIT-17).
     /// </summary>
     [RelayCommand]
     private void NewTab()
     {
-        bool plain = this._parts.Settings.Current.NewTabMode == NewTabMode.Plain;
-        this._bars.Tabs.Select(this._workspace.CreateUntitled(plain ? TabMode.PlainText : this.MarkdownMode()));
+        AppSettings settings = this._parts.Settings.Current;
+        TabMode mode = settings.NewTabMode == NewTabMode.Plain ? TabMode.PlainText : this.MarkdownMode();
+        this._bars.Tabs.Select(this._workspace.CreateUntitled(mode, NewFileFormats.FormatFor(settings)));
     }
 
     /// <summary>

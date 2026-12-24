@@ -11,11 +11,6 @@ using Markpad.Adapter.Documents.Contracts;
 /// </summary>
 internal sealed class ChangeApplier : IChangeApplier
 {
-    /// <summary>
-    /// The ending new lines take in a document with no line breaks to copy: the Windows ending.
-    /// </summary>
-    private const LineEnding NewDocumentEnding = LineEnding.CarriageReturnLineFeed;
-
     #region Public Methods
 
     /// <inheritdoc/>
@@ -30,7 +25,7 @@ internal sealed class ChangeApplier : IChangeApplier
         }
 
         List<LineEnding> endings = LineEndingCodec.Expand(current.LineEndings).ToList();
-        LineEnding added = current.LineEndings.Predominant ?? NewDocumentEnding;
+        LineEnding added = current.LineEndings.Next;
         StringBuilder result = new StringBuilder(text.Length);
         int copied = 0;
         int breakIndex = 0;
@@ -52,7 +47,7 @@ internal sealed class ChangeApplier : IChangeApplier
         return new DocumentText
         {
             Text = new SessionText(result.ToString()),
-            LineEndings = LineEndingCodec.ToRuns(endings),
+            LineEndings = LineEndingCodec.ToRuns(endings, added),
         };
     }
 

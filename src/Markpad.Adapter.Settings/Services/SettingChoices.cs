@@ -31,6 +31,28 @@ internal static class SettingChoices
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
+    /// The encodings of new files by their words.
+    /// </summary>
+    public static readonly FrozenDictionary<string, NewFileEncoding> NewFileEncodings =
+        new Dictionary<string, NewFileEncoding>
+        {
+            ["utf8"] = NewFileEncoding.Utf8,
+            ["utf8bom"] = NewFileEncoding.Utf8WithByteOrderMark,
+            ["utf16le"] = NewFileEncoding.Utf16LittleEndian,
+            ["utf16be"] = NewFileEncoding.Utf16BigEndian,
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The line endings of new files by their words.
+    /// </summary>
+    public static readonly FrozenDictionary<string, NewFileLineEnding> NewFileLineEndings =
+        new Dictionary<string, NewFileLineEnding>
+        {
+            ["crlf"] = NewFileLineEnding.CarriageReturnLineFeed,
+            ["lf"] = NewFileLineEnding.LineFeed,
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
     /// The themes by their words.
     /// </summary>
     public static readonly FrozenDictionary<string, ThemeChoice> Themes = new Dictionary<string, ThemeChoice>

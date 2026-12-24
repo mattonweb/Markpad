@@ -33,6 +33,18 @@ internal static class SettingsParser
         {
             OpenMode = Choice(file, SettingKeys.OpenMode, SettingChoices.OpenModes, fallback.OpenMode, reasons),
             NewTabMode = Choice(file, SettingKeys.NewTabMode, SettingChoices.NewTabModes, fallback.NewTabMode, reasons),
+            NewFileEncoding = Choice(
+                file,
+                SettingKeys.NewFileEncoding,
+                SettingChoices.NewFileEncodings,
+                fallback.NewFileEncoding,
+                reasons),
+            NewFileLineEnding = Choice(
+                file,
+                SettingKeys.NewFileLineEnding,
+                SettingChoices.NewFileLineEndings,
+                fallback.NewFileLineEnding,
+                reasons),
             RestoreSession = Flag(file, SettingKeys.RestoreSession, fallback.RestoreSession, reasons),
             Theme = Choice(file, SettingKeys.Theme, SettingChoices.Themes, fallback.Theme, reasons),
             AllowRemoteImages = Flag(file, SettingKeys.AllowRemoteImages, fallback.AllowRemoteImages, reasons),

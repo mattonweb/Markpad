@@ -113,6 +113,8 @@ public sealed class PdfPageSetupTests
         {
             OpenMode = defaults.OpenMode,
             NewTabMode = defaults.NewTabMode,
+            NewFileEncoding = defaults.NewFileEncoding,
+            NewFileLineEnding = defaults.NewFileLineEnding,
             RestoreSession = defaults.RestoreSession,
             Theme = defaults.Theme,
             AllowRemoteImages = defaults.AllowRemoteImages,

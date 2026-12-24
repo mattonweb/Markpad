@@ -151,11 +151,12 @@ internal sealed class Workspace : IWorkspace
     }
 
     /// <inheritdoc/>
-    public TabSnapshot CreateUntitled(TabMode mode)
+    public TabSnapshot CreateUntitled(TabMode mode, FormatChoice? format = null)
     {
-        DocumentSession session = SessionChanges.Untitled(NewTabId(), mode, this._book.NextOrder());
+        DocumentSession untitled = SessionChanges.Untitled(NewTabId(), mode, this._book.NextOrder());
+        DocumentSession session = format is null ? untitled : SessionChanges.Formatted(untitled, format);
         this._book.Add(session);
-        this._writer.ListChanged();
+        this._writer.TextChanged(session.Id);
         return SessionMapper.ToSnapshot(session);
     }
 
@@ -327,7 +328,7 @@ internal sealed class Workspace : IWorkspace
             return session is null ? null : SessionMapper.ToSnapshot(session);
         }
 
-        UnsavedText? unsaved = session.HadUnsavedText
+        UnsavedText? unsaved = session.HadUnsavedText || session.Path is null
             ? await this._sessionStore.ReadTextAsync(tab, cancellationToken).ConfigureAwait(false)
             : null;
         ReadOutcome? disk = session.Path is DocumentPath path

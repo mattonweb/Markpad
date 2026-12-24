@@ -1,6 +1,7 @@
 namespace Markpad.Adapter.Documents.Entities;
 
 using System.Collections.Immutable;
+using Markpad.Adapter.Documents.Contracts;
 
 /// <summary>
 /// <c>tabs/&lt;TabId&gt;.json</c> as it is written: a tab's unsaved text and the format it is saved in.
@@ -31,4 +32,9 @@ internal sealed record TextFile
     /// Gets the ending of each line break, as runs.
     /// </summary>
     required public ImmutableArray<EndingEntry> LineEndings { get; init; }
+
+    /// <summary>
+    /// Gets the ending the next new line takes, or <see langword="null"/> in a file written before Markpad kept it.
+    /// </summary>
+    public LineEnding? NextEnding { get; init; }
 }

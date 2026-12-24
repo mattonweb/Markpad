@@ -1,6 +1,7 @@
 namespace Markpad.Adapter.Documents.Services;
 
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
@@ -75,6 +76,7 @@ internal static class SessionFiles
             LineEndings = text.Format.LineEndings.Runs
                 .Select(static run => new EndingEntry { Ending = run.Ending, Count = run.Count.Value })
                 .ToImmutableArray(),
+            NextEnding = text.Format.LineEndings.Next,
         };
     }
 
@@ -91,11 +93,12 @@ internal static class SessionFiles
             return null;
         }
 
-        LineEndings endings = new LineEndings(file.LineEndings.Select(static entry => new LineEndingRun
+        IEnumerable<LineEndingRun> runs = file.LineEndings.Select(static entry => new LineEndingRun
         {
             Ending = entry.Ending,
             Count = new LineCount(entry.Count),
-        }));
+        });
+        LineEndings endings = new LineEndings(runs, file.NextEnding ?? LineEnding.CarriageReturnLineFeed);
         return new UnsavedText
         {
             Text = new SessionText(file.Text),

@@ -13,6 +13,8 @@ public sealed record AppSettings
     {
         OpenMode = OpenMode.LivePreview,
         NewTabMode = NewTabMode.Markdown,
+        NewFileEncoding = NewFileEncoding.Utf8,
+        NewFileLineEnding = NewFileLineEnding.CarriageReturnLineFeed,
         RestoreSession = true,
         Theme = ThemeChoice.System,
         AllowRemoteImages = true,
@@ -39,6 +41,16 @@ public sealed record AppSettings
     /// Gets what a new untitled tab holds (PRD TAB-2).
     /// </summary>
     required public NewTabMode NewTabMode { get; init; }
+
+    /// <summary>
+    /// Gets the encoding a new file is saved in (PRD EDIT-17).
+    /// </summary>
+    required public NewFileEncoding NewFileEncoding { get; init; }
+
+    /// <summary>
+    /// Gets how the lines of a new file end (PRD EDIT-17).
+    /// </summary>
+    required public NewFileLineEnding NewFileLineEnding { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether tabs and unsaved text are kept across restarts (PRD SESS-8).

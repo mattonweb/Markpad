@@ -5,7 +5,7 @@
         x:DataType="vm:SettingsViewModel"
         Title="Settings"
         Icon="avares://Markpad/Assets/Icon/markpad.ico"
-        Width="640" Height="440" CanResize="False" CanMinimize="False" CanMaximize="False"
+        Width="640" Height="464" CanResize="False" CanMinimize="False" CanMaximize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
   <!--
     The common settings (PRD UI-2), in three tabs down the left, as Obsidian's and Windows' settings are, so the window
@@ -74,7 +74,7 @@
             </Grid>
 
             <TextBlock Classes="heading" Text="Opening" />
-            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
               <TextBlock Classes="label" Text="Open Markdown in" />
               <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding OpenModeIndex}"
                         AutomationProperties.Name="Open Markdown in">
@@ -88,6 +88,23 @@
                 <ComboBoxItem Content="Markdown" />
                 <ComboBoxItem Content="Plain text" />
               </ComboBox>
+              <TextBlock Grid.Row="2" Classes="label" Text="Save new files as" />
+              <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+                <ComboBox HorizontalAlignment="Stretch" SelectedIndex="{Binding NewFileEncodingIndex}"
+                          AutomationProperties.Name="Encoding of new files">
+                  <ComboBoxItem Content="UTF-8" />
+                  <ComboBoxItem Content="UTF-8 with BOM" />
+                  <ComboBoxItem Content="UTF-16 LE" />
+                  <ComboBoxItem Content="UTF-16 BE" />
+                </ComboBox>
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                          SelectedIndex="{Binding NewFileLineEndingIndex}"
+                          AutomationProperties.Name="Line endings of new files"
+                          ToolTip.Tip="CRLF ends lines as Windows does, and LF as Linux and macOS do">
+                  <ComboBoxItem Content="CRLF" />
+                  <ComboBoxItem Content="LF" />
+                </ComboBox>
+              </Grid>
             </Grid>
             <CheckBox IsChecked="{Binding RestoreSession}">
               <TextBlock TextWrapping="Wrap"

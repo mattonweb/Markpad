@@ -105,7 +105,7 @@ internal sealed partial class StatusBarViewModel : ObservableObject
 
     /// <summary>
     /// Gets a value indicating whether the selected tab has line breaks whose endings the menu can change. A text
-    /// with none has nothing to change; its first new line gets CRLF.
+    /// with none has nothing to change.
     /// </summary>
     [ObservableProperty]
     public partial bool CanChangeLineEndings { get; private set; }

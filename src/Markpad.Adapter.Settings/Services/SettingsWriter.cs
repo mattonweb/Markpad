@@ -45,6 +45,18 @@ internal static class SettingsWriter
         AppSettings fallback = AppSettings.Default;
         Put(file, SettingKeys.OpenMode, settings.OpenMode, fallback.OpenMode, Word(SettingChoices.OpenModes));
         Put(file, SettingKeys.NewTabMode, settings.NewTabMode, fallback.NewTabMode, Word(SettingChoices.NewTabModes));
+        Put(
+            file,
+            SettingKeys.NewFileEncoding,
+            settings.NewFileEncoding,
+            fallback.NewFileEncoding,
+            Word(SettingChoices.NewFileEncodings));
+        Put(
+            file,
+            SettingKeys.NewFileLineEnding,
+            settings.NewFileLineEnding,
+            fallback.NewFileLineEnding,
+            Word(SettingChoices.NewFileLineEndings));
         Put(file, SettingKeys.RestoreSession, settings.RestoreSession, fallback.RestoreSession, Flag);
         Put(file, SettingKeys.Theme, settings.Theme, fallback.Theme, Word(SettingChoices.Themes));
         Put(file, SettingKeys.AllowRemoteImages, settings.AllowRemoteImages, fallback.AllowRemoteImages, Flag);

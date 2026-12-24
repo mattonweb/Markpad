@@ -29,6 +29,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
         this.ThemeIndex = (int)settings.Theme;
         this.OpenModeIndex = (int)settings.OpenMode;
         this.NewTabIndex = (int)settings.NewTabMode;
+        this.NewFileEncodingIndex = (int)settings.NewFileEncoding;
+        this.NewFileLineEndingIndex = (int)settings.NewFileLineEnding;
         this.RestoreSession = settings.RestoreSession;
         this.AllowRemoteImages = settings.AllowRemoteImages;
         this.LineNumbers = settings.LineNumbers;
@@ -69,6 +71,19 @@ internal sealed partial class SettingsViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial int NewTabIndex { get; set; }
+
+    /// <summary>
+    /// Gets or sets the encoding a new file is saved in, as its place in the list: UTF-8, UTF-8 with BOM, UTF-16 LE,
+    /// UTF-16 BE.
+    /// </summary>
+    [ObservableProperty]
+    public partial int NewFileEncodingIndex { get; set; }
+
+    /// <summary>
+    /// Gets or sets how the lines of a new file end, as its place in the list: CRLF, LF.
+    /// </summary>
+    [ObservableProperty]
+    public partial int NewFileLineEndingIndex { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether tabs are kept across restarts.
@@ -254,6 +269,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
         }
 
         OpenMode openMode = (OpenMode)this.OpenModeIndex;
+        NewFileEncoding encoding = (NewFileEncoding)this.NewFileEncodingIndex;
+        NewFileLineEnding ending = (NewFileLineEnding)this.NewFileLineEndingIndex;
         ThemeChoice theme = (ThemeChoice)this.ThemeIndex;
         PdfPaper paper = (PdfPaper)this.PdfPaperIndex;
         PdfMargins margins = (PdfMargins)this.PdfMarginsIndex;
@@ -261,6 +278,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
         {
             OpenMode = Enum.IsDefined(openMode) ? openMode : this._original.OpenMode,
             NewTabMode = this.NewTabIndex == 1 ? NewTabMode.Plain : NewTabMode.Markdown,
+            NewFileEncoding = Enum.IsDefined(encoding) ? encoding : this._original.NewFileEncoding,
+            NewFileLineEnding = Enum.IsDefined(ending) ? ending : this._original.NewFileLineEnding,
             RestoreSession = this.RestoreSession,
             Theme = Enum.IsDefined(theme) ? theme : this._original.Theme,
             AllowRemoteImages = this.AllowRemoteImages,

@@ -243,7 +243,8 @@ internal sealed class SessionWriter : IDisposable
     }
 
     /// <summary>
-    /// Writes a loaded session's text when it is modified, and deletes it when it is not. The caller holds the gate.
+    /// Writes a loaded session's text when it is modified, and deletes it when it is not. An untitled tab is written
+    /// even when it is empty, since no file keeps the format it is to be saved in. The caller holds the gate.
     /// </summary>
     /// <param name="session">The session, or <see langword="null"/> when the tab has closed.</param>
     /// <param name="cancellationToken">A token that cancels the write.</param>
@@ -255,7 +256,7 @@ internal sealed class SessionWriter : IDisposable
             return;
         }
 
-        if (!session.Modified)
+        if (!session.Modified && session.Path is not null)
         {
             this._store.DeleteText(session.Id);
             return;

@@ -3,7 +3,8 @@ namespace Markpad.Orchestrator.Workspace.Contracts;
 using Markpad.Adapter.Documents.Contracts;
 
 /// <summary>
-/// The encoding and line endings a tab's next save writes, as chosen in the status bar (PRD EDIT-10).
+/// The encoding and line endings a tab's next save writes, as chosen in the status bar (PRD EDIT-10) or in the
+/// settings for a new file (PRD EDIT-17).
 /// </summary>
 public sealed record FormatChoice
 {

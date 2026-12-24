@@ -22,7 +22,8 @@ public sealed class LineEndings : IEquatable<LineEndings>
     /// merged, so two values that describe the same endings are equal.
     /// </summary>
     /// <param name="runs">The runs, in document order.</param>
-    public LineEndings(IEnumerable<LineEndingRun> runs)
+    /// <param name="first">The ending the first line break takes when there are no runs, CRLF unless given.</param>
+    public LineEndings(IEnumerable<LineEndingRun> runs, LineEnding first = LineEnding.CarriageReturnLineFeed)
     {
         ArgumentNullException.ThrowIfNull(runs);
         ImmutableArray<LineEndingRun>.Builder merged = ImmutableArray.CreateBuilder<LineEndingRun>();
@@ -41,6 +42,7 @@ public sealed class LineEndings : IEquatable<LineEndings>
                 .ThenBy(static group => group.Key)
                 .First()
                 .Key;
+        this.Next = this.Predominant ?? first;
     }
 
     /// <summary>
@@ -54,12 +56,22 @@ public sealed class LineEndings : IEquatable<LineEndings>
     public LineCount Breaks { get; }
 
     /// <summary>
-    /// Gets the most common ending, which the status bar shows and new lines take, or <see langword="null"/> when the
-    /// document has no line breaks.
+    /// Gets the most common ending, or <see langword="null"/> when the document has no line breaks.
     /// </summary>
     public LineEnding? Predominant { get; }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Gets the ending new lines take, which the status bar shows: the most common one, or in a document with no line
+    /// breaks the one chosen for its first.
+    /// </summary>
+    public LineEnding Next { get; }
+
+    /// <summary>
+    /// Says whether two documents' line breaks end the same way. <see cref="Next"/> does not count, as it is not in
+    /// the file: two texts with no line breaks are written the same whatever their next one would be.
+    /// </summary>
+    /// <param name="other">The other endings.</param>
+    /// <returns>Whether the runs are the same.</returns>
     public bool Equals(LineEndings? other)
     {
         return other is not null && this.Runs.SequenceEqual(other.Runs);

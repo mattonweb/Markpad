@@ -45,7 +45,7 @@ internal static class LineEndingCodec
         ArgumentNullException.ThrowIfNull(document);
         string text = document.Text.Value;
         LineEnding[] endings = Expand(document.LineEndings);
-        LineEnding spare = document.LineEndings.Predominant ?? LineEnding.CarriageReturnLineFeed;
+        LineEnding spare = document.LineEndings.Next;
         StringBuilder raw = new StringBuilder(text.Length + endings.Length);
         int start = 0;
         int lineBreak = text.IndexOf('\n', StringComparison.Ordinal);
@@ -77,15 +77,19 @@ internal static class LineEndingCodec
     /// Compresses a list of endings, one per break, into runs.
     /// </summary>
     /// <param name="endings">The endings in document order.</param>
+    /// <param name="first">The ending the first line break takes when there are none, CRLF unless given.</param>
     /// <returns>The runs.</returns>
-    public static LineEndings ToRuns(IEnumerable<LineEnding> endings)
+    public static LineEndings ToRuns(
+        IEnumerable<LineEnding> endings,
+        LineEnding first = LineEnding.CarriageReturnLineFeed)
     {
         ArgumentNullException.ThrowIfNull(endings);
-        return new LineEndings(endings.Select(static ending => new LineEndingRun
+        IEnumerable<LineEndingRun> runs = endings.Select(static ending => new LineEndingRun
         {
             Ending = ending,
             Count = new LineCount(1),
-        }));
+        });
+        return new LineEndings(runs, first);
     }
 
     /// <summary>

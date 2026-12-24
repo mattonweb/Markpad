@@ -71,9 +71,9 @@ internal sealed class WindowWorkspace : IWorkspace
     }
 
     /// <inheritdoc/>
-    public TabSnapshot CreateUntitled(TabMode mode)
+    public TabSnapshot CreateUntitled(TabMode mode, FormatChoice? format = null)
     {
-        return this._workspace.CreateUntitled(mode);
+        return this._workspace.CreateUntitled(mode, format);
     }
 
     /// <inheritdoc/>
