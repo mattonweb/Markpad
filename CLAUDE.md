@@ -207,7 +207,7 @@ tree, decline it and say why.
 | StyleCop.Analyzers | 1.1.118 | Every project (`Directory.Build.props`); the house pin, see `code-csharp-standards` section 1 |
 | Markdig | 1.6.0 | `Markpad.Adapter.Markdown` |
 | HtmlSanitizer | 11.0.75 | `Markpad.Adapter.Markdown` |
-| YamlDotNet | 18.1.0 | `Markpad.Adapter.Markdown` |
+| YamlDotNet | 18.1.2 | `Markpad.Adapter.Markdown` |
 | Tomlyn | 2.11.2 | `Markpad.Adapter.Markdown` (TOML front matter) |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | Every adapter and orchestrator |
 | TestableIO.System.IO.Abstractions.Wrappers | 23.1.0 | Every adapter but `Markpad.Adapter.Shell` and `Markpad.Adapter.Spelling` |

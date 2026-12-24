@@ -2709,7 +2709,7 @@ created, re-checked then, and recorded in `CLAUDE.md`.
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | Application |
 | Markdig | 1.6.0 | BSD-2-Clause | Adapter.Markdown |
 | HtmlSanitizer | 11.0.75 | MIT | Adapter.Markdown |
-| YamlDotNet | 18.1.0 | MIT | Adapter.Markdown (front matter) |
+| YamlDotNet | 18.1.2 (security fix, 2026-12-23) | MIT | Adapter.Markdown (front matter) |
 | Tomlyn | 2.11.2 (latest, 2026-12-11) | BSD-2-Clause | Adapter.Markdown (TOML front matter) |
 | TestableIO.System.IO.Abstractions | 23.1.0 | MIT | Adapters |
 | Microsoft.Extensions.DependencyInjection, .Logging | 10.0.15, the line matching the .NET 10 runtime | MIT | All |
