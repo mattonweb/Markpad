@@ -5,6 +5,7 @@
 // somewhere inside Markpad becomes its text. The page cannot write HTML to the clipboard as it is, so the host does.
 import type * as Render from '@markpad/render';
 import { diagramImage } from './copy';
+import { caught } from './errors';
 import { copyFrame, inlineStyles } from './richstyles';
 
 /** A rich-text copy: its HTML, and its text for programs that take only text. */
@@ -102,7 +103,7 @@ export function copySelections(
     event.preventDefault();
     const diagrams = new Map<HTMLElement, string>();
     const content = selectedContent(view, range, loaded, diagrams);
-    inTurn(() => build(content, diagrams, loaded)).then(send, (error: unknown) => console.error(error));
+    inTurn(() => build(content, diagrams, loaded)).then(send, (error: unknown) => caught('copying a selection', error));
   });
 }
 
@@ -279,7 +280,7 @@ async function drawDiagram(holder: HTMLElement, source: string, render: typeof R
     image.src = await dataAddress(drawn.png);
     holder.append(image);
   } catch (error) {
-    console.error(error);
+    caught('copying a diagram', error);
     const block = document.createElement('pre');
     block.append(document.createElement('code'));
     block.firstElementChild?.append(source);
@@ -304,7 +305,7 @@ async function embedImage(image: HTMLImageElement): Promise<void> {
         return;
       }
     } catch (error) {
-      console.error(error);
+      caught('copying an image', error);
     }
   }
 

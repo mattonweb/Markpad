@@ -1,9 +1,9 @@
 namespace Markpad.Application.Desktop.Bridge;
 
 /// <summary>
-/// The page's scripts threw an error that nothing caught, or a promise was rejected with nothing to catch it, for
-/// Markpad's log (PRD QUAL-4). The page sends the error's kind and frames, never its message, which can quote a value
-/// from the document.
+/// The page's scripts threw an error, for Markpad's log (PRD QUAL-4): one that nothing caught, a promise rejected with
+/// nothing to catch it, or one the page caught and recovered from. The page sends the error's kind and frames, never
+/// its message, which can quote a value from the document.
 /// </summary>
 internal sealed record PageErrorReported : PageMessage
 {
@@ -17,4 +17,10 @@ internal sealed record PageErrorReported : PageMessage
     /// scripts, innermost first; empty when the page knows none.
     /// </summary>
     required public string[] Frames { get; init; }
+
+    /// <summary>
+    /// Gets what the page was doing when it caught the error, such as <c>drawing a diagram</c>, or
+    /// <see langword="null"/> for an error nothing caught.
+    /// </summary>
+    public string? Doing { get; init; }
 }

@@ -26,8 +26,20 @@ interface DrawStyle {
 /** The drawings made so far for the screen, by theme and source. */
 const cache = new Map<string, string>();
 
+/** Takes what Mermaid threw for a diagram it could not draw in place. Exported HTML, which has no log, sets none. */
+let diagramFailed: (error: unknown) => void = () => undefined;
+
 let nextId = 0;
 let mermaidReady: Promise<Mermaid> | undefined;
+
+/**
+ * Sets what is told of each diagram that cannot be drawn in place, beside the message the diagram shows, so the
+ * document page can log it.
+ * @param failed Takes what Mermaid threw, whose message can quote the diagram.
+ */
+export function onDiagramFailure(failed: (error: unknown) => void): void {
+  diagramFailed = failed;
+}
 
 /**
  * Draws every diagram under the root that has not been drawn yet.
@@ -117,6 +129,7 @@ async function drawDiagram(block: HTMLElement, source: string, style: DrawStyle)
     block.classList.remove('markpad-diagram-failed');
   } catch (error) {
     showFailure(block, source, error);
+    diagramFailed(error);
   }
 
   markDrawn(block, source);

@@ -25,7 +25,7 @@ import { languageOptions } from './languages';
 import { LinkPreviews } from './linkpreview';
 import { preparePlainPrint, preparePrint } from './print';
 import { type DiagramFormat, showDiagram } from './diagramFiles';
-import { reportErrors } from './errors';
+import { caught, reportErrors } from './errors';
 import { copyDocument, copySelections } from './richtext';
 import { sendShortcuts } from './shortcuts';
 import { HostRequests, type SpellingAnswer } from './spelling';
@@ -75,7 +75,7 @@ function send(message: PageMessage): void {
   window.invokeCSharpAction?.(JSON.stringify(message));
 }
 
-// From here on, an error the page's scripts throw and nothing catches goes to the host's log.
+// From here on, an error the page's scripts throw goes to the host's log, whether or not the page catches it.
 reportErrors(window, send);
 
 /**
@@ -230,7 +230,7 @@ function receive(message: HostMessage): void {
       copyDocument(message.body, renderReady).then(
         (copy) => send({ type: 'richText', ...copy, document: true }),
         (error: unknown) => {
-          console.error(error);
+          caught('copying a document', error);
           send({ type: 'richText', html: '', text: '', document: true });
         },
       );
@@ -488,4 +488,7 @@ copySelections(view, renderReady, (copy) => send({ type: 'richText', ...copy, do
 sendShortcuts(send);
 window.addEventListener('scroll', onScroll, { passive: true });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void onThemeChanged());
-void renderReady.then(() => send({ type: 'ready' }));
+void renderReady.then((render) => {
+  render.onDiagramFailure((error) => caught('drawing a diagram', error));
+  send({ type: 'ready' });
+});

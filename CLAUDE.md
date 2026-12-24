@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-23: the errors the page catches, in the log (PRD QUAL-4).** An error the page recovers from, such as a
+  diagram Mermaid can't draw, is logged as a warning with what the page was doing: pass it to `caught` in `errors.ts`,
+  never to `console.error` alone. CodeMirror's own caught errors go there too. `docs/SDD.md` section 12.45 records how.
 - **2026-12-23: the editor in dark mode (PRD UI-1).** Each tab's editor state carries a dark theme while the page is
   dark (`theme.ts`, as `dark` in `EditorPreferences`), with syntax colors, gutter, selection, find panel and cursor to
   match. `docs/SDD.md` section 12.44 records how.

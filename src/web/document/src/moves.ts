@@ -5,6 +5,7 @@
 import { historyField } from '@codemirror/commands';
 import { EditorState, type Extension } from '@codemirror/state';
 import type { EditHistory, LoadMessage } from './bridge';
+import { caught } from './errors';
 
 /**
  * Writes a tab's undo history as JSON.
@@ -37,7 +38,7 @@ export function stateFor(message: LoadMessage, extensions: Extension): EditorSta
     return EditorState.fromJSON(json, { extensions }, { history: historyField });
   } catch (error: unknown) {
     // A history CodeMirror cannot read costs only the undo steps: the tab opens with its text, as any load does.
-    console.error(error);
+    caught('restoring undo history', error);
     return fresh();
   }
 }

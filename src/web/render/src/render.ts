@@ -9,7 +9,7 @@ import './render.css';
 
 export { codeLanguages, type CodeLanguage } from './code';
 export { drawnSource, forgetDrawn } from './drawn';
-export { lightDrawing, portableDrawing } from './diagrams';
+export { lightDrawing, onDiagramFailure, portableDrawing } from './diagrams';
 export type { DrawTarget } from './diagrams';
 
 /**

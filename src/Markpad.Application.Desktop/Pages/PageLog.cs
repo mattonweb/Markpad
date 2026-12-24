@@ -39,10 +39,11 @@ internal sealed class PageLog
     #region Public Methods
 
     /// <summary>
-    /// Logs an error the page's scripts threw and nothing caught, with its kind and where it was thrown. The entry is
-    /// written as finished text, with no template: the log counts an entry whose template it wrote within the last
-    /// minute as a repeat, and every page error would share one template, so a second, different error would only be
-    /// counted. As text, the same error repeated is still counted, and a different one is written.
+    /// Logs an error the page's scripts threw, with its kind and where it was thrown: as an error when nothing caught
+    /// it, and as a warning, with what the page was doing, when the page caught it and recovered. The entry is written
+    /// as finished text, with no template: the log counts an entry whose template it wrote within the last minute as a
+    /// repeat, and every page error would share one template, so a second, different error would only be counted. As
+    /// text, the same error repeated is still counted, and a different one is written.
     /// </summary>
     /// <param name="error">The page's report.</param>
     public void ScriptFailed(PageErrorReported error)
@@ -51,10 +52,13 @@ internal sealed class PageLog
         string frames = error.Frames.Length == 0
             ? "at an unknown place"
             : string.Join("; ", error.Frames.Take(MostFrames));
+        string failure = error.Doing is null
+            ? "The document page's script failed with"
+            : $"While {error.Doing}, the document page caught";
         this._logger.Log(
-            LogLevel.Error,
+            error.Doing is null ? LogLevel.Error : LogLevel.Warning,
             default,
-            $"The document page's script failed with {error.Name}, {frames}.",
+            $"{failure} {error.Name}, {frames}.",
             null,
             static (text, _) => text);
     }

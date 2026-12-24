@@ -1765,9 +1765,10 @@ turns into notices or recovers from by itself, now reach the log (PRD QUAL-4). N
   WebView2's exception or WebKitGTK's `GError` message, or the two-minute wait running out; a print copy the page
   did not make within 60 seconds; and the page's process ending, after which the host loads the page again. Each
   still reaches the user as it did.
-- **Not built yet:** the page's errors caught by its own code, such as a diagram Mermaid cannot draw, which the page
-  shows in place. A frame points into the built, minified script; reading it back to the source needs the release's
-  source maps, which are not shipped (published with each release since 2026-12-19, section 12.40).
+- **Left for later:** the page's errors caught by its own code, such as a diagram Mermaid cannot draw, which the
+  page shows in place (logged since 2026-12-23, section 12.45). A frame points into the built, minified script;
+  reading it back to the source needs the release's source maps, which are not shipped (published with each release
+  since 2026-12-19, section 12.40).
 - **Tried in the app:** with a TypeError thrown twice from two places, a RangeError and a string rejected with
   nothing to catch them, the log had four entries, each with its kind and place and none with the message's text.
   Crashing the page's process over CDP wrote the warning, and the page came back with the note in its tab. A PDF
@@ -2693,6 +2694,38 @@ Preview's cursor was black on a dark page. No project or package was added.
 - **Tried in the app** with the debug build isolated and its theme set to dark, on invented YAML, TOML and Markdown
   files: Source, Live Preview, the list of problems, find and its matches, a selection, and a change to light and back
   with several tabs open.
+
+### 12.45 The errors the page catches, in the log
+
+Section 12.20 left out the errors the page's own code catches and recovers from, such as a diagram Mermaid cannot draw:
+they went only to the browser's console, which nobody sees. Now they reach the log too (PRD QUAL-4). No project or
+package was added.
+
+- **`caught` in `errors.ts`** takes each such error with what the page was doing, one of a fixed list of phrases
+  (`CaughtWhile`), so the phrase cannot carry document text. It covers drawing, copying and saving a diagram; copying
+  code, a document, a selection or an image; pasting and opening an image; and a moved tab's undo history that cannot
+  be read.
+- **CodeMirror's own catches:** CodeMirror catches what its plugins and listeners throw and writes it to the console,
+  so those errors never reached the log either. The editor's `exceptionSink` now hands them to `caught`.
+- **Diagrams** are drawn by the render package, which exported HTML shares and which has no log. The page gives it a
+  listener (`onDiagramFailure`); an export sets none.
+- **No document text:** a stack starts with the error's message, and Mermaid's quotes lines of the diagram, one of which
+  could begin with "at" and pass for a frame. The message is now cut off the stack before its frames are read, and only
+  the run of frames at the stack's end counts. This holds for uncaught errors as well.
+- **Limits:** a page load reports the same caught error once, since a broken diagram fails again at each pause in typing
+  and each redraw, and at most 20 different ones. Uncaught errors keep their own 20.
+- **In the log** a caught error is a warning, such as "While drawing a diagram, the document page caught
+  UnknownDiagramError, at detectType (…)"; an uncaught one is still an error. `PageErrorReported.Doing` carries the
+  phrase.
+- **Not logged:** math KaTeX cannot read, which KaTeX shows in red without telling the page, and an image that is
+  missing, which is the document's state rather than a failure.
+- **Tested:** Vitest for messages with lines that look like frames, the same error reported once, the two limits, and a
+  history that cannot be read; unit tests for reading the phrase and for the warning.
+- **Tried in the app** with the debug build isolated, on an invented note with three broken diagrams: each was logged
+  with its kind and place, and none of the note's text was. The first time Mermaid loads, a diagram's stack is
+  shorter, so two of them were logged a second time when Read mode drew them again; changing the theme twice after that
+  logged nothing more. An error thrown in an editor listener, an image that could not be opened and an uncaught error
+  were logged as they should be. The copying, saving and pasting failures were not tried.
 
 ## 13. Dependencies
 

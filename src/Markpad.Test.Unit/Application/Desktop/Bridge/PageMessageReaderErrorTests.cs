@@ -31,6 +31,23 @@ public sealed class PageMessageReaderErrorTests
             new[] { "at step0 (document.js:1:2)", "at step1 (document.js:1:9)" },
             message?.Frames,
             "The frames should be read in order.");
+        Assert.IsNull(message?.Doing, "An error nothing caught should not say what the page was doing.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an error the page caught is read with what the page was doing.
+    /// </summary>
+    [TestMethod]
+    public void Read_CaughtPageError_ReadsWhatThePageWasDoing()
+    {
+        // Arrange (Given)
+        const string Body = "{\"type\":\"pageError\",\"name\":\"Error\",\"frames\":[],\"doing\":\"drawing a diagram\"}";
+
+        // Act (When)
+        PageErrorReported? message = PageMessageReader.Read(Body) as PageErrorReported;
+
+        // Assert (Then)
+        Assert.AreEqual("drawing a diagram", message?.Doing, "What the page was doing should be read.");
     }
 
     /// <summary>

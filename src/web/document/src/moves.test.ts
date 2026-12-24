@@ -1,6 +1,6 @@
 import { history, undo, undoDepth } from '@codemirror/commands';
 import { EditorState } from '@codemirror/state';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LoadMessage } from './bridge';
 import { saveHistory, stateFor } from './moves';
 
@@ -56,6 +56,16 @@ describe('stateFor', () => {
 
   it('starts with no history when the load carries none', () => {
     expect(undoDepth(stateFor(loadOf(edited(), false), history()))).toBe(0);
+  });
+
+  it('opens the tab without a history CodeMirror cannot read', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const message = { ...loadOf(edited(), false), history: { length: edited().doc.length, field: { done: 1 } } };
+    const state = stateFor(message, history());
+    expect(state.doc.toString()).toBe(edited().doc.toString());
+    expect(undoDepth(state)).toBe(0);
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
   });
 
   it('drops a history written for text of another length', () => {

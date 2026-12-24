@@ -5,6 +5,7 @@
 // copied.
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { caught } from './errors';
 
 /** An image to save: its file name when it was dropped, its type, and its bytes as base64. */
 export interface PageImage {
@@ -88,7 +89,7 @@ export function imageInput(
       }
 
       event.preventDefault();
-      sendAll(files, send).catch((error: unknown) => console.error(error));
+      sendAll(files, send).catch((error: unknown) => caught('pasting an image', error));
       return true;
     },
     dragover: (event) => {

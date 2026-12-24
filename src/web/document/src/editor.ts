@@ -11,6 +11,7 @@ import type { EditHistory, LivePreviewMapMessage, LoadMessage, ProblemsMessage, 
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
 import type { EditorHost } from './editorHost';
+import { caught } from './errors';
 import { activeFormats, headingLevelAt, type FormatCommand, type TableSize } from './formatting';
 import { markdownCompletion } from './completions';
 import { ChangeHistory } from './history';
@@ -336,6 +337,7 @@ export class EditorTabs {
       language.of(modeLanguage(mode, this.markdownTools, this.host)),
       statusReports((status) => this.forShown((tabId) => this.host.sendStatus(tabId, status))),
       EditorView.updateListener.of((update) => this.onUpdate(update)),
+      EditorView.exceptionSink.of((error) => caught('running the editor', error)),
     ];
   }
 

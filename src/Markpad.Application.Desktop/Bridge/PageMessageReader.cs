@@ -191,6 +191,7 @@ internal static class PageMessageReader
                     Frames = message.GetProperty("frames").EnumerateArray()
                         .Select(static frame => frame.GetString() ?? string.Empty)
                         .ToArray(),
+                    Doing = message.TryGetProperty("doing", out JsonElement doing) ? doing.GetString() : null,
                 },
             _ =>
                 null,

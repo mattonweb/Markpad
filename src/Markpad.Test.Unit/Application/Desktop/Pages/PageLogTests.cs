@@ -58,6 +58,32 @@ public sealed class PageLogTests
     }
 
     /// <summary>
+    /// Unit test to verify that an error the page caught is written as a warning that says what the page was doing.
+    /// </summary>
+    [TestMethod]
+    public void ScriptFailed_CaughtError_WritesWarningWithWhatThePageWasDoing()
+    {
+        // Arrange (Given)
+        RecordingLogger logger = new RecordingLogger();
+        PageErrorReported error = new PageErrorReported
+        {
+            Name = "Error",
+            Frames = ["at draw (render.js:1:7)"],
+            Doing = "drawing a diagram",
+        };
+
+        // Act (When)
+        new PageLog(logger).ScriptFailed(error);
+
+        // Assert (Then)
+        Assert.AreEqual(LogLevel.Warning, logger.Entries[0].Level, "An error the page caught should be a warning.");
+        Assert.AreEqual(
+            "While drawing a diagram, the document page caught Error, at draw (render.js:1:7).",
+            logger.Entries[0].Message,
+            "The entry should say what the page was doing.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a PDF that was not written is a warning with the reason and the exception.
     /// </summary>
     [TestMethod]

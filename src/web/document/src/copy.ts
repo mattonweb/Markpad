@@ -3,6 +3,7 @@
 // printing draws it, since it is pasted into documents and email. The button sits outside the rendered view, so
 // patching new HTML in never removes it, and selecting the document's text never takes it in.
 import type * as Render from '@markpad/render';
+import { caught } from './errors';
 
 /** What a block's button copies: a code block's text, or a diagram as an image. */
 export type CopyKind = 'code' | 'diagram';
@@ -236,7 +237,7 @@ class CopyButton {
         : navigator.clipboard.writeText(codeToCopy(block.querySelector(':scope > code')?.textContent ?? '')));
       this.confirm('Copied');
     } catch (error) {
-      console.error(error);
+      caught(this.kind === 'diagram' ? 'copying a diagram' : 'copying code', error);
       this.confirm('Could not copy');
     }
   }

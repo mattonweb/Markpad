@@ -204,11 +204,28 @@ export interface SaveDiagramMessage {
   readonly data: string;
 }
 
-/** An error the page's scripts threw and nothing caught, for the host's log: its kind and frames, never its message. */
+/** What the page was doing when it caught an error, as the log names it: fixed words, so no document text gets in. */
+export type CaughtWhile =
+  | 'drawing a diagram'
+  | 'copying a diagram'
+  | 'saving a diagram'
+  | 'copying code'
+  | 'copying a document'
+  | 'copying a selection'
+  | 'copying an image'
+  | 'pasting an image'
+  | 'opening an image'
+  | 'restoring undo history'
+  | 'running the editor';
+
+/** An error the page's scripts threw, for the host's log: its kind and frames, never its message. */
 export interface PageErrorMessage {
   readonly type: 'pageError';
   readonly name: string;
   readonly frames: readonly string[];
+
+  /** What the page was doing when it caught the error; left out for an error nothing caught. */
+  readonly doing?: CaughtWhile;
 }
 
 /** A message the page sends. */

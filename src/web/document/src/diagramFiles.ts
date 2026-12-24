@@ -5,6 +5,7 @@
 // where to save it.
 import type * as Render from '@markpad/render';
 import { diagramImage } from './copy';
+import { caught } from './errors';
 import type { Size } from './framing';
 import { base64Of } from './images';
 import type { Viewer } from './viewer';
@@ -51,7 +52,7 @@ export function showDiagram(
     fileOf(block, format, renderReady).then(
       (data) => save(format, data),
       (error: unknown) => {
-        console.error(error);
+        caught('saving a diagram', error);
         save(format, '');
       },
     );

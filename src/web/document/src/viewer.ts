@@ -2,6 +2,7 @@
 // zooms with the wheel, the keys or the buttons, pans by dragging, and closes with Escape, the close button or a
 // click beside it. It shows any element with a size, so a diagram opens in it too (PRD NAV-5), with buttons of its
 // own to save it. Where the picture is drawn is worked out in framing.ts.
+import { caught } from './errors';
 import {
   centered,
   fitScale,
@@ -98,7 +99,8 @@ export class Viewer {
     image.alt = source.alt;
     try {
       await image.decode();
-    } catch {
+    } catch (error) {
+      caught('opening an image', error);
       return;
     }
 
