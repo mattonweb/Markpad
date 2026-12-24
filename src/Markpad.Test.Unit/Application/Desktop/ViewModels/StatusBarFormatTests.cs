@@ -98,10 +98,10 @@ public sealed class StatusBarFormatTests
 
     /// <summary>
     /// Unit test to verify that lines that end in more than one way mark no ending as the tab's own, so either can be
-    /// chosen, and a text with no line breaks offers no change.
+    /// chosen, and a text with no line breaks marks the one its first takes.
     /// </summary>
     [TestMethod]
-    public void UniformLineEnding_MixedOrNone_NoneMarked()
+    public void UniformLineEnding_MixedOrNoBreaks_MarksOnlyTheSecond()
     {
         // Arrange (Given)
         LineEndings mixed = new LineEndings(
@@ -114,11 +114,32 @@ public sealed class StatusBarFormatTests
 
         // Act (When)
         LineEnding? marked = mixedBar.UniformLineEnding;
+        LineEnding? next = oneLine.UniformLineEnding;
 
         // Assert (Then)
         Assert.IsNull(marked, "Mixed lines should mark no ending.");
-        Assert.IsTrue(mixedBar.CanChangeLineEndings, "Mixed lines can be made the same.");
-        Assert.IsFalse(oneLine.CanChangeLineEndings, "A text with no line breaks has no endings to change.");
+        Assert.AreEqual(LineEnding.CarriageReturnLineFeed, next, "One line should mark the ending its first break takes.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that choosing LF in a text with no line breaks shows it, though the file would not change.
+    /// </summary>
+    [TestMethod]
+    public void ChooseLineEnding_NoBreaks_ShowsIt()
+    {
+        // Arrange (Given)
+        TabStripViewModel strip = new TabStripViewModel();
+        TabSnapshot tab = Snapshot(Format(CodePage.Utf8, LineEndings.None));
+        TabSnapshot changed = WithEndings(tab, new LineEndings([], LineEnding.LineFeed));
+        strip.SelectedTab = strip.Add(tab);
+        StatusBarViewModel status = new StatusBarViewModel(strip, (_, _) => changed);
+
+        // Act (When)
+        status.ChooseLineEndingCommand.Execute(LineEnding.LineFeed);
+
+        // Assert (Then)
+        Assert.AreEqual("LF", status.LineEndingName, "The bar should show the ending chosen.");
+        Assert.AreEqual(LineEnding.LineFeed, status.UniformLineEnding, "The menu should mark it.");
     }
 
     /// <summary>
@@ -235,6 +256,17 @@ public sealed class StatusBarFormatTests
     private static TabSnapshot WithFile(TabSnapshot tab, CodePage? encoding)
     {
         return tab with { FileEncoding = encoding };
+    }
+
+    /// <summary>
+    /// Gives a tab other line endings, in UTF-8.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="endings">The line endings.</param>
+    /// <returns>The tab's snapshot.</returns>
+    private static TabSnapshot WithEndings(TabSnapshot tab, LineEndings endings)
+    {
+        return tab with { Format = Format(CodePage.Utf8, endings) };
     }
 
     /// <summary>

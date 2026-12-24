@@ -67,14 +67,13 @@ public sealed class LineEndings : IEquatable<LineEndings>
     public LineEnding Next { get; }
 
     /// <summary>
-    /// Says whether two documents' line breaks end the same way. <see cref="Next"/> does not count, as it is not in
-    /// the file: two texts with no line breaks are written the same whatever their next one would be.
+    /// Says whether two documents' line breaks end the same way, and their next one would too.
     /// </summary>
     /// <param name="other">The other endings.</param>
-    /// <returns>Whether the runs are the same.</returns>
+    /// <returns>Whether the runs and <see cref="Next"/> are the same.</returns>
     public bool Equals(LineEndings? other)
     {
-        return other is not null && this.Runs.SequenceEqual(other.Runs);
+        return other is not null && this.Next == other.Next && this.WritesAs(other);
     }
 
     /// <inheritdoc/>
@@ -93,6 +92,18 @@ public sealed class LineEndings : IEquatable<LineEndings>
         }
 
         return hash.ToHashCode();
+    }
+
+    /// <summary>
+    /// Says whether two documents' line breaks are written the same. <see cref="Next"/> does not count, as it is not
+    /// in the file: two texts with no line breaks are written the same whatever their next one would be.
+    /// </summary>
+    /// <param name="other">The other endings.</param>
+    /// <returns>Whether the runs are the same.</returns>
+    public bool WritesAs(LineEndings other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return this.Runs.SequenceEqual(other.Runs);
     }
 
     /// <summary>

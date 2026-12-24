@@ -29,10 +29,21 @@ internal static class NewFileFormats
                 _ => CodePage.Utf8,
             },
             ByteOrderMark = settings.NewFileEncoding != NewFileEncoding.Utf8,
-            LineEnding = settings.NewFileLineEnding == NewFileLineEnding.LineFeed
-                ? LineEnding.LineFeed
-                : LineEnding.CarriageReturnLineFeed,
+            LineEnding = LineEndingFor(settings),
         };
+    }
+
+    /// <summary>
+    /// Gets the ending a new file's lines take, which an opened file with no line breaks takes too.
+    /// </summary>
+    /// <param name="settings">The settings in effect.</param>
+    /// <returns>The line ending.</returns>
+    public static LineEnding LineEndingFor(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return settings.NewFileLineEnding == NewFileLineEnding.LineFeed
+            ? LineEnding.LineFeed
+            : LineEnding.CarriageReturnLineFeed;
     }
 
     #endregion Public Methods

@@ -77,7 +77,8 @@ internal sealed partial class TabCommandsViewModel : ObservableObject
     public async Task OpenDocumentAsync(DocumentPath path)
     {
         TabMode mode = DocumentKinds.OpenModeOf(path.Value, this.MarkdownMode());
-        OpenOutcome outcome = await this._workspace.OpenAsync(path, mode).ConfigureAwait(true);
+        LineEnding firstEnding = NewFileFormats.LineEndingFor(this._parts.Settings.Current);
+        OpenOutcome outcome = await this._workspace.OpenAsync(path, mode, firstEnding).ConfigureAwait(true);
         if (outcome.Tab is TabSnapshot tab)
         {
             this._bars.Tabs.Select(tab);

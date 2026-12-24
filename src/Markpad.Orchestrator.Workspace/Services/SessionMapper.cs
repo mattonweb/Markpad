@@ -55,6 +55,7 @@ internal static class SessionMapper
             ScrollTop = session.ScrollTop,
             Hash = session.Hash,
             ReadAs = session.ReadAs,
+            NextEnding = session.NextEnding,
             Unsaved = session.Modified,
         };
     }

@@ -43,6 +43,12 @@ internal sealed record TabEntry
     public int? ReadAs { get; init; }
 
     /// <summary>
+    /// Gets the ending the tab's next new line takes, or <see langword="null"/> in a file written before Markpad kept
+    /// it.
+    /// </summary>
+    public LineEnding? NextEnding { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the tab has unsaved text in the store.
     /// </summary>
     required public bool Unsaved { get; init; }

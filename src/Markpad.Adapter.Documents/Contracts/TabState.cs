@@ -43,6 +43,12 @@ public sealed record TabState
     public CodePage? ReadAs { get; init; }
 
     /// <summary>
+    /// Gets the ending the tab's next new line takes, which a file with no line breaks does not say, or
+    /// <see langword="null"/> when the store does not either.
+    /// </summary>
+    public LineEnding? NextEnding { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the tab has text the file does not, held in its own file in the store.
     /// </summary>
     required public bool Unsaved { get; init; }

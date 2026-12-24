@@ -126,6 +126,7 @@ internal sealed class Workspace : IWorkspace
     public async Task<OpenOutcome> OpenAsync(
         DocumentPath path,
         TabMode mode,
+        LineEnding firstEnding = LineEnding.CarriageReturnLineFeed,
         CancellationToken cancellationToken = default)
     {
         ReadOutcome read = await this._documents.ReadAsync(path, cancellationToken).ConfigureAwait(false);
@@ -143,7 +144,7 @@ internal sealed class Workspace : IWorkspace
         }
 
         DocumentSession untitled = SessionChanges.Untitled(NewTabId(), mode, this._book.NextOrder());
-        DocumentSession session = SessionChanges.Load(untitled, document);
+        DocumentSession session = SessionChanges.Opened(untitled, document, firstEnding);
         this._book.Add(session);
         this.Watch(session);
         this._writer.ListChanged();

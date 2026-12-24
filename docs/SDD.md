@@ -2746,13 +2746,30 @@ project or package was added.
 - **The session store** keeps `nextEnding` with a tab's text, and now writes an untitled tab even when it is empty, so
   its format comes back after a restart, one chosen in the status bar too. A file written by an earlier version has
   no `nextEnding` and reads as CRLF.
-- **Not built:** the settings do not reach an opened file that is empty or has one line, whose first new line is still
-  CRLF; and the status bar's line endings still cannot be changed until a text has a line break.
+- **Not built:** the settings did not reach an opened file that is empty or has one line, and the status bar's line
+  endings could not be changed until a text had a line break. Both were built the next day, below.
 - **Tested:** unit tests for the settings' words, the window's choices, the format each gives, a save as UTF-16 with
   LF, a restart with an empty tab and with one line, and an LF file cleared and typed again.
 - **Tried in the app** with the debug build isolated and the settings at `utf16le` and `lf`: a new tab showed UTF-16 LE
   and LF with no dot; after a restart with the settings back at their defaults the empty tab still did, and a line
   typed in it was kept as LF. Saving to a file was tried only in the unit tests.
+
+**Texts with no line breaks, 2026-12-24.** Matt asked for the two gaps above to be closed.
+
+- **An opened file with no line breaks** takes the `newFileLineEnding` setting for its first. `IWorkspace.OpenAsync`
+  takes the ending as `firstEnding`; a file that has line breaks ignores it, and the encoding stays the file's own.
+- **The line-endings menu always works.** In a text with no line breaks it marks the ending the first one takes, and a
+  choice changes that. It alone is no change to save, as nothing in the file differs, so the tab gets no dot.
+- **A tab keeps its next ending** when its file is read again, whether by a reload, Reopen with encoding or a change on
+  disk, and across a restart: `session.json` has `nextEnding` for every tab (`DocumentSession.FirstEnding` until the
+  text loads). A tab kept by an earlier version has none, so a file in it with no line breaks stays CRLF until it is
+  changed in the status bar or closed and opened again.
+- **`LineEndings` are now equal only when `Next` is too**, or the window would take a changed `Next` for the same
+  snapshot and not show it. `WritesAs` compares what is written, which is what says whether a text is modified.
+- **Tested:** unit tests for an empty and a one-line file opened, reloaded and restarted, a file that keeps its own
+  ending, a choice in the menu saved with the first new line, and the bar showing it.
+- **Tried in the app** with the debug build isolated and the setting at `lf`: an invented one-line file in UTF-8 showed
+  LF, with LF marked in the menu; choosing CRLF, starting again, typing a second line and saving wrote `\r\n`.
 
 ## 13. Dependencies
 

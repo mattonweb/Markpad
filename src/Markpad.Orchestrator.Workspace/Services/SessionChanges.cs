@@ -63,6 +63,20 @@ internal static class SessionChanges
     }
 
     /// <summary>
+    /// Gives a new tab the file it opens, and the ending the file's first new line takes when it has no line breaks to
+    /// copy (PRD EDIT-17).
+    /// </summary>
+    /// <param name="untitled">The new tab's session, with no text yet.</param>
+    /// <param name="document">The file as read.</param>
+    /// <param name="firstEnding">The ending.</param>
+    /// <returns>The session, loaded.</returns>
+    public static DocumentSession Opened(DocumentSession untitled, LoadedDocument document, LineEnding firstEnding)
+    {
+        ArgumentNullException.ThrowIfNull(untitled);
+        return Load(untitled with { Text = null, FirstEnding = firstEnding }, document);
+    }
+
+    /// <summary>
     /// Creates the session of a tab restored from the store, not loaded until it is selected (PRD SESS-6).
     /// </summary>
     /// <param name="state">The tab's entry in the store.</param>
@@ -79,6 +93,7 @@ internal static class SessionChanges
             Hash = state.Hash,
             DiskHash = state.Hash,
             ReadAs = state.ReadAs,
+            FirstEnding = state.NextEnding ?? LineEnding.CarriageReturnLineFeed,
             HadUnsavedText = state.Unsaved,
             Cursor = state.Cursor,
             ScrollTop = state.ScrollTop,
@@ -88,7 +103,7 @@ internal static class SessionChanges
 
     /// <summary>
     /// Gives a session the file's text as read now: the new text, its format, and its hash as both last loaded and
-    /// last seen on disk.
+    /// last seen on disk. A file with no line breaks keeps the ending the session's next new line was to take.
     /// </summary>
     /// <param name="session">The session.</param>
     /// <param name="document">The file as read.</param>
@@ -97,7 +112,8 @@ internal static class SessionChanges
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(document);
-        DocumentText text = new DocumentText { Text = document.Text, LineEndings = document.Format.LineEndings };
+        LineEndings endings = new LineEndings(document.Format.LineEndings.Runs, session.NextEnding);
+        DocumentText text = new DocumentText { Text = document.Text, LineEndings = endings };
         return session with
         {
             Path = document.RealPath,
@@ -182,8 +198,8 @@ internal static class SessionChanges
 
     /// <summary>
     /// Gives a session the encoding and line endings its next save writes (PRD EDIT-10). Its text stays as it is, so
-    /// its version does too, and an edit the page made against that version still applies. Line endings change only
-    /// in a document with line breaks; one with none has no endings to change.
+    /// its version does too, and an edit the page made against that version still applies. A document with no line
+    /// breaks takes the line ending for its first.
     /// </summary>
     /// <param name="session">The session.</param>
     /// <param name="choice">The encoding, byte-order mark and line ending.</param>
@@ -198,8 +214,8 @@ internal static class SessionChanges
         }
 
         LineCount breaks = text.LineEndings.Breaks;
-        LineEndings endings = choice.LineEnding is LineEnding ending && breaks.Value > 0
-            ? new LineEndings([new LineEndingRun { Ending = ending, Count = breaks }])
+        LineEndings endings = choice.LineEnding is LineEnding ending
+            ? new LineEndings([new LineEndingRun { Ending = ending, Count = breaks }], ending)
             : text.LineEndings;
         return session with
         {
@@ -374,8 +390,9 @@ internal static class SessionChanges
     /// <returns>The session, with text.</returns>
     private static DocumentSession WithEmptyTextIfNone(DocumentSession session)
     {
+        LineEndings none = new LineEndings([], session.NextEnding);
         return session.Text is null
-            ? session with { Text = new DocumentText { Text = SessionText.Empty, LineEndings = LineEndings.None } }
+            ? session with { Text = new DocumentText { Text = SessionText.Empty, LineEndings = none } }
             : session;
     }
 

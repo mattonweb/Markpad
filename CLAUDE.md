@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-24: line endings of a text with no line breaks (PRD EDIT-10, EDIT-17).** An opened file with none takes the
+  `newFileLineEnding` setting for its first (`firstEnding` in `IWorkspace.OpenAsync`), the status bar's menu changes it,
+  and `session.json` keeps it. `LineEndings` compare `Next` too; `WritesAs` says whether two are written the same.
+  `docs/SDD.md` section 12.46 records how.
 - **2026-12-23: the format of new files (PRD EDIT-17).** `newFileEncoding` and `newFileLineEnding` choose what a new
   tab is saved as (`NewFileFormats`, passed to `IWorkspace.CreateUntitled`). `LineEndings.Next` is the ending a new
   line takes, even in a text with no line breaks, and the session store keeps it, with empty untitled tabs too.

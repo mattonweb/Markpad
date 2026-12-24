@@ -36,9 +36,15 @@ public interface IWorkspace
     /// </summary>
     /// <param name="path">The file's path, as the user gave it.</param>
     /// <param name="mode">The mode a new tab starts in.</param>
+    /// <param name="firstEnding">The ending the first new line takes in a file with no line breaks to copy
+    /// (PRD EDIT-17).</param>
     /// <param name="cancellationToken">A token that cancels the read.</param>
     /// <returns>The outcome.</returns>
-    Task<OpenOutcome> OpenAsync(DocumentPath path, TabMode mode, CancellationToken cancellationToken = default);
+    Task<OpenOutcome> OpenAsync(
+        DocumentPath path,
+        TabMode mode,
+        LineEnding firstEnding = LineEnding.CarriageReturnLineFeed,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Opens an empty untitled tab.

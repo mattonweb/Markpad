@@ -24,7 +24,7 @@
       "default": "utf8"
     },
     "newFileLineEnding": {
-      "description": "How the lines of a new file end: crlf as on Windows, or lf as on Linux and macOS. A file that is opened keeps its own.",
+      "description": "How the lines of a new file end: crlf as on Windows, or lf as on Linux and macOS. A file that is opened keeps its own, and takes this one when it has no line breaks yet.",
       "enum": ["crlf", "lf"],
       "default": "crlf"
     },

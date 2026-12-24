@@ -153,10 +153,10 @@ public sealed class WorkspaceFormatTests
     }
 
     /// <summary>
-    /// Unit test to verify that a text with no line breaks keeps its endings, as it has none to change.
+    /// Unit test to verify that a text with no line breaks takes the ending for its first, which its file does not hold yet.
     /// </summary>
     [TestMethod]
-    public void ChangeFormat_NoLineBreaks_KeepsNone()
+    public void ChangeFormat_NoLineBreaks_ChangesNext()
     {
         // Arrange (Given)
         TabSnapshot tab = this._workspace!.CreateUntitled(TabMode.PlainText);
@@ -168,9 +168,9 @@ public sealed class WorkspaceFormatTests
 
         // Assert (Then)
         Assert.AreEqual(
-            LineEndings.None,
+            new LineEndings([], LineEnding.LineFeed),
             changed.Format!.LineEndings,
-            "A text with no line breaks should have no endings.");
+            "The text should still have no line breaks, and its first should be LF.");
     }
 
     /// <summary>

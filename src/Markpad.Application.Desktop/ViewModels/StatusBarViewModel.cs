@@ -104,13 +104,6 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     public partial string Problems { get; private set; } = string.Empty;
 
     /// <summary>
-    /// Gets a value indicating whether the selected tab has line breaks whose endings the menu can change. A text
-    /// with none has nothing to change.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool CanChangeLineEndings { get; private set; }
-
-    /// <summary>
     /// Gets the selected tab's format, which the menus mark as chosen, or <see langword="null"/> when no tab is
     /// selected or it is not loaded.
     /// </summary>
@@ -124,14 +117,15 @@ internal sealed partial class StatusBarViewModel : ObservableObject
 
     /// <summary>
     /// Gets the ending every line of the selected tab has, which the line-endings menu marks, or
-    /// <see langword="null"/> when its lines end in more than one way or it has none.
+    /// <see langword="null"/> when its lines end in more than one way. A text with no line breaks has the ending its
+    /// first one takes.
     /// </summary>
     public LineEnding? UniformLineEnding
     {
         get
         {
-            ImmutableArray<LineEndingRun>? runs = this.Format?.LineEndings.Runs;
-            return runs?.Length == 1 ? runs.Value[0].Ending : null;
+            LineEndings? endings = this.Format?.LineEndings;
+            return endings?.Runs.Length > 1 ? null : endings?.Next;
         }
     }
 
@@ -272,7 +266,8 @@ internal sealed partial class StatusBarViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Ends every line of the selected tab the same way from now on (PRD EDIT-10). Its encoding stays.
+    /// Ends every line of the selected tab the same way from now on, the first new one too in a text with no line
+    /// breaks (PRD EDIT-10). Its encoding stays.
     /// </summary>
     /// <param name="ending">The ending chosen.</param>
     [RelayCommand]
@@ -349,7 +344,6 @@ internal sealed partial class StatusBarViewModel : ObservableObject
             ? string.Empty
             : TextFormats.EncodingName(format.Encoding, format.ByteOrderMark);
         this.LineEndingName = format is null ? string.Empty : TextFormats.LineEndingName(format.LineEndings);
-        this.CanChangeLineEndings = format?.LineEndings.Breaks.Value > 0;
         if (snapshot?.Mode == TabMode.Read)
         {
             this.Position = string.Empty;

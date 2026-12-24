@@ -604,7 +604,6 @@
                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Button x:Name="LineEndingButton" Classes="status" Content="{Binding StatusBar.LineEndingName}"
                     ToolTip.Tip="Line endings" AutomationProperties.Name="Line endings"
-                    IsEnabled="{Binding StatusBar.CanChangeLineEndings}"
                     IsVisible="{Binding StatusBar.LineEndingName,
                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Button Classes="status" Command="{Binding Zoom.ResetZoomCommand}" Content="{Binding Zoom.Label}"

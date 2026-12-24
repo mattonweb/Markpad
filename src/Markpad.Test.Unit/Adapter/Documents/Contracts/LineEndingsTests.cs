@@ -78,6 +78,23 @@ public sealed class LineEndingsTests
     }
 
     /// <summary>
+    /// Unit test to verify that two texts with no line breaks and different next ones differ, but are written the same.
+    /// </summary>
+    [TestMethod]
+    public void WritesAs_NoBreaksWithOtherNext_TrueThoughNotEqual()
+    {
+        // Arrange (Given)
+        LineEndings lineFeed = new LineEndings([], LineEnding.LineFeed);
+
+        // Act (When)
+        bool same = lineFeed.WritesAs(LineEndings.None);
+
+        // Assert (Then)
+        Assert.IsTrue(same, "Neither has a line break to write.");
+        Assert.AreNotEqual(LineEndings.None, lineFeed, "Their next new lines end in different ways.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a document of one line has no predominant ending.
     /// </summary>
     [TestMethod]

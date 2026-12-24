@@ -61,6 +61,12 @@ internal sealed record DocumentSession
     public CodePage? ReadAs { get; init; }
 
     /// <summary>
+    /// Gets the ending the first new line takes if the file turns out to have no line breaks, for a tab whose text is
+    /// not loaded (PRD EDIT-17).
+    /// </summary>
+    public LineEnding FirstEnding { get; init; } = LineEnding.CarriageReturnLineFeed;
+
+    /// <summary>
     /// Gets the hash of the file as last loaded or saved, or <see langword="null"/> for a tab never saved.
     /// </summary>
     public ContentHash? Hash { get; init; }
@@ -141,7 +147,12 @@ internal sealed record DocumentSession
     /// </summary>
     public bool TextModified => this.Text is not null
         && this.Baseline is not null
-        && (this.Text.Text != this.Baseline.Text || !this.Text.LineEndings.Equals(this.Baseline.LineEndings));
+        && (this.Text.Text != this.Baseline.Text || !this.Text.LineEndings.WritesAs(this.Baseline.LineEndings));
+
+    /// <summary>
+    /// Gets the ending the next new line takes: the text's, or the one kept for it until it is loaded.
+    /// </summary>
+    public LineEnding NextEnding => this.Text?.LineEndings.Next ?? this.FirstEnding;
 
     /// <summary>
     /// Gets the format a save writes.

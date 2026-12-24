@@ -137,13 +137,9 @@ public sealed class WorkspaceNewFileTests
         // Arrange (Given)
         TabSnapshot tab = this._workspace!.CreateUntitled(TabMode.PlainText, Utf16LineFeed);
         this._workspace.Edit(tab.Id, tab.Version, Replace(0, text));
-        await this._workspace.FlushAsync();
-        this._restarted = WorkspaceTestHost.CreateProvider(this._fileSystem!, this._clock!, new FakeDocumentWatcher());
-        IWorkspace restarted = this._restarted.GetRequiredService<IWorkspace>();
 
         // Act (When)
-        await restarted.RestoreAsync();
-        TabSnapshot restored = await restarted.LoadAsync(tab.Id) ?? throw new AssertFailedException("No tab came back.");
+        TabSnapshot restored = await this.RestartAsync(tab.Id);
 
         // Assert (Then)
         Assert.AreEqual(text, restored.Text!.Value.Value, "The text should come back.");
@@ -151,6 +147,84 @@ public sealed class WorkspaceNewFileTests
         Assert.AreEqual(CodePage.Utf16LittleEndian, restored.Format!.Encoding, "The encoding should come back.");
         Assert.IsTrue(restored.Format.ByteOrderMark, "The byte-order mark should come back.");
         Assert.AreEqual(LineEnding.LineFeed, restored.Format.LineEndings.Next, "The line ending should come back.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an opened file with no line breaks takes the ending asked for, is not modified by it,
+    /// and keeps it across a reload and a restart.
+    /// </summary>
+    /// <param name="text">The file's text.</param>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("Kale")]
+    public async Task OpenAsync_NoLineBreaks_TakesEndingAndKeepsIt(string text)
+    {
+        // Arrange (Given)
+        this.PutNote(text);
+
+        // Act (When)
+        TabSnapshot tab = await this.OpenNoteAsync(LineEnding.LineFeed);
+        TabSnapshot reloaded = await this._workspace!.ReloadAsync(tab.Id) ?? tab;
+        TabSnapshot restored = await this.RestartAsync(tab.Id);
+
+        // Assert (Then)
+        Assert.IsFalse(tab.Modified, "The ending is not in the file, so nothing is to be saved.");
+        Assert.AreEqual(LineEnding.LineFeed, tab.Format!.LineEndings.Next, "The first line break should be LF.");
+        Assert.AreEqual(LineEnding.LineFeed, reloaded.Format!.LineEndings.Next, "A reload should keep it.");
+        Assert.AreEqual(LineEnding.LineFeed, restored.Format!.LineEndings.Next, "A restart should keep it.");
+        Assert.IsFalse(restored.Modified, "The restored tab should have nothing to save.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an opened file with line breaks keeps its own ending, whatever is asked for.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task OpenAsync_LineBreaks_KeepsItsOwn()
+    {
+        // Arrange (Given)
+        this.PutNote("Beans\r\nPeas");
+
+        // Act (When)
+        TabSnapshot tab = await this.OpenNoteAsync(LineEnding.LineFeed);
+
+        // Assert (Then)
+        Assert.AreEqual(
+            LineEnding.CarriageReturnLineFeed,
+            tab.Format!.LineEndings.Next,
+            "New lines should end as the file's do.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that an ending chosen for an opened file with no line breaks is the one its first new line
+    /// is saved with, and that choosing it alone is no change to save.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [TestMethod]
+    public async Task ChangeFormat_OpenedFileWithNoLineBreaks_SavesFirstLineInIt()
+    {
+        // Arrange (Given)
+        this.PutNote("Peas");
+        TabSnapshot tab = await this.OpenNoteAsync(LineEnding.CarriageReturnLineFeed);
+        FormatChoice lineFeed = new FormatChoice
+        {
+            Encoding = CodePage.Utf8,
+            ByteOrderMark = false,
+            LineEnding = LineEnding.LineFeed,
+        };
+
+        // Act (When)
+        TabSnapshot changed = this._workspace!.ChangeFormat(tab.Id, lineFeed) ?? tab;
+        this._workspace.Edit(tab.Id, changed.Version, Replace(0, "Kale\n"));
+        await this._workspace.SaveAsync(tab.Id);
+
+        // Assert (Then)
+        Assert.IsFalse(changed.Modified, "The file has no line break to change.");
+        Assert.AreEqual(
+            "Kale\nPeas",
+            Encoding.ASCII.GetString(this.NoteOnDisk()),
+            "The first line break should be the one chosen.");
     }
 
     /// <summary>
@@ -194,6 +268,39 @@ public sealed class WorkspaceNewFileTests
             Inserted = new SessionText(inserted),
         };
         return new ChangeSet { Changes = [change] };
+    }
+
+    /// <summary>
+    /// Gives the invented note other text, before it is opened.
+    /// </summary>
+    /// <param name="text">The text, in ASCII.</param>
+    private void PutNote(string text)
+    {
+        this._fileSystem!.File.WriteAllBytes(DocumentsAdapterTestHost.Note.Value, Encoding.ASCII.GetBytes(text));
+    }
+
+    /// <summary>
+    /// Opens the invented note.
+    /// </summary>
+    /// <param name="firstEnding">The ending its first new line takes when it has no line breaks.</param>
+    /// <returns>Its tab.</returns>
+    private async Task<TabSnapshot> OpenNoteAsync(LineEnding firstEnding)
+    {
+        return (await this._workspace!.OpenAsync(DocumentsAdapterTestHost.Note, TabMode.Source, firstEnding)).Tab!;
+    }
+
+    /// <summary>
+    /// Restarts over the same files and loads a tab again.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>The tab, restored.</returns>
+    private async Task<TabSnapshot> RestartAsync(TabId tab)
+    {
+        await this._workspace!.FlushAsync();
+        this._restarted = WorkspaceTestHost.CreateProvider(this._fileSystem!, this._clock!, new FakeDocumentWatcher());
+        IWorkspace restarted = this._restarted.GetRequiredService<IWorkspace>();
+        await restarted.RestoreAsync();
+        return await restarted.LoadAsync(tab) ?? throw new AssertFailedException("No tab came back.");
     }
 
     /// <summary>

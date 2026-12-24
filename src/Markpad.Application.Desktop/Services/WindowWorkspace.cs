@@ -65,9 +65,13 @@ internal sealed class WindowWorkspace : IWorkspace
     #region Public Methods
 
     /// <inheritdoc/>
-    public Task<OpenOutcome> OpenAsync(DocumentPath path, TabMode mode, CancellationToken cancellationToken = default)
+    public Task<OpenOutcome> OpenAsync(
+        DocumentPath path,
+        TabMode mode,
+        LineEnding firstEnding = LineEnding.CarriageReturnLineFeed,
+        CancellationToken cancellationToken = default)
     {
-        return this._workspace.OpenAsync(path, mode, cancellationToken);
+        return this._workspace.OpenAsync(path, mode, firstEnding, cancellationToken);
     }
 
     /// <inheritdoc/>
