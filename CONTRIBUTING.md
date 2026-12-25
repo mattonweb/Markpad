@@ -32,7 +32,8 @@ How Markpad is built, tested and released. To use Markpad, see the [README](READ
 
 ## Build and test
 
-You need Windows 11, the .NET 10 SDK and [Node.js](https://nodejs.org/) 26.14.0, the version in `src/web/.nvmrc`.
+You need Windows 11, the .NET SDK 10.0.402, the version in `global.json`, and [Node.js](https://nodejs.org/) 26.14.0,
+the version in `src/web/.nvmrc`.
 Node is only for building: the first build installs the web packages with `npm ci` and bundles the page, and the app
 that comes out does not need Node.
 

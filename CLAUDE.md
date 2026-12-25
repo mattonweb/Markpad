@@ -195,7 +195,9 @@ tree, decline it and say why.
 
 ## Stack
 
-- .NET 10 SDK (10.0.402 on this machine) and C# 14, the versions the house C# skill is written for.
+- .NET 10 SDK 10.0.402 and C# 14, the versions the house C# skill is written for. `global.json` pins the SDK exactly,
+  so a newer one beside it is not used; `build.yml` and `release.yml` name the same version, and all three change
+  together.
   `Directory.Build.props` at the repository root holds the settings and analyzers every project shares.
 - **User-interface framework: Avalonia 12**, with `Avalonia.Controls.WebView` hosting the document page (Matt,
   2026-12-04; `docs/SDD.md` section 1). On Windows the page's files and images are served through the native
@@ -247,6 +249,7 @@ tree, decline it and say why.
 
 ```
 Directory.Build.props               settings and analyzers every project shares
+global.json                         the exact .NET SDK that builds the repository
 dotnet-tools.json                   local .NET tools: vpk, which packs the releases
 .github/workflows/
   build.yml                         builds and tests every push to main, on Windows
