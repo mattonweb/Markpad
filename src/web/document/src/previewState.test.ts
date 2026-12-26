@@ -7,7 +7,12 @@ import { livePreview, previewEffect, type PreviewHost } from './preview';
 import { inTableSource, selectedTable, showTableSource } from './previewState';
 import { cellBeside, nearestCell } from './tablePress';
 
-const host: PreviewHost = { draw: () => undefined, followLink: () => undefined, openPicture: () => undefined };
+const host: PreviewHost = {
+  draw: () => undefined,
+  followLink: () => undefined,
+  openPicture: () => undefined,
+  codeColors: () => Promise.resolve(() => []),
+};
 const html = '<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>';
 const table = '| A |\n|---|\n| 1 |';
 const text = `Top\n\n${table}\n\nEnd`;

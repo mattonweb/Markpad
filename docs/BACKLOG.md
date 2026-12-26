@@ -3,17 +3,6 @@
 Work agreed on but not started, newest first. When an item is done, remove it here and record it where the work
 lands (`docs/SDD.md` section 12 for the app).
 
-## Edit code blocks where they are in Live Preview
-
-Added 2026-12-26, to follow the table cells (`docs/SDD.md` section 12.47). Matt agreed to it in place of a `</>`
-button, since a code block's text already is its source.
-
-- A click puts the cursor on the character clicked; today it goes to the start of the block's source.
-- The block keeps its box and its syntax colors while it is edited.
-- The fence lines show only while the cursor is in the block, so its language can be changed.
-- A Copy button in the corner, as in Read mode (PRD NAV-8).
-- Mermaid diagrams and math still show their source on a click.
-
 ## Sign the releases through SignPath Foundation
 
 Added 2026-12-18. Unsigned releases make Windows warn before the installer runs, and Smart App Control blocks it

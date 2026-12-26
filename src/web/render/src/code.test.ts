@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeLanguages, languageOf } from './code';
+import { codeColorer, codeLanguages, languageOf } from './code';
 
 describe('languageOf', () => {
   it('reads the language Markdig names in the class', () => {
@@ -12,6 +12,22 @@ describe('languageOf', () => {
 
   it('gives nothing when no language is named', () => {
     expect(languageOf('')).toBeUndefined();
+  });
+});
+
+describe('codeColorer', () => {
+  it('places each color in the code, past the characters HTML escapes', async () => {
+    const code = "if (a < b && c) return 'x';";
+    const colors = (await codeColorer())(code, 'js');
+    expect(colors.map(({ from, to, className }) => [code.slice(from, to), className])).toEqual([
+      ['if', 'hljs-keyword'],
+      ['return', 'hljs-keyword'],
+      ["'x'", 'hljs-string'],
+    ]);
+  });
+
+  it('gives none for a language it does not know', async () => {
+    expect((await codeColorer())('Sow beans', 'gardening')).toEqual([]);
   });
 });
 

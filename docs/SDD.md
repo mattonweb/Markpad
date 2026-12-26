@@ -2840,6 +2840,36 @@ it (PRD NAV-9, 2026-12-26). The rest of Read mode stays a view. No project or pa
   with no wait between them, Space, clicks on the disabled boxes, Ctrl+S, the modified dot, undo and redo in Live
   Preview, a tick after text was added above it, and a restart with unsaved ticks. The scroll position held.
 
+### 12.49 Editing code blocks where they are
+
+A click on a code block showed its source, with the cursor at its start and the box and colors gone. A code block's text
+already is its source, so it is now edited where it is, with no `</>` button (PRD LIVE-14, 2026-12-26). No project or
+package was added, and the host did not change.
+
+- **Text, not a widget.** The host still sends a block widget. The page reads its HTML (`codeBlockOf` in
+  `codeBlocks.ts`), and for code draws a box around the editor's own lines instead, so clicks, the selection, undo and
+  Find work on code as on any text. The blocks are followed through each edit, so a new line is in its box at once.
+- **Fences.** While the selection is elsewhere, each fence line is drawn as the box's edge; while it is in the block,
+  both show. A fence line is as tall as the edge, so nothing moves when it shows. The spaces that only place a block,
+  in a list or as an indented block, are hidden and shown with them, which does move its text sideways.
+- **Colors** are highlight.js's, as in Read mode: the render package's `codeColorer` lists them for some code, and
+  `codeColors.ts` marks the text. Only a block that changed is colored again; one over 50,000 characters is not colored.
+- **The fill is a tint** that gives the box's color over the page, since the editor draws the selection behind the text.
+- **Copy** (`codeCopy.ts`) copies the code without its fences and the spaces that place it.
+- **Arrow keys.** CodeMirror steps by half the height of the first short line it finds. In a note that starts with a
+  large heading, that skipped code lines, so `codeKeys.ts` takes a shorter step in a block.
+- **A fence not closed yet** at the end of the text keeps the empty line after it, where the next line is typed.
+- **Differs from Read mode:** long lines wrap rather than scroll sideways.
+- **Not built:** a code block in a quote, or on a list marker's own line, still shows its source on a click, as do
+  Mermaid diagrams and math.
+- **Tested:** unit tests for reading a block, what is drawn with the cursor in and out, lines added and removed, the
+  copied text, and the colors, in lists and indented blocks too.
+- **Tried in the app** with the debug build isolated, on invented notes, with real mouse and key events: clicks,
+  double-click, typing, Enter, undo, the arrow keys with and without Shift, Copy's button, a fence typed to its close,
+  a list, an indented block, a quote, select all, and dark mode. An input method was not tried.
+- **Found, not fixed:** text with a line break that reaches the editor in one piece other than by pasting, which a
+  test tool did, can lose the line break after a block drawn as a widget, a diagram as much as a code block.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

@@ -22,7 +22,7 @@ export interface DiagramImage {
 }
 
 /** How long the button says how the copy went, in milliseconds. */
-const confirmMilliseconds = 1500;
+export const confirmMilliseconds = 1500;
 
 /** Image pixels for each of the diagram's own units, so the image stays sharp on a high-resolution screen. */
 const imageScale = 2;

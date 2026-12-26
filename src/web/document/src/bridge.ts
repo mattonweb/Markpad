@@ -210,6 +210,7 @@ export type CaughtWhile =
   | 'copying a diagram'
   | 'saving a diagram'
   | 'copying code'
+  | 'loading the code colors'
   | 'copying a document'
   | 'copying a selection'
   | 'copying an image'

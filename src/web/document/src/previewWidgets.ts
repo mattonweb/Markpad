@@ -1,5 +1,6 @@
 // The widgets Live Preview draws in place of Markdown: a block or part of a line as the HTML the host rendered, a
 // task's checkbox and a bullet. A pipe table has a widget of its own, in tableWidget.ts.
+import type { ColorCode } from '@markpad/render';
 import { type EditorView, WidgetType } from '@codemirror/view';
 import { isPropertyEvent, prepareProperties } from './properties';
 
@@ -13,6 +14,9 @@ export interface PreviewHost {
 
   /** Opens an image or a diagram the user Ctrl+clicked in the viewer (PRD IMG-10, NAV-5). */
   openPicture(picture: HTMLElement): void;
+
+  /** Loads what colors the code in a code block, highlight.js. */
+  codeColors(): Promise<ColorCode>;
 }
 
 /** A block or inline widget showing HTML the host rendered and sanitized. */

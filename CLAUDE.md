@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-26: editing code blocks where they are (PRD LIVE-14).** In Live Preview a code block is the editor's own
+  text in a box (`codeBlocks.ts`), not a widget: its fences show while the cursor is in it, highlight.js colors it as it
+  is typed (`codeColors.ts`), and it has a Copy button (`codeCopy.ts`). Its fence lines and hidden edges are the same
+  height, set in `document.css`; `codeKeys.ts` relies on that. `docs/SDD.md` section 12.49 records how.
 - **2026-12-26: ticking tasks in Read mode (PRD NAV-9).** A click on a task's checkbox in Read mode edits the text, in
   the tab's kept editor state (`readTasks.ts`, `EditorTabs.setTask`). `TaskBoxes` enables only the document's own
   tasks, and only for `RenderOptions.EnablesTasks`, so export, print and copy are unchanged. `editorTab.ts` and

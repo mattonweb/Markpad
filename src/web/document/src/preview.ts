@@ -4,10 +4,14 @@
 // made since. On the lines the cursor or selection touches, hidden syntax and widgets give way to the text (LIVE-1);
 // previewState.ts decides which.
 import type { ChangeSet, EditorState, Extension, Range, StateEffect } from '@codemirror/state';
-import { Decoration, type DecorationSet, EditorView } from '@codemirror/view';
+import { Decoration, EditorView } from '@codemirror/view';
 import type { PreviewEntry } from './bridge';
 import { editCells } from './cellEditor';
 import { doubleClickWords } from './clicks';
+import { type CodeBlock, codeBlockOf, codeBoxes, setCodeBlocks, withLastLine } from './codeBlocks';
+import { codeColors } from './codeColors';
+import { codeCopyButtons } from './codeCopy';
+import { codeArrows } from './codeKeys';
 import { preview, setPreview } from './previewState';
 import { BulletWidget, HtmlWidget, type PreviewHost, TaskWidget } from './previewWidgets';
 import { pipeTable } from './tableCells';
@@ -192,8 +196,8 @@ function tableOf(html: string, source: string, host: PreviewHost): Decoration {
 }
 
 /**
- * Finds where an entry is after the edits made since its map. A block table keeps to whole lines, so text added at
- * the very start or end of its lines, as in a last cell with no pipe after it, stays part of it.
+ * Finds where an entry is after the edits made since its map. A block table or code block keeps to whole lines, so
+ * text added at the very start or end of its lines, as in a last cell with no pipe after it, stays part of it.
  * @param state The editor state.
  * @param entry The entry.
  * @param changes The edits.
@@ -202,34 +206,63 @@ function tableOf(html: string, source: string, host: PreviewHost): Decoration {
 function movedBy(state: EditorState, entry: PreviewEntry, changes: ChangeSet): [number, number] {
   const from = changes.mapPos(entry[1], 1);
   const to = changes.mapPos(entry[2], -1);
-  const table = entry[0] === 'w' && entry[4] === 1 && entry[3].startsWith('<table') && from < to;
-  return table ? [state.doc.lineAt(from).from, state.doc.lineAt(to).to] : [from, to];
+  const whole = entry[0] === 'w' && entry[4] === 1 && /^<(?:table|pre)\b/.test(entry[3]) && from < to;
+  return whole ? [state.doc.lineAt(from).from, state.doc.lineAt(to).to] : [from, to];
 }
 
 /**
- * Makes the effect that draws a map: each entry is mapped forward through the edits made since the map's version,
- * and one that an edit swallowed is dropped.
+ * Reads the code block an entry draws, when it has lines of its own. One that shares a line with a quote's or a list's
+ * marker stays a widget, whose source shows on a click.
+ * @param entry The entry.
+ * @param from Where it starts in the editor's text.
+ * @param to Where it ends.
+ * @param state The editor state.
+ * @returns The block, or `undefined` for anything else.
+ */
+function codeBlockIn(entry: PreviewEntry, from: number, to: number, state: EditorState): CodeBlock | undefined {
+  if (entry[0] !== 'w' || entry[4] !== 1 || !wholeLines(from, to, state)) {
+    return undefined;
+  }
+
+  const block = codeBlockOf(entry[3], state.sliceDoc(from, to), from);
+  return block && withLastLine(state.doc, block);
+}
+
+/**
+ * Makes the effects that draw a map: each entry is mapped forward through the edits made since the map's version,
+ * and one that an edit swallowed is dropped. A code block becomes a box around its own text, not a widget.
  * @param state The editor state.
  * @param entries The map's entries, against the text at its version.
  * @param changes The edits made since, or `undefined` when there are none.
  * @param host Draws widgets.
- * @returns The effect.
+ * @returns The effects, one for the code blocks and one for the rest.
  */
 export function previewEffect(
   state: EditorState,
   entries: readonly PreviewEntry[],
   changes: ChangeSet | undefined,
   host: PreviewHost,
-): StateEffect<{ styles: DecorationSet; hidden: DecorationSet }> {
+): StateEffect<unknown>[] {
   const into = { styles: [] as Range<Decoration>[], hidden: [] as Range<Decoration>[] };
+  const blocks: CodeBlock[] = [];
   for (const entry of entries) {
     const [from, to] = changes === undefined ? [entry[1], entry[2]] : movedBy(state, entry, changes);
-    if (from < to && to <= state.doc.length) {
+    if (from >= to || to > state.doc.length) {
+      continue;
+    }
+
+    const block = codeBlockIn(entry, from, to, state);
+    if (block !== undefined) {
+      blocks.push(block);
+    } else {
       addEntry(entry, from, to, state, host, into);
     }
   }
 
-  return setPreview.of({ styles: Decoration.set(into.styles, true), hidden: Decoration.set(into.hidden, true) });
+  return [
+    setPreview.of({ styles: Decoration.set(into.styles, true), hidden: Decoration.set(into.hidden, true) }),
+    setCodeBlocks.of(blocks),
+  ];
 }
 
 /**
@@ -246,7 +279,8 @@ function toggleTask(view: EditorView, position: number): void {
 
 /**
  * Handles a press in the editor: Ctrl on a link follows it, Ctrl on an image or a diagram opens it in the viewer, a
- * checkbox toggles, a table's cell opens for editing (PRD LIVE-13), and any other widget shows its source.
+ * checkbox toggles, a table's cell opens for editing (PRD LIVE-13), and any other widget shows its source. A code block is text, so the
+ * editor puts the cursor on the character pressed (PRD LIVE-14).
  * @param event The press.
  * @param view The editor.
  * @param host Follows links and opens images.
@@ -286,7 +320,11 @@ function onMouseDown(event: MouseEvent, view: EditorView, host: PreviewHost): bo
 export function livePreview(host: PreviewHost): Extension {
   return [
     preview,
+    codeBoxes(),
+    codeColors(() => host.codeColors()),
+    codeCopyButtons(),
     editCells(),
+    codeArrows(),
     doubleClickWords(),
     EditorView.domEventHandlers({ mousedown: (event, view) => onMouseDown(event, view, host) }),
     EditorView.editorAttributes.of({ class: 'cm-live-preview markdown-body' }),

@@ -132,6 +132,7 @@ const editors = new EditorTabs(editorElement, {
   draw: (element) => void renderReady.then((render) => render.draw(element)),
   followLink,
   openPicture,
+  codeColors: () => renderReady.then((render) => render.codeColorer()),
 });
 
 const previews = new LinkPreviews(view, editorElement, {

@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 import type { PreviewEntry } from './bridge';
 import { isLineStyle, livePreview, previewEffect, type PreviewHost } from './preview';
 
-const host: PreviewHost = { draw: () => undefined, followLink: () => undefined, openPicture: () => undefined };
+const host: PreviewHost = {
+  draw: () => undefined,
+  followLink: () => undefined,
+  openPicture: () => undefined,
+  codeColors: () => Promise.resolve(() => []),
+};
 
 /**
  * Lists the decorated ranges an editor state shows, as `from-to:class-or-widget`.
@@ -14,6 +19,11 @@ const host: PreviewHost = { draw: () => undefined, followLink: () => undefined, 
 function shown(state: EditorState): string[] {
   const found: string[] = [];
   for (const source of state.facet(EditorView.decorations)) {
+    if (typeof source === 'function') {
+      // A plugin's decorations need a view: the code colors, which have tests of their own.
+      continue;
+    }
+
     const set = source as DecorationSet;
     set.between(0, state.doc.length, (from, to, decoration) => {
       const spec = decoration.spec as { class?: string; widget?: unknown };
@@ -109,6 +119,10 @@ describe('previewEffect', () => {
     const state = drawn('[guide](guide.md)\n', 18, [['s', 1, 6, 'link', 'guide.md']]);
     const marks: (string | undefined)[] = [];
     for (const source of state.facet(EditorView.decorations)) {
+      if (typeof source === 'function') {
+        continue;
+      }
+
       (source as DecorationSet).between(0, state.doc.length, (_from, _to, decoration) => {
         marks.push((decoration.spec as { attributes?: Record<string, string> }).attributes?.['data-href']);
       });

@@ -62,6 +62,56 @@ function highlight(highlighter: HighlightJs, code: Element): void {
   markDrawn(code, source);
 }
 
+/** A color highlight.js gives part of some code, as the class its themes style. */
+export interface CodeColor {
+  readonly from: number;
+  readonly to: number;
+  readonly className: string;
+}
+
+/** Lists the colors of some code in a language, outer ones first: none for a language highlight.js does not know. */
+export type ColorCode = (code: string, language: string) => readonly CodeColor[];
+
+/**
+ * Loads highlight.js, if no document has yet, for coloring code that stays text, as the editor's is.
+ * @returns What lists the colors.
+ */
+export async function codeColorer(): Promise<ColorCode> {
+  const highlighter = await loadHighlighter();
+  return (code, language) =>
+    highlighter.getLanguage(language) === undefined
+      ? []
+      : readColors(highlighter.highlight(code, { language, ignoreIllegals: true }).value);
+}
+
+/**
+ * Reads the colors from the HTML highlight.js writes: the code, escaped, in nested `span` elements.
+ * @param html The HTML.
+ * @returns The colors, in the order their elements start.
+ */
+function readColors(html: string): CodeColor[] {
+  const colors: { from: number; to: number; className: string }[] = [];
+  const open: { to: number }[] = [];
+  let position = 0;
+  for (const [part, className] of html.matchAll(/<span class="([^"]*)">|<\/span>|&[^;]+;|[^<&]+/g)) {
+    if (className !== undefined) {
+      const color = { from: position, to: position, className };
+      colors.push(color);
+      open.push(color);
+    } else if (part === '</span>') {
+      const color = open.pop();
+      if (color !== undefined) {
+        color.to = position;
+      }
+    } else {
+      // Each escape, such as &lt;, stands for one character.
+      position += part.startsWith('&') ? 1 : part.length;
+    }
+  }
+
+  return colors;
+}
+
 /** A language a fenced code block can name, as the editor suggests it after the opening fence (PRD EDIT-14). */
 export interface CodeLanguage {
   /** The name a fence writes, as `python` or its alias `py`. */

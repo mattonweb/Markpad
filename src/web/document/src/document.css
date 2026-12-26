@@ -649,6 +649,82 @@ body {
   font-size: 85%;
 }
 
+/*
+  A code block, edited where it is (PRD LIVE-14): its lines are the editor's text, in the box Read mode draws. The fill
+  is that box's color as a tint, since the selection is drawn on a layer behind the text. A fence line is as tall as
+  the edge that stands for it while the cursor is elsewhere, so nothing moves when it shows.
+*/
+#editor .cm-live-preview .cm-lp-codeline,
+.cm-lp-codeedge {
+  position: relative;
+  background-color: rgb(105 138 172 / 6%);
+}
+
+#editor .cm-live-preview .cm-lp-codeline {
+  padding: 0 16px;
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 85%;
+  line-height: 1.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  #editor .cm-live-preview .cm-lp-codeline,
+  .cm-lp-codeedge {
+    background-color: rgb(146 184 223 / 6%);
+  }
+}
+
+#editor .cm-live-preview .cm-lp-codetop {
+  padding-top: 16px;
+  border-radius: 6px 6px 0 0;
+}
+
+#editor .cm-live-preview .cm-lp-codebottom {
+  padding-bottom: 16px;
+  border-radius: 0 0 6px 6px;
+}
+
+#editor .cm-live-preview .cm-lp-codetop.cm-lp-codebottom {
+  border-radius: 6px;
+}
+
+#editor .cm-live-preview .cm-lp-codefence {
+  padding-top: 0;
+  padding-bottom: 0;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.cm-lp-codeedge {
+  height: 16px;
+  cursor: text;
+}
+
+.cm-lp-codeedge-top {
+  border-radius: 6px 6px 0 0;
+}
+
+.cm-lp-codeedge-bottom {
+  border-radius: 0 0 6px 6px;
+}
+
+.cm-lp-codeedge-only {
+  height: 32px;
+  border-radius: 6px;
+}
+
+.cm-lp-copy {
+  top: 8px;
+  right: 8px;
+  visibility: hidden;
+}
+
+.cm-lp-copy-shown,
+.cm-lp-copy:focus-visible {
+  visibility: visible;
+}
+
 /* The right-click menu, in the window's light or dark colors. */
 .markpad-menu {
   position: fixed;
