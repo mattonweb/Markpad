@@ -2867,8 +2867,31 @@ package was added, and the host did not change.
 - **Tried in the app** with the debug build isolated, on invented notes, with real mouse and key events: clicks,
   double-click, typing, Enter, undo, the arrow keys with and without Shift, Copy's button, a fence typed to its close,
   a list, an indented block, a quote, select all, and dark mode. An input method was not tried.
-- **Found, not fixed:** text with a line break that reaches the editor in one piece other than by pasting, which a
-  test tool did, can lose the line break after a block drawn as a widget, a diagram as much as a code block.
+- **Found:** text with a line break that reaches the editor in one piece other than by pasting can lose the line break
+  after a drawn block. Section 12.50 records the cause and the fix.
+
+### 12.50 Typing across lines beside drawn blocks (2026-12-26)
+
+In Live Preview, a letter typed over a selection of two or more lines could join lines elsewhere in the note: every
+drawn block lost the line break after it, so a code block's fence ran into its first line. Tables, diagrams and code
+blocks were all affected, in every version with Live Preview.
+
+- **The cause is in CodeMirror.** It lets the browser change the page, then reads the change back. Its `DOMReader`
+  leaves out the line break after a block widget. A change within one line reads only that line, but one across lines
+  can read the whole note. `@codemirror/view` 6.44.3 and 6.44.5 both do it, and
+  6.44.2 has the same code, so the pin stays at 6.44.3.
+- **The fix** (`lineInput.ts`) stops such an input at the browser's `beforeinput` event and makes the edit in the text.
+  It takes text typed over more than one line, text with a line break in it, a line end that no key made, and a
+  deletion of more than one line that no key made. The editor's input handlers still run first, so `*` typed over
+  two lines wraps them.
+- **Left to CodeMirror:** typing within a line, pasting, dropping, and an input method's composition.
+- **Tested:** unit tests for which inputs are taken and for the edit each makes. The page tests have no browser, so
+  they do not cover CodeMirror's reading.
+- **Tried in the app** with the debug build isolated, on an invented note, with real key and text events: a letter, an
+  emoji, a simulated composition and two lines of text, each at line ends and over selections that cross each kind of
+  block; the browser's own delete and new line commands; undo; and wrapping two lines in `*`. A real input method, the
+  emoji panel and voice typing were not tried.
+- **Not covered:** a deletion that no key made with nothing selected, at the start of a line.
 
 ## 13. Dependencies
 

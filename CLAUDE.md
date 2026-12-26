@@ -2,6 +2,9 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-26: typing across lines beside drawn blocks (PRD LIVE-1).** CodeMirror drops the line break after every
+  block widget when it reads back a change that crosses lines, so `lineInput.ts` makes those inputs in the text itself.
+  Check whether it is still needed when `@codemirror/view` is updated. `docs/SDD.md` section 12.50 records how.
 - **2026-12-26: editing code blocks where they are (PRD LIVE-14).** In Live Preview a code block is the editor's own
   text in a box (`codeBlocks.ts`), not a widget: its fences show while the cursor is in it, highlight.js colors it as it
   is typed (`codeColors.ts`), and it has a Copy button (`codeCopy.ts`). Its fence lines and hidden edges are the same

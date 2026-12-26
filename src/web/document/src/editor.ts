@@ -17,6 +17,7 @@ import { activeFormats, headingLevelAt, type FormatCommand, type TableSize } fro
 import { markdownCompletion } from './completions';
 import { saveHistory } from './moves';
 import { imageInput } from './images';
+import { lineInput } from './lineInput';
 import { linkBox } from './links';
 import { insertBlocks, pasteInput } from './paste';
 import { defaultPreferences, preferenceEffects, preferenceExtensions, type EditorPreferences } from './preferences';
@@ -323,6 +324,7 @@ export class EditorTabs {
     return [
       ...preferenceExtensions(this.preferences, mode),
       history(),
+      lineInput(),
       drawSelection(),
       highlightActiveLine(),
       highlightSelectionMatches(),
