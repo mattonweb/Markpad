@@ -5,19 +5,26 @@ import { EditorView, keymap } from '@codemirror/view';
 import { format, type FormatCommand, type TableSize } from './formatting';
 import { markerInput } from './markers';
 import { type MenuItem, openMenu } from './menu';
+import { selectedTable } from './previewState';
 import { spellChecked, spellingItems, type SpellingHost, spellingSource } from './spelling';
 import { wordToCheck } from './spellingWords';
+import { pressTable, toggleTableSource } from './tablePress';
 import { inTable, tableCommand, type TableCommand } from './tables';
 
+/** The commands that format text within a line, the ones a table's cell can hold. */
+const cellCommands: ReadonlySet<string> = new Set(['bold', 'italic', 'code', 'link'] satisfies FormatCommand[]);
+
 /**
- * Runs a formatting command on an editor.
+ * Runs a formatting command on an editor. In a table's cell edited in place, one that makes a block does nothing,
+ * since its marker would break the table's row (PRD LIVE-13).
  * @param view The editor.
  * @param command The command.
  * @param size A new table's size, for the table command, when the toolbar's size picker chose one.
  * @returns Whether it changed anything.
  */
 export function runFormat(view: EditorView, command: FormatCommand, size?: TableSize): boolean {
-  const spec = format(view.state, command, size);
+  const applies = selectedTable(view.state) === undefined || cellCommands.has(command);
+  const spec = applies ? format(view.state, command, size) : null;
   if (spec !== null) {
     view.dispatch(view.state.update(spec, { userEvent: 'input.format' }));
   }
@@ -67,10 +74,12 @@ const formatKeymap = keymap.of(
   ).map(([key, command]) => ({ key, run: (view: EditorView) => runFormat(view, command) })),
 );
 
-/** Tab and Shift+Tab move between a table's cells; anywhere else they indent and outdent (PRD LIVE-8, EDIT-7). */
+/** Tab and Shift+Tab move between a table's cells; anywhere else they indent and outdent (PRD LIVE-8, EDIT-7).
+ * Ctrl+/ switches a table between its cells and its source (PRD LIVE-13). */
 const tableKeymap = keymap.of([
   { key: 'Tab', run: (view) => runTable(view, 'nextCell') },
   { key: 'Shift-Tab', run: (view) => runTable(view, 'previousCell') },
+  { key: 'Mod-/', run: toggleTableSource },
 ]);
 
 /** The formatting menu's commands: the formatting commands, and Image, which the host answers with a file dialog. */
@@ -143,9 +152,10 @@ function runMenuCommand(view: EditorView, command: MenuCommand, pickImage: () =>
  * @returns The items.
  */
 function menuItems(view: EditorView, pickImage: () => void): MenuItem[] {
-  const items: MenuItem[] = formatItems.map((item) =>
-    item === null ? null : { label: item[1], run: () => runMenuCommand(view, item[0], pickImage) },
-  );
+  const drawn = selectedTable(view.state) !== undefined;
+  const items: MenuItem[] = formatItems
+    .filter((item) => !drawn || (item !== null && cellCommands.has(item[0])))
+    .map((item) => (item === null ? null : { label: item[1], run: () => runMenuCommand(view, item[0], pickImage) }));
   if (!inTable(view.state)) {
     return items;
   }
@@ -154,16 +164,31 @@ function menuItems(view: EditorView, pickImage: () => void): MenuItem[] {
     item === null ? null : { label: item[1], run: () => void runTable(view, item[0]) };
   const table: MenuItem[] = tableItems.map(([label, commands]) => ({ label, items: commands.map(command) }));
   const deleteTable = { label: 'Delete table', run: () => void runTable(view, 'deleteTable') };
-  return [...table, deleteTable, null, ...items];
+  const source = { label: 'Show table source', run: () => void toggleTableSource(view) };
+  return [...table, deleteTable, ...(drawn ? [source] : []), null, ...items];
+}
+
+/**
+ * Tells whether an event is on a drawn table or a cell's box.
+ * @param event The event.
+ * @returns Whether it is.
+ */
+function onDrawnTable(event: Event): event is Event & { readonly target: Element } {
+  return event.target instanceof Element && event.target.closest('.cm-lp-table') !== null;
 }
 
 /**
  * Moves the cursor to where the user right-clicked, unless the click is inside the selection, so the menu's commands
- * act on what was clicked.
+ * act on what was clicked: in a drawn table, the cell.
  * @param event The right-click.
  * @param view The editor.
  */
 function placeCursor(event: MouseEvent, view: EditorView): void {
+  if (onDrawnTable(event)) {
+    pressTable(event, event.target, view);
+    return;
+  }
+
   const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
   const ranges = view.state.selection.ranges;
   if (position !== null && !ranges.some((range) => range.from <= position && position <= range.to)) {
@@ -180,7 +205,7 @@ function placeCursor(event: MouseEvent, view: EditorView): void {
  * @param spelling Answers for the word and adds it to the dictionary.
  */
 function openEditorMenu(event: MouseEvent, view: EditorView, items: MenuItem[], spelling: SpellingHost): void {
-  const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
+  const position = onDrawnTable(event) ? null : view.posAtCoords({ x: event.clientX, y: event.clientY });
   const target = position !== null && view.state.facet(spellChecked) ? wordToCheck(view.state, position) : undefined;
   if (target === undefined) {
     openMenu(event, items);

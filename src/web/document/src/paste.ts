@@ -5,6 +5,7 @@
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { EditorSelection, type EditorState, type Extension, type TransactionSpec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
+import { selectedTable } from './previewState';
 
 /** The most HTML a paste sends the host; a larger paste is pasted as plain text. */
 const maxHtmlLength = 4 * 1024 * 1024;
@@ -54,13 +55,15 @@ export function convertsPaste(html: string, plain: boolean, code: boolean): bool
  * keeps a line of its own, without the spaces at the split, and a blank line parts the blocks from any text around
  * them, so a pasted table or list does not take in the line after it. The cursor goes to the end of the blocks, or
  * to the start of the line below them, made when there is none, so Live Preview shows an inserted image at once.
+ * With the cursor in a table's cell, which holds no blocks, they go below the table.
  * @param state The editor state.
  * @param text The blocks, with no blank line before or after them.
  * @param below Whether the cursor goes to the line below the blocks.
  * @returns The change.
  */
 export function insertBlocks(state: EditorState, text: string, below = false): TransactionSpec {
-  const range = state.selection.main;
+  const table = selectedTable(state);
+  const range = table === undefined ? state.selection.main : { from: table.to, to: table.to };
   const first = state.doc.lineAt(range.from);
   const last = state.doc.lineAt(range.to);
   const lead = state.sliceDoc(first.from, range.from);

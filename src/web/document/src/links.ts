@@ -5,6 +5,7 @@
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { StateField, type EditorState, type Extension, type TransactionSpec } from '@codemirror/state';
 import { EditorView, showTooltip, type Tooltip } from '@codemirror/view';
+import { selectedTable } from './previewState';
 
 /** A link in the text, by its offsets. */
 export interface LinkAt {
@@ -200,7 +201,8 @@ export function linkBox(follow: (href: string) => void): Extension {
   });
   const open = new WeakMap<Tooltip, LinkAt>();
   const boxFor = (state: EditorState, shown: Tooltip | null): Tooltip | null => {
-    const link = linkAt(state);
+    // In a table's cell the text is in a box over the drawn table, so a link there has no place to hang from.
+    const link = selectedTable(state) === undefined ? linkAt(state) : undefined;
     const shownLink = shown === null ? undefined : open.get(shown);
     if (link === undefined) {
       return null;

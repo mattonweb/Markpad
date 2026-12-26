@@ -561,6 +561,83 @@ body {
   cursor: text;
 }
 
+/*
+  A drawn table, whose cells are edited in place (PRD LIVE-13). A cell's box sits where its text was, in the cell's own
+  font, and grows with what is typed; the outline is drawn on the cell, so nothing moves when the box opens.
+*/
+.cm-lp-table-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* The editor breaks words anywhere to wrap its lines, which in a table would split the words of its short columns. */
+.cm-lp-table.markdown-body table {
+  margin-bottom: 0;
+  word-break: normal;
+}
+
+.cm-lp-table td:has(> .markpad-cell-editor),
+.cm-lp-table th:has(> .markpad-cell-editor) {
+  outline: 2px solid var(--fgColor-accent, #0969da);
+  outline-offset: -2px;
+}
+
+.cm-lp-table .markpad-cell-editor {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 2ch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+
+/* An empty cell keeps the height of a line, so its row can be seen and clicked. */
+.cm-lp-table td:empty::before {
+  content: '\200B';
+}
+
+/* The </> button, over the table's top right corner while the mouse is on the table or a cell is being edited. */
+.markpad-table-source {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background-color: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-muted, #59636e);
+  font: 600 11px/18px ui-monospace, Consolas, monospace;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.cm-lp-table:hover .markpad-table-source,
+.cm-lp-table:focus-within .markpad-table-source {
+  opacity: 1;
+}
+
+.markpad-table-source:hover {
+  background-color: var(--bgColor-muted, #f6f8fa);
+  color: var(--fgColor-default, #1f2328);
+}
+
+/* The editor's selection follows the box's; behind a drawn table it would color the whole table. */
+.cm-cell-open .cm-selectionLayer {
+  display: none;
+}
+
 /* A block's source, while the cursor is in it: fixed width, so a table's pipes line up. */
 .cm-lp-source {
   font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;

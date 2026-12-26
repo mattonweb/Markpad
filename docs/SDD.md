@@ -2771,6 +2771,47 @@ project or package was added.
 - **Tried in the app** with the debug build isolated and the setting at `lf`: an invented one-line file in UTF-8 showed
   LF, with LF marked in the menu; choosing CRLF, starting again, typing a second line and saving wrote `\r\n`.
 
+### 12.47 Editing a table's cells in place
+
+Until now a table showed its source as soon as the cursor was in it. Matt found that this made changing one cell hard,
+and asked for a `</>` button to show the source instead (PRD LIVE-13, 2026-12-26). The button alone would have left
+every edit in the source, so the cells are edited in place too. No project or package was added, and the host did not
+change.
+
+- **The selection decides.** While the editor's selection is inside a drawn table and the editor has the focus,
+  `cellEditor.ts` keeps a box, a `textarea`, open in the cell the selection is in. A click, an arrow key, undo and the
+  table commands only move the selection. So the cursor is never in a table without being seen, and the commands, the
+  toolbar and the status bar work on a cell as they do on any text.
+- **Each keystroke is written to the note at once**, as `input.type.cell`, rather than when the box closes, so saving,
+  undo and the kept session need nothing new. Escape writes back the text the cell had when its box opened.
+- **A cell's place is read from the text each time** (`tableCells.ts`), from its row and column, so nothing the host
+  sent can be out of date. A pipe typed in a cell is escaped, and so are the backticks of a code span left open, which
+  would take in the cells after it. The box keeps what was typed.
+- **Alignment.** Tab in the source has always realigned the table. An edit in a cell keeps a table lined up only if its
+  pipes lined up before; in any other table just the cell changes (LIVE-5). Tab after the last cell, and Row and
+  Column, still realign it.
+- **The box survives the redraw** each new map brings: `TableWidget.updateDOM` changes only the cells whose HTML
+  differs and leaves the one with the box. A row or column just added is shown as plain text until its map comes
+  (`followText`), so typing straight after Tab is not lost.
+- **Which tables show their source** is decided in `previewState.ts`: one asked for with the button, the right-click
+  menu's Show table source or Ctrl+/; one Find found text in; and one being typed as Markdown, which would otherwise
+  turn into cells partway through a row. It ends when the selection leaves the table.
+- **Blocks stay out of cells.** The commands that make a heading, list, quote, code block or table do nothing in a
+  cell, the right-click menu leaves them out, and an image or pasted blocks go below the table.
+- **Moved:** `preview.ts` was near the 500-line ceiling, so its widgets are in `previewWidgets.ts` and its state in
+  `previewState.ts`. `tablePress.ts` has the mouse and the arrow keys' way in, and `cellBox.ts` the box.
+- **Also fixed:** the table commands kept no indent, which took a table out of its list item, and Live Preview broke
+  words in a table's short columns, which Read mode does not.
+- **Not built:** misspelled words are not underlined in a table's cells, as they were in its source, and suggestions
+  for headings and emoji do not open there. A table that starts on a list marker's own line, or is in a quote, shows
+  its source on a click, as before. Code blocks still show their source on a click.
+- **Tested:** unit tests for writing a cell (lined up or not, no outer pipes, empty and missing cells, pipes and
+  backticks, an indent), and for when a table is drawn or shows its source.
+- **Tried in the app** with the debug build isolated, on an invented note, with real mouse and key events: typing
+  across Tab, a new row, Enter, Escape, the arrow keys in and out, Ctrl+B, undo, Find, the menu, both ways to the
+  source, a long cell, dark mode, Ctrl+S from a cell, and a restart with the cursor in one. An input method, dropping
+  an image on a cell, and the toolbar's own buttons were not tried.
+
 ## 13. Dependencies
 
 The latest stable versions on 2026-12-04, from NuGet and npm. Each is pinned to one exact version when its project is

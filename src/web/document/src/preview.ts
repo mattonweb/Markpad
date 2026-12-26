@@ -1,159 +1,20 @@
 // Live Preview: the editor shows the session text with its syntax hidden and its blocks drawn, from the map the host
 // makes with Markdig, the parser Read mode uses (docs/SDD.md section 4.4, PRD LIVE-6). The page decides nothing about
 // the Markdown: every style, hidden range, widget and checkbox comes from a map, mapped forward through the edits
-// made since. On the lines the cursor or selection touches, hidden syntax and widgets give way to the text (LIVE-1).
-import {
-  type ChangeSet,
-  type EditorState,
-  type Extension,
-  type Range,
-  StateEffect,
-  StateField,
-} from '@codemirror/state';
-import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
+// made since. On the lines the cursor or selection touches, hidden syntax and widgets give way to the text (LIVE-1);
+// previewState.ts decides which.
+import type { ChangeSet, EditorState, Extension, Range, StateEffect } from '@codemirror/state';
+import { Decoration, type DecorationSet, EditorView } from '@codemirror/view';
 import type { PreviewEntry } from './bridge';
+import { editCells } from './cellEditor';
 import { doubleClickWords } from './clicks';
-import { isPropertyEvent, prepareProperties } from './properties';
+import { preview, setPreview } from './previewState';
+import { BulletWidget, HtmlWidget, type PreviewHost, TaskWidget } from './previewWidgets';
+import { pipeTable } from './tableCells';
+import { pressTable } from './tablePress';
+import { TableWidget } from './tableWidget';
 
-/** What Live Preview asks of the page around it. */
-export interface PreviewHost {
-  /** Draws the math, code highlighting and diagrams in a widget's HTML. */
-  draw(element: HTMLElement): void;
-
-  /** Follows a link the user Ctrl+clicked (PRD LIVE-4). */
-  followLink(href: string): void;
-
-  /** Opens an image or a diagram the user Ctrl+clicked in the viewer (PRD IMG-10, NAV-5). */
-  openPicture(picture: HTMLElement): void;
-}
-
-/** A block or inline widget showing HTML the host rendered and sanitized. */
-class HtmlWidget extends WidgetType {
-  /**
-   * Creates the widget.
-   * @param html The sanitized HTML.
-   * @param block Whether it stands in for whole lines.
-   * @param host Draws what the HTML only describes.
-   */
-  constructor(
-    readonly html: string,
-    readonly block: boolean,
-    private readonly host: PreviewHost,
-  ) {
-    super();
-  }
-
-  /**
-   * Tells whether another widget shows the same HTML, so a new map keeps this one's DOM.
-   * @param other The other widget.
-   * @returns Whether they match.
-   */
-  override eq(other: HtmlWidget): boolean {
-    return other.html === this.html && other.block === this.block;
-  }
-
-  /**
-   * Builds the widget's DOM, with the rendered view's look, and makes a properties block's values editable.
-   * @param view The editor.
-   * @returns The element.
-   */
-  override toDOM(view: EditorView): HTMLElement {
-    const element = document.createElement(this.block ? 'div' : 'span');
-    element.className = this.block ? 'cm-lp-widget cm-lp-block markdown-body' : 'cm-lp-widget markdown-body';
-    element.innerHTML = this.html;
-    this.host.draw(element);
-    prepareProperties(element, view);
-    return element;
-  }
-
-  /** A block's height before it is drawn, so scrolling past unseen blocks stays close. */
-  override get estimatedHeight(): number {
-    return this.block ? 60 : -1;
-  }
-
-  /**
-   * Lets the editor see clicks in the widget, which move the cursor into its source, except those on a property's
-   * editable value, which properties.ts handles.
-   * @param event The event.
-   * @returns Whether the editor ignores it.
-   */
-  override ignoreEvent(event: Event): boolean {
-    return isPropertyEvent(event);
-  }
-}
-
-/** A task's checkbox, which toggles `[ ]` and `[x]` in the text when clicked (PRD LIVE-4). */
-class TaskWidget extends WidgetType {
-  /**
-   * Creates the checkbox.
-   * @param checked Whether the task is done.
-   */
-  constructor(readonly checked: boolean) {
-    super();
-  }
-
-  /**
-   * Tells whether another checkbox shows the same state.
-   * @param other The other checkbox.
-   * @returns Whether they match.
-   */
-  override eq(other: TaskWidget): boolean {
-    return other.checked === this.checked;
-  }
-
-  /**
-   * Builds the checkbox.
-   * @returns The element.
-   */
-  override toDOM(): HTMLElement {
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.checked = this.checked;
-    box.className = 'cm-lp-task';
-    box.setAttribute('aria-label', this.checked ? 'Done task' : 'Task');
-    return box;
-  }
-
-  /**
-   * Lets the editor see clicks on the checkbox.
-   * @returns Never ignore.
-   */
-  override ignoreEvent(): boolean {
-    return false;
-  }
-}
-
-/** A bullet list's marker. */
-class BulletWidget extends WidgetType {
-  /**
-   * Tells whether another bullet matches: every bullet does.
-   * @returns Always.
-   */
-  override eq(): boolean {
-    return true;
-  }
-
-  /**
-   * Builds the bullet.
-   * @returns The element.
-   */
-  override toDOM(): HTMLElement {
-    const bullet = document.createElement('span');
-    bullet.className = 'cm-lp-bullet';
-    bullet.textContent = '•';
-    return bullet;
-  }
-}
-
-/** The decorations of one map: styles always show; hidden syntax and widgets show except on the cursor's lines. */
-interface Preview {
-  readonly styles: DecorationSet;
-  readonly hidden: DecorationSet;
-  readonly shown: DecorationSet;
-}
-
-/** Replaces the decorations with a new map's. */
-const setPreview = StateEffect.define<{ styles: DecorationSet; hidden: DecorationSet }>();
+export type { PreviewHost } from './previewWidgets';
 
 /** Hides syntax. */
 const hide = Decoration.replace({});
@@ -209,68 +70,6 @@ function markOf(kind: string, href: string | undefined): Decoration {
 
   return mark;
 }
-
-/**
- * Lists the start and end of each span of lines the selection touches.
- * @param state The editor state.
- * @returns The spans, as start and end pairs.
- */
-function touched(state: EditorState): number[] {
-  return state.selection.ranges.flatMap((range) => [state.doc.lineAt(range.from).from, state.doc.lineAt(range.to).to]);
-}
-
-/**
- * Drops the hidden syntax and widgets on the lines the selection touches, so those lines show their text.
- * @param hidden The hidden syntax and widgets.
- * @param state The editor state.
- * @returns What stays hidden.
- */
-function shownOf(hidden: DecorationSet, state: EditorState): DecorationSet {
-  const spans = touched(state);
-  let shown = hidden;
-  for (let index = 0; index < spans.length; index += 2) {
-    const from = spans[index] ?? 0;
-    const to = spans[index + 1] ?? 0;
-    shown = shown.update({ filterFrom: from, filterTo: to, filter: (start, end) => end < from || start > to });
-  }
-
-  return shown;
-}
-
-/**
- * Tells whether two selections touch the same lines.
- * @param before The state before.
- * @param after The state after.
- * @returns Whether they do.
- */
-function sameLines(before: EditorState, after: EditorState): boolean {
-  const first = touched(before);
-  const second = touched(after);
-  return first.length === second.length && first.every((value, index) => value === second[index]);
-}
-
-/** Holds the newest map's decorations, maps them through each edit, and shows the cursor's lines as text. */
-const preview = StateField.define<Preview>({
-  create: () => ({ styles: Decoration.none, hidden: Decoration.none, shown: Decoration.none }),
-  update(value, transaction) {
-    let { styles, hidden } = value;
-    const next = transaction.effects.find((effect) => effect.is(setPreview));
-    if (next?.is(setPreview) === true) {
-      ({ styles, hidden } = next.value);
-    } else if (transaction.docChanged) {
-      styles = styles.map(transaction.changes);
-      hidden = hidden.map(transaction.changes);
-    } else if (transaction.selection === undefined || sameLines(transaction.startState, transaction.state)) {
-      return value;
-    }
-
-    return { styles, hidden, shown: shownOf(hidden, transaction.state) };
-  },
-  provide: (field) => [
-    EditorView.decorations.from(field, (value) => value.styles),
-    EditorView.decorations.from(field, (value) => value.shown),
-  ],
-});
 
 /**
  * Adds one entry's decorations.
@@ -333,7 +132,9 @@ function addWidget(
   host: PreviewHost,
   into: { styles: Range<Decoration>[]; hidden: Range<Decoration>[] },
 ): void {
-  into.hidden.push(widgetOf(html, block, host).range(from, to));
+  const table = block && html.startsWith('<table') && pipeTable(state, { from, to }) !== undefined;
+  const decoration = table ? tableOf(html, state.sliceDoc(from, to), host) : widgetOf(html, block, host);
+  into.hidden.push(decoration.range(from, to));
   if (block) {
     addLines('source', from, to, state, into.styles);
   }
@@ -379,6 +180,32 @@ function widgetOf(html: string, block: boolean, host: PreviewHost): Decoration {
 }
 
 /**
+ * Makes a pipe table's decoration, which previewState.ts keeps drawn while the cursor is in it.
+ * @param html The table's HTML.
+ * @param source The table's text.
+ * @param host Draws what the HTML describes.
+ * @returns The decoration.
+ */
+function tableOf(html: string, source: string, host: PreviewHost): Decoration {
+  return Decoration.replace({ widget: new TableWidget(html, source, host), block: true, table: true });
+}
+
+/**
+ * Finds where an entry is after the edits made since its map. A block table keeps to whole lines, so text added at
+ * the very start or end of its lines, as in a last cell with no pipe after it, stays part of it.
+ * @param state The editor state.
+ * @param entry The entry.
+ * @param changes The edits.
+ * @returns Where it starts and ends.
+ */
+function movedBy(state: EditorState, entry: PreviewEntry, changes: ChangeSet): [number, number] {
+  const from = changes.mapPos(entry[1], 1);
+  const to = changes.mapPos(entry[2], -1);
+  const table = entry[0] === 'w' && entry[4] === 1 && entry[3].startsWith('<table') && from < to;
+  return table ? [state.doc.lineAt(from).from, state.doc.lineAt(to).to] : [from, to];
+}
+
+/**
  * Makes the effect that draws a map: each entry is mapped forward through the edits made since the map's version,
  * and one that an edit swallowed is dropped.
  * @param state The editor state.
@@ -395,8 +222,7 @@ export function previewEffect(
 ): StateEffect<{ styles: DecorationSet; hidden: DecorationSet }> {
   const into = { styles: [] as Range<Decoration>[], hidden: [] as Range<Decoration>[] };
   for (const entry of entries) {
-    const from = changes === undefined ? entry[1] : changes.mapPos(entry[1], 1);
-    const to = changes === undefined ? entry[2] : changes.mapPos(entry[2], -1);
+    const [from, to] = changes === undefined ? [entry[1], entry[2]] : movedBy(state, entry, changes);
     if (from < to && to <= state.doc.length) {
       addEntry(entry, from, to, state, host, into);
     }
@@ -421,7 +247,7 @@ function toggleTask(view: EditorView, position: number): void {
 
 /**
  * Handles a press in the editor: Ctrl on a link follows it, Ctrl on an image or a diagram opens it in the viewer, a
- * checkbox toggles, and a widget shows its source.
+ * checkbox toggles, a table's cell opens for editing (PRD LIVE-13), and any other widget shows its source.
  * @param event The press.
  * @param view The editor.
  * @param host Follows links and opens images.
@@ -439,6 +265,8 @@ function onMouseDown(event: MouseEvent, view: EditorView, host: PreviewHost): bo
     host.openPicture(picture);
   } else if (box !== null && box !== undefined) {
     toggleTask(view, view.posAtDOM(box));
+  } else if (target !== null && pressTable(event, target, view)) {
+    view.focus();
   } else if (widget !== null && widget !== undefined) {
     view.dispatch({ selection: { anchor: view.posAtDOM(widget) } });
     view.focus();
@@ -459,6 +287,7 @@ function onMouseDown(event: MouseEvent, view: EditorView, host: PreviewHost): bo
 export function livePreview(host: PreviewHost): Extension {
   return [
     preview,
+    editCells(),
     doubleClickWords(),
     EditorView.domEventHandlers({ mousedown: (event, view) => onMouseDown(event, view, host) }),
     EditorView.editorAttributes.of({ class: 'cm-live-preview markdown-body' }),

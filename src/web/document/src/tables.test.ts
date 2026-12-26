@@ -66,6 +66,10 @@ describe('tableCommand', () => {
     expect(run('| A^ |\n| - |\n| 1 |', 'addRowAbove')).toBeNull();
   });
 
+  it('keeps the indent of a table in a list item', () => {
+    expect(run('  | A |\n  | - |\n  | 1^ |', 'addRow')).toBe('  | A   |\n  | --- |\n  | 1   |\n  | []    |');
+  });
+
   it('adds a column left of the cursor, keeping the others alignment', () => {
     expect(run('| A | B^ |\n| - | -: |', 'addColumnLeft')).toBe('| A   | []    | B   |\n| --- | --- | --: |');
   });

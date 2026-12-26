@@ -20,7 +20,7 @@ export type TableCommand =
   | 'deleteTable';
 
 /** A column's alignment, as its delimiter cell gives it. */
-type Alignment = 'none' | 'left' | 'center' | 'right';
+export type Alignment = 'none' | 'left' | 'center' | 'right';
 
 /** The alignment each align command sets. */
 const alignCommands: ReadonlyMap<TableCommand, Alignment> = new Map<TableCommand, Alignment>([
@@ -30,13 +30,13 @@ const alignCommands: ReadonlyMap<TableCommand, Alignment> = new Map<TableCommand
 ]);
 
 /** A cell's place: its row, the header being 0, and its column. */
-interface CellPlace {
+export interface CellPlace {
   readonly row: number;
   readonly column: number;
 }
 
 /** A table's text and contents, and the cell the cursor is in. */
-interface Table {
+export interface Table {
   /** The document positions of the table's lines, the delimiter row second. */
   readonly lines: readonly { readonly from: number; readonly to: number; readonly text: string }[];
 
@@ -164,16 +164,34 @@ function findTable(state: EditorState): Table | undefined {
     return undefined;
   }
 
+  return readTable(state, header, last, head);
+}
+
+/**
+ * Reads a table from its lines.
+ * @param state The editor state.
+ * @param first The header row's line number.
+ * @param last The last row's line number.
+ * @param head Where the cursor is, on one of the lines.
+ * @returns The table, or `undefined` when the second line is not a delimiter row.
+ */
+export function readTable(state: EditorState, first: number, last: number, head: number): Table | undefined {
+  const doc = state.doc;
+  if (last <= first || !delimiterRow.test(doc.line(first + 1).text)) {
+    return undefined;
+  }
+
   const lines = [];
-  for (let number = header; number <= last; number += 1) {
+  for (let number = first; number <= last; number += 1) {
     const line = doc.line(number);
     lines.push({ from: line.from, to: line.to, text: line.text });
   }
 
+  const here = doc.lineAt(head);
   const cells = lines.map((line) => cellBounds(line.text).map(([from, to]) => line.text.slice(from, to).trim()));
   const [names = [], delimiters = [], ...body] = cells;
   const width = Math.max(...cells.map((row) => row.length));
-  const lineIndex = here.number - header;
+  const lineIndex = here.number - first;
   const column = cellBounds(here.text).findIndex(([, to]) => head - here.from <= to);
   return {
     lines,
@@ -196,6 +214,48 @@ function delimiterCell(alignment: Alignment, width: number): string {
 }
 
 /**
+ * Gets the width each column takes when the table is aligned.
+ * @param rows The cells.
+ * @param columns How many columns there are.
+ * @returns The widths.
+ */
+function columnWidths(rows: readonly (readonly string[])[], columns: number): number[] {
+  return Array.from({ length: columns }, (_, column) =>
+    Math.max(3, ...rows.map((row) => (row[column] ?? '').length)),
+  );
+}
+
+/**
+ * Writes a table's lines aligned, each with the indent its header has, so a table inside a list item stays in it.
+ * @param table The table as it is in the document.
+ * @param rows The cells to write.
+ * @param alignments The columns' alignments.
+ * @returns The lines, the delimiter row second.
+ */
+export function alignedLines(
+  table: Table,
+  rows: readonly (readonly string[])[],
+  alignments: readonly Alignment[],
+): string[] {
+  const widths = columnWidths(rows, alignments.length);
+  const indent = indentOf(table);
+  const line = (cells: readonly string[]): string =>
+    `${indent}| ${cells.map((cell, column) => cell.padEnd(widths[column] ?? 3)).join(' | ')} |`;
+  const [header = [], ...body] = rows;
+  const delimiters = alignments.map((alignment, column) => delimiterCell(alignment, widths[column] ?? 3));
+  return [line(header), line(delimiters), ...body.map(line)];
+}
+
+/**
+ * Gets the spaces before a table's header row.
+ * @param table The table.
+ * @returns The indent.
+ */
+export function indentOf(table: Table): string {
+  return /^\s*/.exec(table.lines[0]?.text ?? '')?.[0] ?? '';
+}
+
+/**
  * Writes a table aligned, and selects a cell's text. Only the lines whose text changes are replaced.
  * @param table The table as it is in the document.
  * @param rows The cells to write.
@@ -204,12 +264,8 @@ function delimiterCell(alignment: Alignment, width: number): string {
  * @returns The transaction.
  */
 function rewrite(table: Table, rows: string[][], alignments: Alignment[], target: CellPlace): TransactionSpec {
-  const widths = alignments.map((_, column) => Math.max(3, ...rows.map((row) => (row[column] ?? '').length)));
-  const line = (cells: string[]): string =>
-    `| ${cells.map((cell, column) => cell.padEnd(widths[column] ?? 3)).join(' | ')} |`;
-  const [header = [], ...body] = rows;
-  const delimiters = alignments.map((alignment, column) => delimiterCell(alignment, widths[column] ?? 3));
-  const text = [line(header), line(delimiters), ...body.map(line)];
+  const widths = columnWidths(rows, alignments.length);
+  const text = alignedLines(table, rows, alignments);
   const changes: { from: number; to?: number; insert?: string }[] = [];
   table.lines.forEach((old, index) => {
     const next = text[index];
@@ -229,7 +285,7 @@ function rewrite(table: Table, rows: string[][], alignments: Alignment[], target
 
   const lineIndex = target.row === 0 ? 0 : target.row + 1;
   const lineStart = start + text.slice(0, lineIndex).reduce((sum, row) => sum + row.length + 1, 0);
-  const anchor = lineStart + 2 + widths.slice(0, target.column).reduce((sum, width) => sum + width + 3, 0);
+  const anchor = lineStart + indentOf(table).length + 2 + widths.slice(0, target.column).reduce((sum, width) => sum + width + 3, 0);
   return {
     changes,
     selection: { anchor, head: anchor + (rows[target.row]?.[target.column] ?? '').length },

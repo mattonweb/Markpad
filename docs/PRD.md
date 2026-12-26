@@ -197,7 +197,7 @@ Source.
 |---|---|---|
 | LIVE-1 | Must | Live Preview shows the document rendered, except where the cursor or selection is: there, that line's Markdown syntax appears so it can be edited. Moving away renders it again. Typing edits the Markdown text directly. |
 | LIVE-2 | Must | Rendered in place, with syntax hidden away from the cursor: headings, bold, italic, strikethrough, highlights, inline code, links, wikilinks, tags, quotes, callouts, lists, horizontal rules and fenced code with highlighting. Comments stay hidden. |
-| LIVE-3 | Must | Images, tables, math, Mermaid diagrams, front matter and note embeds render as whole blocks. Clicking a block, or moving the cursor into it, shows its source for editing. |
+| LIVE-3 | Must | Images, tables, math, Mermaid diagrams, front matter and note embeds render as whole blocks. Clicking a block, or moving the cursor into it, shows its source for editing, except a table, whose cells are edited in place (LIVE-13), and front matter's properties. |
 | LIVE-4 | Must | Task checkboxes are clickable and toggle `[ ]` and `[x]` in the text. Ctrl+click on a link follows it. |
 | LIVE-5 | Must | An edit changes only the characters it touches (principle 1). Typing a word in a paragraph changes that paragraph's line and nothing else in the file. |
 | LIVE-6 | Must | Live Preview and Read mode render a document identically, apart from the line being edited. Both come from the same parser. |
@@ -207,6 +207,7 @@ Source.
 | LIVE-10 | Should | Typing `/` at the start of an empty line lists blocks to insert: heading, bullet, numbered and task list, quote, callout, code block, math block, Mermaid diagram, table, image and horizontal rule, narrowed by the letters typed after it. Choosing one replaces the `/` and those letters with the block's ordinary Markdown, as LIVE-7's commands do. A `/` inside code stays text. Live Preview only. |
 | LIVE-11 | Should | Inside a table, the right-click menu's Row and Column submenus add a row above or below and a column left or right, remove either, and align a column left, center or right; choosing a column's alignment again takes it off. Delete table removes the whole table. |
 | LIVE-12 | Should | The toolbar's Table button opens a size picker, a grid of up to 8 columns by 8 rows: pointing at a cell marks a table from the top left to it, and a click inserts a table that size, its top row the header. The arrow keys move the corner and Enter inserts. The slash menu and the right-click menu still insert two columns and one row. |
+| LIVE-13 | Should | A table stays drawn while its cells are edited. Clicking a cell, or moving the cursor into it with the arrow keys, edits that cell's Markdown in place. Tab and Shift+Tab move between cells, Enter goes to the cell below, and Escape puts the cell's text back. A `</>` button at the table's top right corner, or Ctrl+/, shows the whole table's source until the cursor leaves it, and so does Find when it finds text in a table. A table whose pipes line up is kept lined up; in any other only the cell changes. |
 
 **Source mode and common editing**
 
