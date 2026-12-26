@@ -514,7 +514,7 @@
                 <Binding Path="!Folder.IsOpen" />
               </MultiBinding>
             </WrapPanel.IsVisible>
-            <ComboBox Classes="format" ItemsSource="{x:Static vm:FormattingViewModel.BlockFormats}"
+            <ComboBox Name="TextStyles" Classes="format" ItemsSource="{x:Static vm:FormattingViewModel.BlockFormats}"
                       SelectedItem="{Binding Formatting.BlockFormat}" AutomationProperties.Name="Text style"
                       ToolTip.Tip="Text style (Ctrl+0 for normal text, Ctrl+1 to Ctrl+6 for headings)">
               <ComboBox.ItemTemplate>

@@ -10,9 +10,21 @@ import { spellChecked, spellingItems, type SpellingHost, spellingSource } from '
 import { wordToCheck } from './spellingWords';
 import { pressTable, toggleTableSource } from './tablePress';
 import { inTable, tableCommand, type TableCommand } from './tables';
+import { cellBoxClass } from './tableWidget';
 
 /** The commands that format text within a line, the ones a table's cell can hold. */
 const cellCommands: ReadonlySet<string> = new Set(['bold', 'italic', 'code', 'link'] satisfies FormatCommand[]);
+
+/**
+ * Gives the editor the focus after a command, unless a table's cell has it. Taking it from the cell would close its box
+ * and open it again, and while the box is closed the browser can move the cursor out of the table.
+ * @param view The editor.
+ */
+function focusText(view: EditorView): void {
+  if (view.root.activeElement?.classList.contains(cellBoxClass) !== true) {
+    view.focus();
+  }
+}
 
 /**
  * Runs a formatting command on an editor. In a table's cell edited in place, one that makes a block does nothing,
@@ -29,7 +41,7 @@ export function runFormat(view: EditorView, command: FormatCommand, size?: Table
     view.dispatch(view.state.update(spec, { userEvent: 'input.format' }));
   }
 
-  view.focus();
+  focusText(view);
   return spec !== null;
 }
 
@@ -46,7 +58,7 @@ function runTable(view: EditorView, command: TableCommand): boolean {
   }
 
   view.dispatch(view.state.update(spec, { userEvent: 'input.table' }));
-  view.focus();
+  focusText(view);
   return true;
 }
 

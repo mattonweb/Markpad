@@ -142,6 +142,9 @@ export class EditorTabs {
     const tab = this.tabs.get(tabId);
     if (this.current === tabId && tab !== undefined && isMarkdownMode(tab.mode)) {
       runFormat(this.view, command, size);
+      // The host shows a style as soon as it is chosen, so it is told what the line is even when nothing changed.
+      this.reportedBlock = undefined;
+      this.reportBlock();
     }
   }
 

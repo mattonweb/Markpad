@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Threading;
 using Markpad.Application.Desktop.Bridge;
 using Markpad.Application.Desktop.ViewModels;
 
@@ -64,14 +65,16 @@ internal sealed class TableSizePicker : StackPanel
     /// Shows the picker below a button each time it is clicked, made afresh so it starts at its first size.
     /// </summary>
     /// <param name="button">The button, whose data context is the window's view model.</param>
-    public static void Attach(Button button)
+    /// <param name="closed">Gives the keyboard back to the document once the picker closes, chosen from or not.</param>
+    public static void Attach(Button button, Action closed)
     {
         ArgumentNullException.ThrowIfNull(button);
+        ArgumentNullException.ThrowIfNull(closed);
         button.Click += (_, _) =>
         {
             if (button.DataContext is MainWindowViewModel window)
             {
-                Show(button, window.Formatting.InsertTableCommand);
+                Show(button, window.Formatting.InsertTableCommand, closed);
             }
         };
     }
@@ -85,7 +88,8 @@ internal sealed class TableSizePicker : StackPanel
     /// </summary>
     /// <param name="button">The button.</param>
     /// <param name="insert">The command that inserts the table.</param>
-    private static void Show(Button button, ICommand insert)
+    /// <param name="closed">Gives the keyboard back to the document.</param>
+    private static void Show(Button button, ICommand insert, Action closed)
     {
         Flyout flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
         TableSizePicker picker = new TableSizePicker(size =>
@@ -95,6 +99,9 @@ internal sealed class TableSizePicker : StackPanel
         });
         flyout.Content = picker;
         flyout.Opened += (_, _) => picker.Focus();
+
+        // Posted, since the flyout gives the focus to its button as it closes.
+        flyout.Closed += (_, _) => Dispatcher.UIThread.Post(closed);
         flyout.ShowAt(button);
     }
 

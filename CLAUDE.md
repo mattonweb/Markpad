@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-26: the toolbar in a table's cell.** A command leaves the focus in the cell's box (`focusText` in
+  `bindings.ts`), the page reports the line after every toolbar command so the style list is right, and the style list
+  and table picker give the focus back to the page when they close. `docs/SDD.md` section 12.51 records it, with what
+  was tried in the app and what still has not been.
 - **2026-12-26: typing across lines beside drawn blocks (PRD LIVE-1).** CodeMirror drops the line break after every
   block widget when it reads back a change that crosses lines, so `lineInput.ts` makes those inputs in the text itself.
   Check whether it is still needed when `@codemirror/view` is updated. `docs/SDD.md` section 12.50 records how.

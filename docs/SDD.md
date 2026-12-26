@@ -2809,8 +2809,8 @@ change.
   backticks, an indent), and for when a table is drawn or shows its source.
 - **Tried in the app** with the debug build isolated, on an invented note, with real mouse and key events: typing
   across Tab, a new row, Enter, Escape, the arrow keys in and out, Ctrl+B, undo, Find, the menu, both ways to the
-  source, a long cell, dark mode, Ctrl+S from a cell, and a restart with the cursor in one. An input method, dropping
-  an image on a cell, and the toolbar's own buttons were not tried.
+  source, a long cell, dark mode, Ctrl+S from a cell, and a restart with the cursor in one. Section 12.51 records
+  what was tried later.
 
 ### 12.48 Ticking tasks in Read mode
 
@@ -2866,7 +2866,7 @@ package was added, and the host did not change.
   copied text, and the colors, in lists and indented blocks too.
 - **Tried in the app** with the debug build isolated, on invented notes, with real mouse and key events: clicks,
   double-click, typing, Enter, undo, the arrow keys with and without Shift, Copy's button, a fence typed to its close,
-  a list, an indented block, a quote, select all, and dark mode. An input method was not tried.
+  a list, an indented block, a quote, select all, and dark mode. Section 12.51 records what was tried later.
 - **Found:** text with a line break that reaches the editor in one piece other than by pasting can lose the line break
   after a drawn block. Section 12.50 records the cause and the fix.
 
@@ -2892,6 +2892,28 @@ blocks were all affected, in every version with Live Preview.
   block; the browser's own delete and new line commands; undo; and wrapping two lines in `*`. A real input method, the
   emoji panel and voice typing were not tried.
 - **Not covered:** a deletion that no key made with nothing selected, at the start of a line.
+
+### 12.51 The toolbar in a table's cell, and what was left to try (2026-12-26)
+
+The parts of sections 12.47 to 12.49 that had not been tried in the app were, in the isolated debug build on an
+invented note. Three faults came up, all in the toolbar, and are fixed:
+
+- **The style list showed a style the line did not have.** The host shows a style as soon as it is chosen, but in a
+  cell a heading changes nothing, and the page reported the line only when it differed from its last report. The page
+  now always reports after a toolbar command (`EditorTabs.format`).
+- **Typing went nowhere after Escape closed the style list or the table size picker**, on any line, since the focus
+  stayed on the toolbar. Both now give it back to the page when they close, chosen from or not.
+- **A letter typed after a command in a cell once landed below the table.** The command took the focus from the cell's
+  box, which closed and opened again, and the browser could move the cursor in between. `focusText` in `bindings.ts`
+  leaves the focus in the box. It was seen once, in four tries, so the cause is read from a trace of the focus.
+
+**Worked as built**, with nothing changed: a simulated composition in a cell and in a code block, committed, cancelled,
+over a selection and with a pipe in it; an emoji in both; an image dropped on a cell, which goes below the table; code
+copied with the Copy button and pasted in text, a code block and a cell; Read mode's copy with ticked tasks; and HTML
+and PDF export after a tick, with every box read-only. Printing draws the page the PDF does, so it was not run apart.
+
+**Still not tried:** a real input method, since this computer has only an English keyboard; picking from Windows' emoji
+panel, which takes no simulated keys; and voice typing.
 
 ## 13. Dependencies
 

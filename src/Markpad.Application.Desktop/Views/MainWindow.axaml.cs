@@ -83,7 +83,10 @@ internal sealed partial class MainWindow : Window, IWindowServices
         this.AddHandler(KeyUpEvent, this.OnCtrlKey, RoutingStrategies.Tunnel, true);
         TabListMenu.Attach(this.TabListButton);
         FormatMenus.Attach(this.EncodingButton, this.LineEndingButton);
-        TableSizePicker.Attach(this.TableButton);
+        TableSizePicker.Attach(this.TableButton, this.Page.FocusPage);
+
+        // Posted, since the list gives the focus to itself as it closes.
+        this.TextStyles.DropDownClosed += (_, _) => Dispatcher.UIThread.Post(this.Page.FocusPage);
         this.OutlineSplitter.DragCompleted += (_, _) => this.OutlineLayoutChanged?.Invoke(this, EventArgs.Empty);
         this.FitToScreen();
     }
