@@ -13,6 +13,7 @@ import { BulletWidget, HtmlWidget, type PreviewHost, TaskWidget } from './previe
 import { pipeTable } from './tableCells';
 import { pressTable } from './tablePress';
 import { TableWidget } from './tableWidget';
+import { taskAt, taskEdit } from './tasks';
 
 export type { PreviewHost } from './previewWidgets';
 
@@ -237,12 +238,10 @@ export function previewEffect(
  * @param position Where the box's `[` is.
  */
 function toggleTask(view: EditorView, position: number): void {
-  if (view.state.sliceDoc(position, position + 1) !== '[') {
-    return;
+  const done = taskAt(view.state, position);
+  if (done !== undefined) {
+    view.dispatch(taskEdit(position, !done));
   }
-
-  const insert = view.state.sliceDoc(position + 1, position + 2) === ' ' ? 'x' : ' ';
-  view.dispatch({ changes: { from: position + 1, to: position + 2, insert }, userEvent: 'input.toggle' });
 }
 
 /**

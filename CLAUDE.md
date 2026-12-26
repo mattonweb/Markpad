@@ -2,6 +2,10 @@
 
 ## Recent changes (attended edits to this file — read, then carry on)
 
+- **2026-12-26: ticking tasks in Read mode (PRD NAV-9).** A click on a task's checkbox in Read mode edits the text, in
+  the tab's kept editor state (`readTasks.ts`, `EditorTabs.setTask`). `TaskBoxes` enables only the document's own
+  tasks, and only for `RenderOptions.EnablesTasks`, so export, print and copy are unchanged. `editorTab.ts` and
+  `patch.ts` are split out of `editor.ts` and `document.ts`. `docs/SDD.md` section 12.48 records how.
 - **2026-12-26: editing a table's cells in place (PRD LIVE-13).** In Live Preview a table stays drawn and a click edits
   one cell (`cellEditor.ts`, which follows the editor's selection); a `</>` button and Ctrl+/ show its source. Each
   keystroke is written to the note at once. `preview.ts` is split into `previewWidgets.ts` and `previewState.ts`.

@@ -273,7 +273,7 @@ Each tab is in one of four modes (PRD OPEN-7, PLAIN-1):
 |---|---|---|
 | Live Preview | Visible, with the Live Preview decorations | Hidden |
 | Source | Visible, with Markdown syntax coloring | Beside the editor when the user turns it on |
-| Read | Kept, hidden and read-only | Full width |
+| Read | Kept and hidden; a ticked task edits it (section 12.48) | Full width |
 | Plain text | Visible, with no Markdown extensions loaded: no coloring, no decorations, no rendering | None |
 
 Switching between the Markdown modes keeps the same part of the document in view, using the `data-source-from`
@@ -2811,6 +2811,34 @@ change.
   across Tab, a new row, Enter, Escape, the arrow keys in and out, Ctrl+B, undo, Find, the menu, both ways to the
   source, a long cell, dark mode, Ctrl+S from a cell, and a restart with the cursor in one. An input method, dropping
   an image on a cell, and the toolbar's own buttons were not tried.
+
+### 12.48 Ticking tasks in Read mode
+
+Marking a task done took a switch from Read mode to editing and back, so Matt asked for a click on its checkbox to do
+it (PRD NAV-9, 2026-12-26). The rest of Read mode stays a view. No project or package was added.
+
+- **Where a task is written.** For Read mode alone, `RenderOptions.EnablesTasks` has `TaskBoxes` leave the box of each
+  of the document's own tasks enabled, with a `data-task-from` attribute, the offset of its `[`. Export, print, copy
+  and link previews do not set it, so their HTML is as it was.
+- **Only the document's own tasks.** The sanitizer keeps `data-` attributes, so raw HTML could claim to be a task.
+  The offset is therefore written behind a secret made for each render (`TaskMark`), and taken out after the
+  sanitizer has run; a checkbox without the secret stays disabled and loses the attribute. An embedded note is parsed
+  on its own and never marked.
+- **The edit.** The page already holds the editor state of a tab shown only in Read mode. `readTasks.ts` hears the
+  box's `change` event, from the mouse or Space, and `EditorTabs.setTask` edits that kept state and sends the change at
+  once. The host treats it as any edit, so the modified dot, saving and the kept session needed nothing new.
+- **No new render.** A tick replaces one character with one, so every other box's offset stays right, and quick clicks
+  land where they should. After a tab is selected, a click changes nothing until its new render is in the view, since
+  the text may have changed in the meantime. The page also checks that the text there is `[ ]` or `[x]`.
+- **Undo.** Ctrl+Z does nothing in Read mode, as before; a second click takes a tick back. Each tick is a step of its
+  own in the tab's undo history, for when the tab is edited again.
+- **Moved:** `editor.ts` and `document.ts` were near the 500-line ceiling, so what the editor keeps of each tab is in
+  `editorTab.ts` and the morphdom patch in `patch.ts`. `tasks.ts` has the edit that Live Preview and Read mode share.
+- **Tested:** unit tests for which boxes are enabled and with which offsets, in nested lists, quotes and callouts, and
+  for raw HTML, front matter and an embedded note; page tests for the edit, two quick ticks, and undo.
+- **Tried in the app** with the debug build isolated, on an invented note, with real mouse and key events: two clicks
+  with no wait between them, Space, clicks on the disabled boxes, Ctrl+S, the modified dot, undo and redo in Live
+  Preview, a tick after text was added above it, and a restart with unsaved ticks. The scroll position held.
 
 ## 13. Dependencies
 

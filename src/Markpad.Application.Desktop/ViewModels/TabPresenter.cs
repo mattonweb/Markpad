@@ -151,7 +151,7 @@ internal sealed class TabPresenter
 
         DocumentLocation? location = tab.Path is DocumentPath path ? new DocumentLocation(path.Value) : null;
         RenderedDocument document = await this._renderer
-            .RenderAsync(location, tab.Text ?? SessionText.Empty)
+            .RenderToReadAsync(location, tab.Text ?? SessionText.Empty)
             .ConfigureAwait(true);
         if (mode == PageMode.Read)
         {

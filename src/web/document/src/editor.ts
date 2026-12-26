@@ -2,7 +2,7 @@
 // and undo history (docs/SDD.md section 4.3). Edits go to the host in batches at most every 50 ms; each names the
 // version it was made against, and the host holds the authoritative text (section 5.3). In Live Preview the host
 // sends a map after each pause in typing, which the editor maps forward through the edits made since (section 4.4).
-import { Compartment, EditorState, type ChangeSet, type Extension } from '@codemirror/state';
+import { Compartment, EditorState, type Extension } from '@codemirror/state';
 import { drawSelection, EditorView, highlightActiveLine, keymap, type ViewUpdate } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { closeLintPanel } from '@codemirror/lint';
@@ -11,11 +11,11 @@ import type { EditHistory, LivePreviewMapMessage, LoadMessage, ProblemsMessage, 
 import { toWireChanges } from './changes';
 import { formatBindings, runFormat } from './bindings';
 import type { EditorHost } from './editorHost';
+import { cursorLine, editKept, type EditorTab, noteChanges, openTab } from './editorTab';
 import { caught } from './errors';
 import { activeFormats, headingLevelAt, type FormatCommand, type TableSize } from './formatting';
 import { markdownCompletion } from './completions';
-import { ChangeHistory } from './history';
-import { saveHistory, stateFor } from './moves';
+import { saveHistory } from './moves';
 import { imageInput } from './images';
 import { linkBox } from './links';
 import { insertBlocks, pasteInput } from './paste';
@@ -24,6 +24,7 @@ import { previewEffect } from './preview';
 import { TabProblems, toggleProblemList } from './problems';
 import { statusReports, textStatus } from './status';
 import { type EditorMode, editorModeOf, isMarkdownMode, modeLanguage } from './syntax';
+import { taskAt, taskEdit } from './tasks';
 import { followColorScheme } from './theme';
 
 /** How long edits wait before they go to the host, so fast typing sends one batch rather than many. */
@@ -35,28 +36,8 @@ const viewStateMilliseconds = 1000;
 /** How long scrolling must settle before the editor reports what is in view. */
 const settleMilliseconds = 120;
 
-/** One tab's editor state, and what the host has not heard about yet. */
-interface EditorTab {
-  state: EditorState;
-  mode: EditorMode;
-  version: number;
-  pending: ChangeSet | undefined;
-  scrollTo: number | undefined;
-  history: ChangeHistory;
-  mapped: number;
-}
-
 /** Markdown coloring for Source mode, Live Preview's decorations, a data file's coloring, or nothing for plain text. */
 const language = new Compartment();
-
-/**
- * Gets the line the main cursor is on.
- * @param state The editor state.
- * @returns The line's number.
- */
-function cursorLine(state: EditorState): number {
-  return state.doc.lineAt(state.selection.main.head).number;
-}
 
 /** Holds every tab's editor state and shows the selected one. */
 export class EditorTabs {
@@ -110,16 +91,7 @@ export class EditorTabs {
    */
   load(message: LoadMessage): void {
     const mode = editorModeOf(message.mode);
-    const state = stateFor(message, this.extensionsFor(mode));
-    this.tabs.set(message.tabId, {
-      state,
-      mode,
-      version: message.version,
-      pending: undefined,
-      scrollTo: message.scrollTop,
-      history: new ChangeHistory(),
-      mapped: -1,
-    });
+    this.tabs.set(message.tabId, openTab(message, mode, this.extensionsFor(mode)));
     if (this.current === message.tabId) {
       this.current = undefined;
       this.select(message.tabId, mode);
@@ -193,10 +165,32 @@ export class EditorTabs {
       return;
     }
 
-    const transaction = tab.state.update(insertion(tab.state), { userEvent: 'input.paste' });
-    tab.state = transaction.state;
-    tab.pending = tab.pending === undefined ? transaction.changes : tab.pending.compose(transaction.changes);
+    editKept(tab, insertion(tab.state), { userEvent: 'input.paste' });
     this.sendPending(tabId, tab);
+  }
+
+  /**
+   * Ticks or unticks a task of a tab Read mode shows, in the tab's kept state, so it is an edit like any other once
+   * the tab is edited again, and sends it at once (PRD NAV-9).
+   * @param tabId The tab.
+   * @param position Where the task's `[` is.
+   * @param done Whether the task is to be done.
+   * @returns Whether the task now is as asked: false when the text has no task's box there.
+   */
+  setTask(tabId: TabId, position: number, done: boolean): boolean {
+    const tab = this.current === tabId ? undefined : this.tabs.get(tabId);
+    const was = tab === undefined ? undefined : taskAt(tab.state, position);
+    if (tab === undefined || was === undefined) {
+      return false;
+    }
+
+    if (was !== done) {
+      editKept(tab, taskEdit(position, done));
+      this.sendPending(tabId, tab);
+      this.reportStatus(tabId);
+    }
+
+    return true;
   }
 
   /**
@@ -352,7 +346,7 @@ export class EditorTabs {
     }
 
     if (update.docChanged) {
-      tab.pending = tab.pending === undefined ? update.changes : tab.pending.compose(update.changes);
+      noteChanges(tab, update.changes);
       this.batchTimer ??= window.setTimeout(() => this.sendCurrent(), batchMilliseconds);
       this.scheduleVisibleRange();
     }

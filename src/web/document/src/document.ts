@@ -4,7 +4,6 @@
 // decides nothing about the document: every link that leaves the page goes to the host, which knows what each address
 // resolves to (PRD NAV-3).
 import type { Completion } from '@codemirror/autocomplete';
-import morphdom from 'morphdom';
 import type * as Render from '@markpad/render';
 import { blockAt, visibleRange, type BlockBox } from './blocks';
 import type {
@@ -23,7 +22,9 @@ import { EmojiShortcodes } from './emoji';
 import { TabHeadings } from './headings';
 import { languageOptions } from './languages';
 import { LinkPreviews } from './linkpreview';
+import { patchBody } from './patch';
 import { preparePlainPrint, preparePrint } from './print';
+import { ReadTasks } from './readTasks';
 import { type DiagramFormat, showDiagram } from './diagramFiles';
 import { caught, reportErrors } from './errors';
 import { copyDocument, copySelections } from './richtext';
@@ -140,6 +141,12 @@ const previews = new LinkPreviews(view, editorElement, {
   draw: async (element) => (await renderReady).draw(element),
   follow: followLink,
 });
+
+/** The tasks in the rendered view, which a click ticks in the shown tab's text. */
+const tasks = new ReadTasks(
+  view,
+  (position, done) => shownTab !== undefined && editors.setTask(shownTab, position, done),
+);
 
 /**
  * Gets the table size a command message carries, which the toolbar's size picker chose.
@@ -278,6 +285,7 @@ function prefer(message: PreferencesMessage): void {
 function select(message: SelectMessage): void {
   viewer.close();
   previews.close();
+  tasks.follow(false);
   readMode = message.mode === 'read';
   view.hidden = !readMode;
   editorElement.hidden = readMode;
@@ -298,8 +306,7 @@ function select(message: SelectMessage): void {
 }
 
 /**
- * Shows a tab's rendered HTML. morphdom changes only what differs, so the scroll position holds and drawings whose
- * source did not change are kept.
+ * Shows a tab's rendered HTML, with its scroll position and drawings kept.
  * @param message The rendered HTML.
  */
 async function show(message: RenderedMessage): Promise<void> {
@@ -308,39 +315,10 @@ async function show(message: RenderedMessage): Promise<void> {
     return;
   }
 
-  morphdom(view, '<main>' + message.body + '</main>', {
-    childrenOnly: true,
-    onBeforeElUpdated: (from, to) => keepDrawing(render, from, to),
-  });
+  patchBody(view, message.body, render);
+  tasks.follow(true);
   await render.draw(view);
   reportVisibleRange();
-}
-
-/**
- * Decides whether morphdom updates an element. A drawn element whose source has not changed keeps its drawing; one
- * whose source changed is forgotten so the next draw starts again.
- * @param render The render package.
- * @param from The element on the page.
- * @param to The element in the new HTML.
- * @returns Whether morphdom should update the element.
- */
-function keepDrawing(render: typeof Render, from: HTMLElement, to: HTMLElement): boolean {
-  const source = render.drawnSource(from);
-  if (source === undefined) {
-    return true;
-  }
-
-  if (source !== to.textContent) {
-    render.forgetDrawn(from);
-    return true;
-  }
-
-  const offset = to.getAttribute('data-source-from');
-  if (offset !== null) {
-    from.setAttribute('data-source-from', offset);
-  }
-
-  return false;
 }
 
 /**

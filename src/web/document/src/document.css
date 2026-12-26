@@ -283,6 +283,11 @@ body {
   min-width: 1ch;
 }
 
+/* A task's box in Read mode, which a click ticks (PRD NAV-9). Every other checkbox there is disabled. */
+#read input[data-task-from]:enabled {
+  cursor: pointer;
+}
+
 .cm-lp-task {
   margin: 0 0.2em 0 0;
   vertical-align: middle;

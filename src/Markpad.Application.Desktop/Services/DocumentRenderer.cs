@@ -8,7 +8,7 @@ using Markpad.Adapter.Markdown.Contracts;
 using Markpad.Adapter.Settings.Contracts;
 
 /// <summary>
-/// Renders a tab's session text for Read mode, off the user-interface thread. The workspace reads the file, so the
+/// Renders a tab's session text, off the user-interface thread. The workspace reads the file, so the
 /// text arrives with every line ending as <c>\n</c>, as the renderer expects (docs/SDD.md section 4.1).
 /// </summary>
 internal sealed class DocumentRenderer
@@ -43,7 +43,7 @@ internal sealed class DocumentRenderer
     #region Public Methods
 
     /// <summary>
-    /// Renders a document's text.
+    /// Renders a document's text as a view, with every checkbox read-only.
     /// </summary>
     /// <param name="location">
     /// The file the text came from, which relative links and images resolve against, or <see langword="null"/> for an
@@ -57,10 +57,48 @@ internal sealed class DocumentRenderer
         SessionText text,
         CancellationToken cancellationToken = default)
     {
-        MarkdownSource source = new MarkdownSource(text.Value);
-        RenderOptions options = RenderSettings.For(this._settings.Current);
-        return Task.Run(() => this._renderer.Render(source, location, options), cancellationToken);
+        return this.RenderAsync(location, text, RenderSettings.For(this._settings.Current), cancellationToken);
+    }
+
+    /// <summary>
+    /// Renders a document's text for Read mode, where the document's own tasks can be ticked (PRD NAV-9).
+    /// </summary>
+    /// <param name="location">
+    /// The file the text came from, which relative links and images resolve against, or <see langword="null"/> for an
+    /// untitled tab.
+    /// </param>
+    /// <param name="text">The session text.</param>
+    /// <param name="cancellationToken">A token that cancels the render before it starts.</param>
+    /// <returns>The rendered document.</returns>
+    public Task<RenderedDocument> RenderToReadAsync(
+        DocumentLocation? location,
+        SessionText text,
+        CancellationToken cancellationToken = default)
+    {
+        return this.RenderAsync(location, text, RenderSettings.ToRead(this._settings.Current), cancellationToken);
     }
 
     #endregion Public Methods
+
+    #region Private Methods
+
+    /// <summary>
+    /// Renders a document's text off the user-interface thread.
+    /// </summary>
+    /// <param name="location">The file the text came from, or <see langword="null"/> for an untitled tab.</param>
+    /// <param name="text">The session text.</param>
+    /// <param name="options">The render's options.</param>
+    /// <param name="cancellationToken">A token that cancels the render before it starts.</param>
+    /// <returns>The rendered document.</returns>
+    private Task<RenderedDocument> RenderAsync(
+        DocumentLocation? location,
+        SessionText text,
+        RenderOptions options,
+        CancellationToken cancellationToken)
+    {
+        MarkdownSource source = new MarkdownSource(text.Value);
+        return Task.Run(() => this._renderer.Render(source, location, options), cancellationToken);
+    }
+
+    #endregion Private Methods
 }

@@ -3,7 +3,8 @@ namespace Markpad.Adapter.Markdown.Contracts;
 using System;
 
 /// <summary>
-/// What the caller decides about one render: whether remote images load, and where local images are served from.
+/// What the caller decides about one render: whether remote images load, where local images are served from, and
+/// whether tasks can be ticked.
 /// </summary>
 public sealed record RenderOptions
 {
@@ -20,4 +21,11 @@ public sealed record RenderOptions
     /// cannot name a token itself.
     /// </summary>
     required public Uri ImageBaseAddress { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the document's own tasks can be ticked, as in Read mode (PRD NAV-9): each
+    /// task's checkbox is enabled and carries a <c>data-task-from</c> attribute, the offset of its <c>[</c> in the
+    /// text. When <see langword="false"/>, as in an export or a print, every checkbox is read-only.
+    /// </summary>
+    public bool EnablesTasks { get; init; }
 }

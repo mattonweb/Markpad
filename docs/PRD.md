@@ -125,7 +125,7 @@ release. **Should** is planned for phase 1 and can slip. **Could** is welcome if
 | OPEN-4 | Must | `markpad <path>` opens that file in a tab; `markpad` with no argument starts Markpad, or brings the running window to the front. |
 | OPEN-5 | Must | File > Open, drag-and-drop of a file onto the window, and a recent-files list of the last 10 files. |
 | OPEN-6 | Must | Opening a file adds a tab to the running Markpad window (section 6.7). Opening a file that is already open selects its tab. |
-| OPEN-7 | Must | A Markdown file opens in the mode set by the `openMode` setting: `live` (Live Preview, the default), `read` (rendered and read-only) or `source` (Markdown source). Other text files open in plain-text mode (section 6.6). |
+| OPEN-7 | Must | A Markdown file opens in the mode set by the `openMode` setting: `live` (Live Preview, the default), `read` (rendered, and read-only but for its tasks, NAV-9) or `source` (Markdown source). Other text files open in plain-text mode (section 6.6). |
 | OPEN-8 | Must | Encoding is detected from the byte-order mark, then by validating UTF-8, then by falling back to the system ANSI code page. The detected encoding is shown in the status bar. |
 | OPEN-9 | Should | A file that is not valid in the detected encoding opens read-only with a message, rather than being decoded lossily and then saved. |
 | OPEN-10 | Must | A file larger than 10 MB is not opened. Markpad shows a message naming the file and its size, saying that Markpad opens files up to 10 MB. No tab is created. A file that grows past 10 MB while open keeps its tab, and reloading it is refused with the same message. |
@@ -291,6 +291,7 @@ restarting Windows all end the same way: the next start puts every tab back.
 | NAV-6 | Should | The folder the file is in, in the document bar, is a link: clicking it shows that folder's folders and files in place of the page, folders first, each by name. A folder opens its list; a file opens in a tab, or selects the tab that shows it. The bar shows the listed folder after the folder it is in, which is a link that goes up. Clicking a tab, or Escape, shows the page again. |
 | NAV-7 | Should | Right-clicking a heading in the outline offers Copy link to heading, which copies a link to it in the document's own link style: a wikilink, `[[Note#Heading]]`, in an Obsidian vault, and otherwise a Markdown link to the file and the heading's anchor. |
 | NAV-8 | Should | In Read mode, a code block shows a Copy button while the mouse is over it, which copies its text, and a Mermaid diagram shows Copy image, which copies it as a PNG image in light colors on white. |
+| NAV-9 | Should | In Read mode, a click on a task's checkbox, or Space on it, turns `[ ]` into `[x]` and back in the text, as LIVE-4 does: one character's edit, which undo, saving and the modified dot treat as any other. Checkboxes in front matter, raw HTML and embedded notes stay read-only, as does the rest of Read mode. |
 
 ### 6.10 Export and print
 

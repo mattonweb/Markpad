@@ -58,14 +58,27 @@ internal sealed class HtmlBodyComposer
     /// <param name="html">The HTML Markdig wrote, raw HTML from the document included.</param>
     /// <param name="location">The document's location, or <see langword="null"/> for a document not yet saved.</param>
     /// <param name="options">The render's options.</param>
+    /// <param name="tasks">
+    /// The secret <see cref="TaskBoxes"/> marked the document's tasks with, or <see langword="null"/> to leave every
+    /// checkbox read-only.
+    /// </param>
     /// <returns>The sanitized body, with its images and links.</returns>
-    public RenderedBody Compose(string html, DocumentLocation? location, RenderOptions options)
+    public RenderedBody Compose(
+        string html,
+        DocumentLocation? location,
+        RenderOptions options,
+        TaskMark? tasks = null)
     {
         using (IHtmlDocument document = this._sanitizer.Parse(html))
         {
             // Images first: a drive path is rewritten before the sanitizer would drop it as an unknown scheme.
             ImageResource[] images = this._imageRewriter.Rewrite(document, location, options);
             this._sanitizer.Clean(document);
+            if (tasks is { } mark)
+            {
+                TaskBoxes.Enable(document, mark);
+            }
+
             return new RenderedBody
             {
                 Html = this._sanitizer.Write(document),

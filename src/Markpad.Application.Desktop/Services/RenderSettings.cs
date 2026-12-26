@@ -25,4 +25,14 @@ internal static class RenderSettings
             ImageBaseAddress = PageAddresses.ImageBase,
         };
     }
+
+    /// <summary>
+    /// Gets the render options for Read mode's page, where the document's own tasks can be ticked (PRD NAV-9).
+    /// </summary>
+    /// <param name="settings">The settings in effect.</param>
+    /// <returns>The options.</returns>
+    public static RenderOptions ToRead(AppSettings settings)
+    {
+        return For(settings) with { EnablesTasks = true };
+    }
 }

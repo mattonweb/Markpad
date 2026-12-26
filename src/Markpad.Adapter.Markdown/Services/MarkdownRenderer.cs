@@ -76,6 +76,7 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
 
         SourceOffsetAnnotator.Annotate(document);
         TableAlignmentConverter.Convert(document);
+        TaskMark? tasks = MarkTasks(document, options);
         string? markdownHtml = this.TryWriteHtml(document, location);
         if (markdownHtml is null)
         {
@@ -85,7 +86,7 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
         CodeBlock? frontMatter = FrontMatterBlocks.Find(document);
         PropertiesSection properties = PropertiesSectionWriter.Write(frontMatter);
         HtmlFragment propertiesHtml = properties.Html;
-        RenderedBody body = this._composer.Compose(propertiesHtml.Value + markdownHtml, location, options);
+        RenderedBody body = this._composer.Compose(propertiesHtml.Value + markdownHtml, location, options, tasks);
         this._catalog.Remember(location, body.Images);
         return new RenderedDocument
         {
@@ -102,6 +103,24 @@ internal sealed class MarkdownRenderer : IMarkdownRenderer
     #endregion
 
     #region Private Methods
+
+    /// <summary>
+    /// Marks the document's tasks, when the render lets them be ticked.
+    /// </summary>
+    /// <param name="document">The syntax tree.</param>
+    /// <param name="options">The render's options.</param>
+    /// <returns>The secret they are marked with, or <see langword="null"/> when they stay read-only.</returns>
+    private static TaskMark? MarkTasks(MarkdownDocument document, RenderOptions options)
+    {
+        if (!options.EnablesTasks)
+        {
+            return null;
+        }
+
+        TaskMark mark = new TaskMark { Secret = Guid.NewGuid() };
+        TaskBoxes.Mark(document, mark);
+        return mark;
+    }
 
     /// <summary>
     /// Gives the result for text Markdig refused.
