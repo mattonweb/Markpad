@@ -65,9 +65,9 @@ On Linux, tabs are kept in `~/.local/share/Markpad` and settings in `~/.config/M
 Settings… in the window menu (Ctrl+,) covers the common ones. All of them live in
 `%APPDATA%\Markpad\settings.json`, described by `settings.schema.json` beside `Markpad.exe`. A value Markpad cannot use
 falls back to its default for that setting only, and Markpad says which. Make Markpad the default app… in the same
-menu adds Markpad to Explorer's Open with list for `.md`, `.markdown`, `.txt` and `.log`, for your user only, then
-opens Windows' Default apps, where you choose it. The installer adds it to Open with already; the portable zip needs
-the menu command.
+menu adds Markpad to Explorer's Open with list for `.md`, `.markdown`, `.mdown`, `.mkd`, `.txt` and `.log`, for your
+user only, then opens Windows' Default apps, where you choose it. The installer adds it to Open with already; the
+portable zip needs the menu command.
 
 ## Reporting a problem
 

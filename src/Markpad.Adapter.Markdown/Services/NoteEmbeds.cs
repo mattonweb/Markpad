@@ -86,7 +86,7 @@ internal sealed class NoteEmbeds
             return Stopped("Note not found: " + target.Written);
         }
 
-        if (!IsMarkdown(note))
+        if (!MarkdownNames.IsMarkdown(note.Value))
         {
             return link;
         }
@@ -128,18 +128,6 @@ internal sealed class NoteEmbeds
     {
         return "<a class=\"wikilink\" href=\"" + WebUtility.HtmlEncode(resolution.Href) + "\">" +
             WebUtility.HtmlEncode(target.Label ?? target.Written) + "</a>";
-    }
-
-    /// <summary>
-    /// Tells whether a file is Markdown.
-    /// </summary>
-    /// <param name="file">The file.</param>
-    /// <returns><see langword="true"/> for a <c>.md</c> or <c>.markdown</c> file.</returns>
-    private static bool IsMarkdown(FilePath file)
-    {
-        string extension = Path.GetExtension(file.Value);
-        return extension.Equals(".md", StringComparison.OrdinalIgnoreCase) ||
-            extension.Equals(".markdown", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

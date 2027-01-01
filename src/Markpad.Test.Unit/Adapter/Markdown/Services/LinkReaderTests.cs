@@ -33,6 +33,9 @@ public sealed class LinkReaderTests
         {
             [@"C:\garden\notes\guide.md"] = [],
             [@"C:\garden\notes\photo.jpg"] = [],
+            [@"C:\garden\notes\beds.markdown"] = [],
+            [@"C:\garden\notes\beds.mdown"] = [],
+            [@"C:\garden\notes\beds.MKD"] = [],
         });
         this._reader = new LinkReader(fileSystem);
     }
@@ -50,6 +53,9 @@ public sealed class LinkReaderTests
     [DataRow("mailto:club@example.com", LinkKind.Web)]
     [DataRow("guide.md", LinkKind.Document)]
     [DataRow("guide.md#planting", LinkKind.Document)]
+    [DataRow("beds.markdown", LinkKind.Document)]
+    [DataRow("beds.mdown", LinkKind.Document)]
+    [DataRow("beds.MKD#roses", LinkKind.Document)]
     [DataRow("photo.jpg", LinkKind.File)]
     [DataRow("missing.md", LinkKind.Unresolved)]
     public void Read_Link_ResolvesToItsKind(string href, LinkKind kind)

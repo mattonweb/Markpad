@@ -16,11 +16,6 @@ internal sealed class LinkReader
     #region Private Fields
 
     /// <summary>
-    /// The extensions of the files Markpad opens itself rather than handing to Windows.
-    /// </summary>
-    private static readonly string[] MarkdownExtensions = [".md", ".markdown"];
-
-    /// <summary>
     /// The file system the linked files are on.
     /// </summary>
     private readonly IFileSystem _fileSystem;
@@ -62,16 +57,6 @@ internal sealed class LinkReader
     #endregion
 
     #region Private Methods
-
-    /// <summary>
-    /// Tells whether a file is Markdown, which Markpad opens itself.
-    /// </summary>
-    /// <param name="path">The file.</param>
-    /// <returns><see langword="true"/> for a <c>.md</c> or <c>.markdown</c> file.</returns>
-    private static bool IsMarkdown(FilePath path)
-    {
-        return MarkdownExtensions.Any(extension => path.Value.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
-    }
 
     /// <summary>
     /// Reads the heading an address names after its <c>#</c>, which the document it opens scrolls to.
@@ -125,7 +110,8 @@ internal sealed class LinkReader
             return new DocumentLink { Address = address, Kind = LinkKind.Unresolved, Path = path };
         }
 
-        if (!IsMarkdown(path))
+        // Markpad opens a Markdown file itself, and hands any other to Windows.
+        if (!MarkdownNames.IsMarkdown(path.Value))
         {
             return new DocumentLink { Address = address, Kind = LinkKind.File, Path = path };
         }

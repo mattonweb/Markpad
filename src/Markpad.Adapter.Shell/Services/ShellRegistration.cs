@@ -42,6 +42,8 @@ internal static class ShellRegistration
     [
         new KeyValuePair<string, string>(".md", MarkdownProgId),
         new KeyValuePair<string, string>(".markdown", MarkdownProgId),
+        new KeyValuePair<string, string>(".mdown", MarkdownProgId),
+        new KeyValuePair<string, string>(".mkd", MarkdownProgId),
         new KeyValuePair<string, string>(".txt", TextProgId),
         new KeyValuePair<string, string>(".log", TextProgId),
         new KeyValuePair<string, string>(".yml", TextProgId),

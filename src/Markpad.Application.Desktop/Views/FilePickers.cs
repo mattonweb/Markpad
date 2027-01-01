@@ -24,7 +24,7 @@ internal sealed class FilePickers
     /// </summary>
     private static readonly FilePickerFileType MarkdownFiles = new FilePickerFileType("Markdown")
     {
-        Patterns = ["*.md", "*.markdown"],
+        Patterns = ["*.md", "*.markdown", "*.mdown", "*.mkd"],
     };
 
     /// <summary>

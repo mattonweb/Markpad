@@ -114,6 +114,30 @@ public sealed class WikiLinkResolverTests
     }
 
     /// <summary>
+    /// Unit test to verify that a name with any Markdown extension names that file, even beside a note whose own name
+    /// is the same with <c>.md</c> after it.
+    /// </summary>
+    /// <param name="name">The name the wikilink gives.</param>
+    [TestMethod]
+    [DataRow("Beans.markdown")]
+    [DataRow("Beans.mdown")]
+    [DataRow("Beans.mkd")]
+    public void Resolve_MarkdownExtension_TakesTheNameAsWritten(string name)
+    {
+        // Arrange (Given)
+        MockFileSystem fileSystem = MarkdownAdapterTestHost.CreateGarden();
+        fileSystem.AddFile(@"C:\garden\beds\" + name, new MockFileData("# Beans"));
+        fileSystem.AddFile(@"C:\garden\beds\" + name + ".md", new MockFileData("# Other"));
+        WikiLinkResolver resolver = this.CreateResolver(fileSystem);
+
+        // Act (When)
+        WikiResolution resolution = resolver.Resolve(Target(name), Scope(MarkdownAdapterTestHost.Location));
+
+        // Assert (Then)
+        Assert.AreEqual("../beds/" + name, resolution.Href, "The file named should be the one found.");
+    }
+
+    /// <summary>
     /// Unit test to verify that a name holding a drive, or a character no Windows file name can hold, is left
     /// unresolved rather than looked for.
     /// </summary>

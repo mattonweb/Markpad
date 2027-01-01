@@ -145,9 +145,7 @@ internal sealed class WikiLinkResolver
     /// <returns>The names, in order.</returns>
     private static string[] NamesFor(string path)
     {
-        bool markdown = path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) ||
-            path.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase);
-        return markdown ? [path] : [path + ".md", path];
+        return MarkdownNames.IsMarkdown(path) ? [path] : [path + ".md", path];
     }
 
     /// <summary>
