@@ -719,7 +719,7 @@ diagnostic, and its location is written in `README.md`.
 
 - `Software\Classes\Markpad.Markdown` and `Software\Classes\Markpad.Text`: a friendly name, an icon, and
   `shell\open\command` = `"<exe>" "%1"`.
-- `Software\Classes\.md\OpenWithProgids` and `.markdown\OpenWithProgids`: a `Markpad.Markdown` value.
+- `Software\Classes\.md\OpenWithProgids`, and the same for `.markdown`, `.mdown` and `.mkd`: a `Markpad.Markdown` value.
   `.txt\OpenWithProgids` and `.log\OpenWithProgids`: a `Markpad.Text` value (PRD OPEN-2).
 - `Software\Markpad\Capabilities\FileAssociations` plus `Software\RegisteredApplications\Markpad`, so Markpad is
   listed in Windows' Default apps.
@@ -1236,7 +1236,7 @@ and 8:
   on its own rather than open nothing. The running instance opens the files once its own start has finished, then
   restores and activates its window; the sender calls `AllowSetForegroundWindow` so Windows lets it come forward.
 - **Registration runs from the menu only.** It writes the keys section 6 lists and opens Default apps at Markpad.
-  The capabilities list `.md` and `.markdown` only, as PRD open question 4 decided; `.txt` and `.log` are in Open with.
+  The capabilities list only the Markdown extensions (section 12.52), as PRD open question 4 decided; `.txt` and `.log` are in Open with.
   Unregistration came with the installer in milestone 9. The File > Open dialog's hidden items are unchanged.
 - **Restart registration** asks Windows to restart Markpad after an update or a restart of Windows, not after a crash
   or a hang.
@@ -1562,7 +1562,8 @@ Ctrl+Shift+T (PRD TAB-3). No project or package was added.
   undo history. The file is never touched. The mode is the tab's, kept in the session store, so the choice survives
   a restart; opening the file again in a new tab goes by its extension again.
 - **Which files are Markdown** by extension (`.md`, `.markdown`, `.mdown`, `.mkd`) is decided in one place,
-  `MarkdownFiles`, which opening a file and the tab's title share. A tab drops its file's extension from the title
+  `MarkdownFiles`, which opening a file and the tab's title share (links and embeds have `MarkdownNames`, section
+  12.52). A tab drops its file's extension from the title
   only when the file is Markdown and shown as Markdown, so `notes.txt` shown as Markdown keeps its whole name.
 - **`sourceSideView` is gone** from the settings, the schema and the settings window's code; it was never acted on.
   A settings file that still holds it gets the notice every unknown key gets.
@@ -2914,6 +2915,31 @@ and PDF export after a tick, with every box read-only. Printing draws the page t
 
 **Still not tried:** a real input method, since this computer has only an English keyboard; picking from Windows' emoji
 panel, which takes no simulated keys; and voice typing.
+
+### 12.52 Long code on paper, dropped files, and every Markdown extension (2027-01-01)
+
+Three gaps that a comparison with another viewer, mdviewer, turned up. The first two were seen in the app before they
+were fixed.
+
+- **Long code lines wrap on paper** (PRD EXP-4). GitHub's styles scroll a code block sideways, which paper cannot, so
+  the end of a long line was missing from a print or PDF. The print rules in `document.css` now wrap code, breaking a
+  word longer than the line, and leave math blocks and diagrams alone. Read mode still scrolls. An exported HTML file
+  printed from a browser has none of these rules, and still cuts long lines off.
+- **A file dropped outside the editor opens** (PRD OPEN-5). Two places take it, since the page is a native window that
+  Avalonia sees no drop on. `Views/FileDrops.cs` takes drops on the window's own controls: the start screen, the title
+  bar, the tab strip and the bars. `fileDrops.ts` takes them on the page in Read mode, and sends an `openFiles`
+  message with the files beside it, as `filesDropped` does (section 12.9), which the host reads as `FilesOpened`.
+  `DroppedFiles` opens both, in the order dropped, so the last is shown. A picture dragged within the page carries a
+  file too, and opens nothing. On Linux only the window's own controls can take files, since the page is given no
+  paths (section 12.11); that has not been tried.
+- **The editor's own drops are unchanged**: in Live Preview and Source a file is linked (PRD IMG-11), and a drop in the
+  margin beside the text does nothing. In plain text, YAML and TOML, CodeMirror inserts the dropped file's text.
+- **A dropped folder is refused** with a notice that says it is a folder. What else it could do is not decided.
+- **`.mdown` and `.mkd` are Markdown everywhere.** They opened as Markdown already; now the Open dialog's filter, Open
+  with and Default apps, links, wikilinks and note embeds know them too. `MarkdownNames` in `Adapter.Markdown` is the
+  one list for the last three, and `MarkdownFiles` in the application stays the list for opening, since an adapter
+  shows only its contracts. An update registers the two extensions, as an install does. `HeadingLinkWriter` still
+  leaves only `.md` out of a wikilink, which is right: a wikilink with no extension finds only a `.md` note.
 
 ## 13. Dependencies
 

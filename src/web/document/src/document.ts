@@ -27,6 +27,7 @@ import { preparePlainPrint, preparePrint } from './print';
 import { ReadTasks } from './readTasks';
 import { type DiagramFormat, showDiagram } from './diagramFiles';
 import { caught, reportErrors } from './errors';
+import { openDroppedFiles } from './fileDrops';
 import { copyDocument, copySelections } from './richtext';
 import { sendShortcuts } from './shortcuts';
 import { HostRequests, type SpellingAnswer } from './spelling';
@@ -80,18 +81,21 @@ function send(message: PageMessage): void {
 reportErrors(window, send);
 
 /**
- * Sends dropped files to the host through WebView2, which gives the host each file's path (PRD IMG-11).
- * @param tabId The tab the files were dropped on.
+ * Sends dropped files to the host through WebView2, which gives the host each file's path.
+ * @param message What the host does with them: link them in a tab (PRD IMG-11), or open them (PRD OPEN-5).
  * @param files The files.
  * @returns Whether they were sent: false without WebView2.
  */
-function sendFiles(tabId: TabId, files: readonly File[]): boolean {
+function sendFiles(
+  message: { type: 'filesDropped'; tabId: TabId } | { type: 'openFiles' },
+  files: readonly File[],
+): boolean {
   const webview = window.chrome?.webview;
   if (webview?.postMessageWithAdditionalObjects === undefined) {
     return false;
   }
 
-  webview.postMessageWithAdditionalObjects(JSON.stringify({ type: 'filesDropped', tabId }), files);
+  webview.postMessageWithAdditionalObjects(JSON.stringify(message), files);
   return true;
 }
 
@@ -117,7 +121,7 @@ const editors = new EditorTabs(editorElement, {
   sendVisibleRange: (tabId, from, to) => send({ type: 'visibleRange', tabId, from, to }),
   sendMapNow: (tabId) => send({ type: 'mapNow', tabId }),
   sendImage: (tabId, image) => send({ type: 'imageInserted', tabId, ...image }),
-  sendFiles: (tabId, files) => sendFiles(tabId, files),
+  sendFiles: (tabId, files) => sendFiles({ type: 'filesDropped', tabId }, files),
   sendPickImage: (tabId) => send({ type: 'pickImage', tabId }),
   sendBlock: (tabId, heading, formats) => send({ type: 'block', tabId, heading, formats }),
   sendStatus: (tabId, status) => send({ type: 'selection', tabId, ...status }),
@@ -465,6 +469,7 @@ view.addEventListener('auxclick', onLinkClick);
 showCopyButtons(view, renderReady);
 copySelections(view, renderReady, (copy) => send({ type: 'richText', ...copy, document: false }));
 sendShortcuts(send);
+openDroppedFiles(window, () => readMode, (files) => sendFiles({ type: 'openFiles' }, files));
 window.addEventListener('scroll', onScroll, { passive: true });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void onThemeChanged());
 void renderReady.then((render) => {

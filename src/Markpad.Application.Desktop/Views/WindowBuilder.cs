@@ -42,6 +42,12 @@ internal static class WindowBuilder
         window.Page.ApplySettings(settings.Current);
         MainWindowViewModel viewModel = CreateViewModel(services, workspace, window);
         window.DataContext = viewModel;
+        DroppedFiles dropped = new DroppedFiles(
+            window.Page,
+            viewModel.Commands.OpenDocumentAsync,
+            services.GetRequiredService<IFolderReader>(),
+            viewModel.NoticeBar);
+        FileDrops.Attach(window, dropped.OpenAsync);
         KeepApplyingSettings(settings, window, viewModel);
         IAppStateStore state = services.GetRequiredService<IAppStateStore>();
         KeepOutlineLayout(state, window);

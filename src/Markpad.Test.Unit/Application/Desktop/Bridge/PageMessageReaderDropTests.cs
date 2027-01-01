@@ -30,13 +30,32 @@ public sealed class PageMessageReaderDropTests
         string[] paths = [@"C:\garden\notes\train-photo.jpg", @"C:\downloads\sowing.pdf"];
 
         // Act (When)
-        FilesDropped? message = PageMessageReader.ReadDropped(Body, paths);
+        FilesDropped? message = PageMessageReader.ReadDropped(Body, paths) as FilesDropped;
 
         // Assert (Then)
         Assert.AreEqual(
             new TabId(new Guid("4f1c2b7e9a0d4c3e8b5f6a7d8e9f0a1b")),
             message?.Tab,
             "The message should name the tab.");
+        CollectionAssert.AreEqual(
+            paths,
+            message?.Files.Select(file => file.Value).ToArray(),
+            "Every dropped file's path should be read, in order.");
+    }
+
+    /// <summary>
+    /// Unit test to verify that files dropped on a tab shown to read are read as files to open.
+    /// </summary>
+    [TestMethod]
+    public void ReadDropped_OpenFiles_ReadsTheFilesToOpen()
+    {
+        // Arrange (Given)
+        string[] paths = [@"C:\garden\plan.md", @"C:\garden\beds.mkd"];
+
+        // Act (When)
+        FilesOpened? message = PageMessageReader.ReadDropped("{\"type\":\"openFiles\"}", paths) as FilesOpened;
+
+        // Assert (Then)
         CollectionAssert.AreEqual(
             paths,
             message?.Files.Select(file => file.Value).ToArray(),
@@ -60,7 +79,7 @@ public sealed class PageMessageReaderDropTests
         string[] paths = path is null ? [] : [path];
 
         // Act (When)
-        FilesDropped? message = PageMessageReader.ReadDropped(body, paths);
+        PageMessage? message = PageMessageReader.ReadDropped(body, paths);
 
         // Assert (Then)
         Assert.IsNull(message, "A drop the host cannot use should be dropped.");

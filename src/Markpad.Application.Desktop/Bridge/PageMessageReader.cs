@@ -33,27 +33,43 @@ internal static class PageMessageReader
 
     /// <summary>
     /// Reads the message the page sends when files are dropped on it, with the files' paths, which only WebView2 can
-    /// give (PRD IMG-11).
+    /// give: files to link in the tab being edited (PRD IMG-11), or to open (PRD OPEN-5).
     /// </summary>
     /// <param name="body">The message's JSON, as the page sent it.</param>
     /// <param name="paths">The dropped files' paths, as WebView2 gave them beside the message.</param>
     /// <returns>
     /// The message, or <see langword="null"/> when it is malformed, of another type, or came with no files.
     /// </returns>
-    public static FilesDropped? ReadDropped(string body, IReadOnlyList<string> paths)
+    public static PageMessage? ReadDropped(string body, IReadOnlyList<string> paths)
     {
         ArgumentNullException.ThrowIfNull(body);
         ArgumentNullException.ThrowIfNull(paths);
-        return Parse(
-            body,
-            message => ReadString(message, "type") == "filesDropped" && paths.Count > 0
-                ? new FilesDropped { Tab = ReadTab(message), Files = [.. paths.Select(path => new DocumentPath(path))] }
-                : null);
+        return paths.Count == 0 ? null : Parse(body, message => ReadDrop(message, paths));
     }
 
     #endregion Public Methods
 
     #region Private Methods
+
+    /// <summary>
+    /// Reads what the page asks for the files dropped on it.
+    /// </summary>
+    /// <param name="message">The message.</param>
+    /// <param name="paths">The dropped files' paths.</param>
+    /// <returns>The message, or <see langword="null"/> when it is of another type.</returns>
+    private static PageMessage? ReadDrop(JsonElement message, IReadOnlyList<string> paths)
+    {
+        DocumentPath[] files = [.. paths.Select(static path => new DocumentPath(path))];
+        return ReadString(message, "type") switch
+        {
+            "filesDropped" =>
+                new FilesDropped { Tab = ReadTab(message), Files = files },
+            "openFiles" =>
+                new FilesOpened { Files = files },
+            _ =>
+                null,
+        };
+    }
 
     /// <summary>
     /// Parses a message and reads it, dropping it when it is malformed.

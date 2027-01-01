@@ -42,6 +42,16 @@ internal static class Notices
     }
 
     /// <summary>
+    /// Says that a folder dropped on the window does not open (PRD OPEN-5).
+    /// </summary>
+    /// <param name="folder">The folder.</param>
+    /// <returns>The notice.</returns>
+    public static string Folder(DocumentPath folder)
+    {
+        return $"Markpad cannot open {folder.Value}: it is a folder. Drop the files in it instead.";
+    }
+
+    /// <summary>
     /// Says why a tab's file was not read again in another encoding (PRD EDIT-16).
     /// </summary>
     /// <param name="path">The file.</param>

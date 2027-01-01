@@ -119,11 +119,11 @@ release. **Should** is planned for phase 1 and can slip. **Could** is welcome if
 
 | Id | Priority | Requirement |
 |---|---|---|
-| OPEN-1 | Must | Double-clicking a `.md` or `.markdown` file in Explorer opens it in Markpad once Markpad is the chosen handler. |
-| OPEN-2 | Must | Markpad registers itself per user, with no administrator rights, as a handler for `.md`, `.markdown`, `.txt` and `.log`, so it appears in Explorer's "Open with" list for each. |
+| OPEN-1 | Must | Double-clicking a `.md`, `.markdown`, `.mdown` or `.mkd` file in Explorer opens it in Markpad once Markpad is the chosen handler. |
+| OPEN-2 | Must | Markpad registers itself per user, with no administrator rights, as a handler for `.md`, `.markdown`, `.mdown`, `.mkd`, `.txt` and `.log`, so it appears in Explorer's "Open with" list for each. |
 | OPEN-3 | Must | A menu command opens Windows' default-apps page for Markpad, because Windows lets only the user choose the default. |
 | OPEN-4 | Must | `markpad <path>` opens that file in a tab; `markpad` with no argument starts Markpad, or brings the running window to the front. |
-| OPEN-5 | Must | File > Open, drag-and-drop of a file onto the window, and a recent-files list of the last 10 files. |
+| OPEN-5 | Must | File > Open, drag-and-drop of a file onto the window (on the editor, a dropped file is linked instead, IMG-11), and a recent-files list of the last 10 files. |
 | OPEN-6 | Must | Opening a file adds a tab to the running Markpad window (section 6.7). Opening a file that is already open selects its tab. |
 | OPEN-7 | Must | A Markdown file opens in the mode set by the `openMode` setting: `live` (Live Preview, the default), `read` (rendered, and read-only but for its tasks, NAV-9) or `source` (Markdown source). Other text files open in plain-text mode (section 6.6). |
 | OPEN-8 | Must | Encoding is detected from the byte-order mark, then by validating UTF-8, then by falling back to the system ANSI code page. The detected encoding is shown in the status bar. |

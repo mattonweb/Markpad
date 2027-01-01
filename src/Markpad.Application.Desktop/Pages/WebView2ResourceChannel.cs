@@ -61,9 +61,10 @@ internal sealed class WebView2ResourceChannel
     #region Events
 
     /// <summary>
-    /// Raised when files are dropped on the page, with their paths.
+    /// Raised when files are dropped on the page, with their paths: <see cref="FilesDropped"/> or
+    /// <see cref="FilesOpened"/>.
     /// </summary>
-    public event EventHandler<FilesDropped>? Dropped;
+    public event EventHandler<PageMessage>? Dropped;
 
     #endregion Events
 
