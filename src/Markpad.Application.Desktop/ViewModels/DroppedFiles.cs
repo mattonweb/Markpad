@@ -8,7 +8,7 @@ using Markpad.Application.Desktop.Bridge;
 
 /// <summary>
 /// Opens the files dropped on the window in tabs (PRD OPEN-5): on its own controls, such as the start screen and the
-/// tab strip, or on the page while it shows a tab to read. A file dropped on the editor is linked instead
+/// tab strip, or on the page, whatever its mode but the Markdown editor's. A file dropped on that is linked instead
 /// (<see cref="FormattingViewModel"/>, PRD IMG-11).
 /// </summary>
 internal sealed class DroppedFiles

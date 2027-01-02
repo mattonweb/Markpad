@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using Markpad.Adapter.Documents.Contracts;
 
 /// <summary>
-/// The user dropped files on a tab shown to read, and WebView2 gave their paths: the host opens each in a tab (PRD
-/// OPEN-5). Files dropped on the editor come as <see cref="FilesDropped"/> instead, to be linked.
+/// The user dropped files on a tab not in the Markdown editor, and WebView2 gave their paths: the host opens each in a
+/// tab (PRD OPEN-5). Files dropped on the Markdown editor come as <see cref="FilesDropped"/> instead, to be linked.
 /// </summary>
 internal sealed record FilesOpened : PageMessage
 {

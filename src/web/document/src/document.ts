@@ -31,6 +31,7 @@ import { openDroppedFiles } from './fileDrops';
 import { copyDocument, copySelections } from './richtext';
 import { sendShortcuts } from './shortcuts';
 import { HostRequests, type SpellingAnswer } from './spelling';
+import { isMarkdownMode } from './syntax';
 import { Viewer } from './viewer';
 import './document.css';
 
@@ -67,6 +68,9 @@ let languages: Promise<readonly Completion[]> | undefined;
 
 let shownTab: TabId | undefined;
 let readMode = true;
+
+/** Whether files dropped on the page open: in every mode but the Markdown editor's, which links them. */
+let opensDrops = true;
 let settleTimer: number | undefined;
 
 /**
@@ -292,6 +296,7 @@ function select(message: SelectMessage): void {
   previews.close();
   tasks.follow(false);
   readMode = message.mode === 'read';
+  opensDrops = readMode || !isMarkdownMode(message.mode);
   view.hidden = !readMode;
   editorElement.hidden = readMode;
   if (message.mode === 'read') {
@@ -469,7 +474,7 @@ view.addEventListener('auxclick', onLinkClick);
 showCopyButtons(view, renderReady);
 copySelections(view, renderReady, (copy) => send({ type: 'richText', ...copy, document: false }));
 sendShortcuts(send);
-openDroppedFiles(window, () => readMode, (files) => sendFiles({ type: 'openFiles' }, files));
+openDroppedFiles(window, () => opensDrops, (files) => sendFiles({ type: 'openFiles' }, files));
 window.addEventListener('scroll', onScroll, { passive: true });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void onThemeChanged());
 void renderReady.then((render) => {

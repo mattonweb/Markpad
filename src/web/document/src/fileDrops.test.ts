@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { openDroppedFiles } from './fileDrops';
 
 /** Makes a drag event, which Node does not have, carrying one file or only text. */
@@ -29,15 +29,15 @@ describe('openDroppedFiles', () => {
     expect(opened).toEqual(['beans.md']);
   });
 
-  it('leaves a drop the editor has taken', () => {
-    const { page, opened } = listen(true);
+  it('keeps a drop it takes from the editor, which would insert the text of the file', () => {
+    const { page } = listen(true);
     const drop = drag('drop');
-    drop.preventDefault();
+    const stop = vi.spyOn(drop, 'stopPropagation');
     page.dispatchEvent(drop);
-    expect(opened).toEqual([]);
+    expect(stop).toHaveBeenCalledOnce();
   });
 
-  it('refuses files while a tab is edited, and dragged text always', () => {
+  it('leaves files to the Markdown editor, and dragged text always', () => {
     const editing = listen(false);
     const reading = listen(true);
     const file = drag('dragover');

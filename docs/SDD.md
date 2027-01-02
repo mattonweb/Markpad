@@ -2927,13 +2927,14 @@ were fixed.
   printed from a browser has none of these rules, and still cuts long lines off.
 - **A file dropped outside the editor opens** (PRD OPEN-5). Two places take it, since the page is a native window that
   Avalonia sees no drop on. `Views/FileDrops.cs` takes drops on the window's own controls: the start screen, the title
-  bar, the tab strip and the bars. `fileDrops.ts` takes them on the page in Read mode, and sends an `openFiles`
-  message with the files beside it, as `filesDropped` does (section 12.9), which the host reads as `FilesOpened`.
-  `DroppedFiles` opens both, in the order dropped, so the last is shown. A picture dragged within the page carries a
+  bar, the tab strip and the bars. `fileDrops.ts` takes them on the page, in every mode but the Markdown editor's, and
+  sends an `openFiles` message with the files beside it, as `filesDropped` does (section 12.9), which the host reads
+  as `FilesOpened`. `DroppedFiles` opens both, in the order dropped, so the last is shown. A picture dragged within the page carries a
   file too, and opens nothing. On Linux only the window's own controls can take files, since the page is given no
   paths (section 12.11); that has not been tried.
-- **The editor's own drops are unchanged**: in Live Preview and Source a file is linked (PRD IMG-11), and a drop in the
-  margin beside the text does nothing. In plain text, YAML and TOML, CodeMirror inserts the dropped file's text.
+- **The Markdown editor's own drops are unchanged**: in Live Preview and Source a file is linked (PRD IMG-11), and a
+  drop in the margin beside the text does nothing. In plain text, YAML and TOML, CodeMirror used to insert the dropped
+  file's text; Matt chose that it opens in a tab, so `fileDrops.ts` takes the drop before CodeMirror sees it.
 - **A dropped folder is refused** with a notice that says it is a folder. What else it could do is not decided.
 - **`.mdown` and `.mkd` are Markdown everywhere.** They opened as Markdown already; now the Open dialog's filter, Open
   with and Default apps, links, wikilinks and note embeds know them too. `MarkdownNames` in `Adapter.Markdown` is the

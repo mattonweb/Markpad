@@ -3,8 +3,8 @@
 ## Recent changes (attended edits to this file — read, then carry on)
 
 - **2027-01-01: printed code, dropped files, `.mdown` and `.mkd` (PRD OPEN-1, OPEN-2, OPEN-5, EXP-4).** Code wraps in
-  print and PDF (`document.css`). A file dropped on the window's controls (`Views/FileDrops.cs`) or on the page in Read
-  mode (`fileDrops.ts`) opens through `DroppedFiles`; the editor still links it, and a folder is refused. A new
+  print and PDF (`document.css`). A file dropped on the window's controls (`Views/FileDrops.cs`) or on the page
+  (`fileDrops.ts`) opens through `DroppedFiles`; the Markdown editor still links it, and a folder is refused. A new
   Markdown extension goes in `MarkdownFiles`, `MarkdownNames`, `FilePickers` and `ShellRegistration`.
   `docs/SDD.md` section 12.52 records how.
 - **2026-12-26: the toolbar in a table's cell.** A command leaves the focus in the cell's box (`focusText` in
